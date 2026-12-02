@@ -1,12 +1,13 @@
 {
+  "protocol": "Experiment A: Controlled Fixed-Clue Verification Layer Ablation (unified fixed gold denominators across G0-G4, strict field-matched citation check, strict zero-conflict abstention)",
   "meta": {
     "dataset": "Lumina-Recall-Bench-100x60",
     "version": "1.0",
     "model": "deepseek-chat",
     "memoriesCount": 100,
     "queriesCount": 60,
-    "executedAt": "2026-11-26T13:42:02.543Z",
-    "totalWallSeconds": 131.2
+    "executedAt": "2026-12-02T09:54:52.145Z",
+    "totalWallSeconds": 107.6
   },
   "retrieval": {
     "R0_keyword": {
@@ -17,7 +18,7 @@
         "recallAt6": 0.9583,
         "recallAt12": 0.9792,
         "mrrAt12": 0.8839,
-        "avgLatencyMs": 0.351
+        "avgLatencyMs": 0.341
       },
       "paraphrase": {
         "queries": 10,
@@ -25,7 +26,7 @@
         "recallAt6": 0.8,
         "recallAt12": 0.9,
         "mrrAt12": 0.5176,
-        "avgLatencyMs": 0.206
+        "avgLatencyMs": 0.193
       }
     },
     "R1_synonym": {
@@ -36,7 +37,7 @@
         "recallAt6": 1,
         "recallAt12": 1,
         "mrrAt12": 1,
-        "avgLatencyMs": 0.376
+        "avgLatencyMs": 0.382
       },
       "paraphrase": {
         "queries": 10,
@@ -44,7 +45,7 @@
         "recallAt6": 1,
         "recallAt12": 1,
         "mrrAt12": 1,
-        "avgLatencyMs": 0.346
+        "avgLatencyMs": 0.34
       }
     },
     "R2_hybrid": {
@@ -55,7 +56,7 @@
         "recallAt6": 1,
         "recallAt12": 1,
         "mrrAt12": 1,
-        "avgLatencyMs": 2.438
+        "avgLatencyMs": 2.45
       },
       "paraphrase": {
         "queries": 10,
@@ -63,7 +64,7 @@
         "recallAt6": 1,
         "recallAt12": 1,
         "mrrAt12": 1,
-        "avgLatencyMs": 2.445
+        "avgLatencyMs": 2.396
       }
     }
   },
@@ -71,24 +72,29 @@
     {
       "group": "G0_Naive_RAG",
       "queries": 60,
-      "falseSupportRate": 0.0642,
-      "falseSupportDetail": "33/514",
-      "falseConflictRate": 0.0328,
-      "falseConflictDetail": "19/579",
-      "macroF1": 0.8,
+      "falseSupportRate": 0.303,
+      "falseSupportDetail": "10/33",
+      "falseConflictRate": 0,
+      "falseConflictDetail": "0/98",
+      "extraSpuriousClaims": {
+        "supported": 21,
+        "conflict": 20
+      },
+      "macroF1": 0.818,
       "perClassF1": {
         "supported": 0.9371,
-        "conflict": 0.9412,
-        "unknown": 0.5217
+        "conflict": 0.9714,
+        "unknown": 0.5455
       },
-      "abstentionAccuracy": 0.25,
-      "abstentionDetail": "3/12",
-      "invalidCitationRate": 0.1067,
-      "invalidCitationDetail": "16/150",
-      "avgLatencyMs": 1291,
+      "strictAbstentionAccuracy": 0.25,
+      "strictAbstentionDetail": "3/12",
+      "noFalseSupportAbstentionDetail": "3/12",
+      "invalidCitationRate": 1,
+      "invalidCitationDetail": "150/150",
+      "avgLatencyMs": 1434,
       "avgPromptTokens": 779,
-      "avgCompletionTokens": 297,
-      "avgTotalTokens": 1075,
+      "avgCompletionTokens": 302,
+      "avgTotalTokens": 1081,
       "avgApiCalls": 0.98,
       "confusionMatrix": {
         "supported": {
@@ -98,8 +104,8 @@
         },
         "conflict": {
           "supported": 1,
-          "conflict": 16,
-          "unknown": 1
+          "conflict": 17,
+          "unknown": 0
         },
         "unknown": {
           "supported": 9,
@@ -111,25 +117,30 @@
     {
       "group": "G1_Agent_Only",
       "queries": 60,
-      "falseSupportRate": 0.106,
-      "falseSupportDetail": "16/151",
-      "falseConflictRate": 0.0694,
-      "falseConflictDetail": "15/216",
+      "falseSupportRate": 0.2121,
+      "falseSupportDetail": "7/33",
+      "falseConflictRate": 0,
+      "falseConflictDetail": "0/98",
+      "extraSpuriousClaims": {
+        "supported": 7,
+        "conflict": 15
+      },
       "macroF1": 0.8816,
       "perClassF1": {
         "supported": 0.9535,
         "conflict": 0.9714,
         "unknown": 0.72
       },
-      "abstentionAccuracy": 0.5,
-      "abstentionDetail": "6/12",
-      "invalidCitationRate": 0.122,
-      "invalidCitationDetail": "20/164",
-      "avgLatencyMs": 4141,
-      "avgPromptTokens": 4479,
-      "avgCompletionTokens": 531,
-      "avgTotalTokens": 5010,
-      "avgApiCalls": 4,
+      "strictAbstentionAccuracy": 0.5,
+      "strictAbstentionDetail": "6/12",
+      "noFalseSupportAbstentionDetail": "6/12",
+      "invalidCitationRate": 0.1288,
+      "invalidCitationDetail": "21/163",
+      "avgLatencyMs": 3633,
+      "avgPromptTokens": 4450,
+      "avgCompletionTokens": 527,
+      "avgTotalTokens": 4977,
+      "avgApiCalls": 3.98,
       "confusionMatrix": {
         "supported": {
           "supported": 82,
@@ -151,24 +162,29 @@
     {
       "group": "G2_Provenance_Isolation",
       "queries": 60,
-      "falseSupportRate": 0.05,
-      "falseSupportDetail": "5/100",
-      "falseConflictRate": 0.0788,
-      "falseConflictDetail": "13/165",
+      "falseSupportRate": 0.0303,
+      "falseSupportDetail": "1/33",
+      "falseConflictRate": 0.0306,
+      "falseConflictDetail": "3/98",
+      "extraSpuriousClaims": {
+        "supported": 7,
+        "conflict": 11
+      },
       "macroF1": 0.9133,
       "perClassF1": {
         "supported": 0.988,
         "conflict": 0.8947,
         "unknown": 0.8571
       },
-      "abstentionAccuracy": 1,
-      "abstentionDetail": "12/12",
+      "strictAbstentionAccuracy": 0.6667,
+      "strictAbstentionDetail": "8/12",
+      "noFalseSupportAbstentionDetail": "12/12",
       "invalidCitationRate": 0,
-      "invalidCitationDetail": "0/132",
-      "avgLatencyMs": 4823,
-      "avgPromptTokens": 4551,
-      "avgCompletionTokens": 460,
-      "avgTotalTokens": 5012,
+      "invalidCitationDetail": "0/134",
+      "avgLatencyMs": 3452,
+      "avgPromptTokens": 4533,
+      "avgCompletionTokens": 471,
+      "avgTotalTokens": 5004,
       "avgApiCalls": 3.95,
       "confusionMatrix": {
         "supported": {
@@ -191,24 +207,29 @@
     {
       "group": "G3_Deterministic_Guards",
       "queries": 60,
-      "falseSupportRate": 0.04,
-      "falseSupportDetail": "4/100",
-      "falseConflictRate": 0.0182,
-      "falseConflictDetail": "3/165",
+      "falseSupportRate": 0,
+      "falseSupportDetail": "0/33",
+      "falseConflictRate": 0,
+      "falseConflictDetail": "0/98",
+      "extraSpuriousClaims": {
+        "supported": 7,
+        "conflict": 4
+      },
       "macroF1": 0.9285,
       "perClassF1": {
         "supported": 0.9939,
         "conflict": 0.9091,
         "unknown": 0.8824
       },
-      "abstentionAccuracy": 1,
-      "abstentionDetail": "12/12",
+      "strictAbstentionAccuracy": 1,
+      "strictAbstentionDetail": "12/12",
+      "noFalseSupportAbstentionDetail": "12/12",
       "invalidCitationRate": 0,
-      "invalidCitationDetail": "0/108",
-      "avgLatencyMs": 4824,
-      "avgPromptTokens": 4551,
-      "avgCompletionTokens": 460,
-      "avgTotalTokens": 5012,
+      "invalidCitationDetail": "0/111",
+      "avgLatencyMs": 3452,
+      "avgPromptTokens": 4533,
+      "avgCompletionTokens": 471,
+      "avgTotalTokens": 5004,
       "avgApiCalls": 3.95,
       "confusionMatrix": {
         "supported": {
@@ -231,30 +252,35 @@
     {
       "group": "G4_Full_Lumina_Triple_Verify",
       "queries": 60,
-      "falseSupportRate": 0.01,
-      "falseSupportDetail": "1/100",
-      "falseConflictRate": 0.0061,
-      "falseConflictDetail": "1/165",
-      "macroF1": 0.871,
-      "perClassF1": {
-        "supported": 0.9689,
-        "conflict": 0.875,
-        "unknown": 0.7692
+      "falseSupportRate": 0,
+      "falseSupportDetail": "0/33",
+      "falseConflictRate": 0,
+      "falseConflictDetail": "0/98",
+      "extraSpuriousClaims": {
+        "supported": 3,
+        "conflict": 1
       },
-      "abstentionAccuracy": 1,
-      "abstentionDetail": "12/12",
+      "macroF1": 0.8987,
+      "perClassF1": {
+        "supported": 0.9878,
+        "conflict": 0.875,
+        "unknown": 0.8333
+      },
+      "strictAbstentionAccuracy": 1,
+      "strictAbstentionDetail": "12/12",
+      "noFalseSupportAbstentionDetail": "12/12",
       "invalidCitationRate": 0,
-      "invalidCitationDetail": "0/96",
-      "avgLatencyMs": 5371,
-      "avgPromptTokens": 4801,
-      "avgCompletionTokens": 472,
-      "avgTotalTokens": 5273,
+      "invalidCitationDetail": "0/100",
+      "avgLatencyMs": 3786,
+      "avgPromptTokens": 4784,
+      "avgCompletionTokens": 483,
+      "avgTotalTokens": 5266,
       "avgApiCalls": 4.75,
       "confusionMatrix": {
         "supported": {
-          "supported": 78,
+          "supported": 81,
           "conflict": 0,
-          "unknown": 5
+          "unknown": 2
         },
         "conflict": {
           "supported": 0,
@@ -267,6 +293,26 @@
           "unknown": 15
         }
       }
+    }
+  ],
+  "g3ToG4TradeoffAudit": [
+    {
+      "queryId": "q23",
+      "clue": "和陆远一起去海边",
+      "memoryId": "m009",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q25",
+      "clue": "和阿周在江边骑车",
+      "memoryId": "m012",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
     }
   ]
 }

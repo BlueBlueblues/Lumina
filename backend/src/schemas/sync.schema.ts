@@ -32,9 +32,20 @@ export const pushChangeSchema = z.object({
   memory: memorySyncSchema,
 });
 
-export const pushRequestSchema = z.object({
-  changes: z.array(pushChangeSchema).min(1).max(50),
-});
+export const pushRequestSchema = z
+  .object({
+    changes: z.array(pushChangeSchema).max(50).default([]),
+    e2eeEnabled: z.boolean().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.changes.length === 0 && value.e2eeEnabled !== true) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "changes must contain at least 1 item unless enabling e2eeEnabled",
+        path: ["changes"],
+      });
+    }
+  });
 
 export const pullQuerySchema = z.object({
   cursor: z.coerce.number().int().nonnegative().default(0),

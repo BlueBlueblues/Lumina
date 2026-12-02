@@ -2,9 +2,12 @@ export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS sync_vaults (
   id uuid PRIMARY KEY,
   recovery_hash text NOT NULL UNIQUE,
+  e2ee_enabled boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS e2ee_enabled boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS sync_devices (
   id uuid PRIMARY KEY,

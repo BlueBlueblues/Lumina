@@ -3410,7 +3410,7 @@
           </div>
 
 
-          <em class="dropNote">照片只留在本机</em>
+          <em class="dropNote">原图只留本机、永不入云端同步库；开启 AI 观察时会临时转发 1280px 压缩图至 DeepSeek 提取客观要素（服务端不落盘）</em>
 
 
         </div>
@@ -4072,7 +4072,7 @@
 <script id="koi-runtime" src="/assets/62579de87aae16384713.js"></script>
 
 
-<script type="module" src="./src/lumina-bridge.js?v=20261126-fix1"></script>
+<script type="module" src="./src/lumina-bridge.js?v=20261202-e2ee"></script>
 
 
 <link rel="stylesheet" href="./recall-assets/style.css?v=20261117-repair1">
@@ -4083,6 +4083,13 @@
 
 <script src="./src/koi_interactive.js?v=20261120c"></script>
 
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname))) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+</script>
 </body>
 
 

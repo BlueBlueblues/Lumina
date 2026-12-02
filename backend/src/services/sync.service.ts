@@ -70,6 +70,7 @@ export interface PairCreateResult {
   recoveryCode: string;
   pairingCode: string;
   pairingExpiresAt: number;
+  e2eeEnabled: boolean;
 }
 
 export interface PairJoinResult {
@@ -77,6 +78,11 @@ export interface PairJoinResult {
   vaultId: string;
   deviceId: string;
   deviceToken: string;
+  e2eeEnabled: boolean;
+}
+
+export function isEncryptedEnvelope(memory: { content?: string } | null | undefined): boolean {
+  return Boolean(memory?.content && memory.content.startsWith("LUMINA_E2EE_V1:"));
 }
 
 export interface PairingCodeResult {
@@ -255,6 +261,7 @@ export async function createVault(deviceName: string): Promise<PairCreateResult>
     recoveryCode,
     pairingCode,
     pairingExpiresAt: pairingExpiresAt.getTime(),
+    e2eeEnabled: false,
   };
 }
 
@@ -283,6 +290,10 @@ export async function joinVault(
       );
     }
 
+    const vaultRow = await client.query<{ e2ee_enabled: boolean }>(
+      "SELECT e2ee_enabled FROM sync_vaults WHERE id = $1",
+      [row.vault_id],
+    );
     await client.query(
       `INSERT INTO sync_devices (id, vault_id, name, token_hash)
        VALUES ($1, $2, $3, $4)`,
@@ -294,6 +305,7 @@ export async function joinVault(
       vaultId: row.vault_id,
       deviceId,
       deviceToken,
+      e2eeEnabled: Boolean(vaultRow.rows[0]?.e2ee_enabled),
     };
   });
 }
@@ -307,8 +319,8 @@ export async function recoverVault(
   const deviceToken = randomToken();
 
   return withTransaction(async (client) => {
-    const vault = await client.query<{ id: string }>(
-      "SELECT id FROM sync_vaults WHERE recovery_hash = $1",
+    const vault = await client.query<{ id: string; e2ee_enabled: boolean }>(
+      "SELECT id, e2ee_enabled FROM sync_vaults WHERE recovery_hash = $1",
       [recoveryHash],
     );
     const row = vault.rows[0];
@@ -331,6 +343,7 @@ export async function recoverVault(
       vaultId: row.id,
       deviceId,
       deviceToken,
+      e2eeEnabled: Boolean(row.e2ee_enabled),
     };
   });
 }
@@ -394,8 +407,37 @@ export async function authenticate(token: string): Promise<DeviceAuth> {
 export async function pushChanges(
   auth: DeviceAuth,
   changes: PushChange[],
-): Promise<{ results: PushResult[] }> {
+  requestEnableE2ee = false,
+): Promise<{ results: PushResult[]; e2eeEnabled: boolean }> {
   return withTransaction(async (client) => {
+    const vaultState = await client.query<{ e2ee_enabled: boolean }>(
+      "SELECT e2ee_enabled FROM sync_vaults WHERE id = $1 FOR UPDATE",
+      [auth.vaultId],
+    );
+    let vaultE2ee = Boolean(vaultState.rows[0]?.e2ee_enabled);
+    const hasEncryptedPayload = changes.some(
+      (c) => typeof c.memory.deletedAt !== "number" && isEncryptedEnvelope(c.memory),
+    );
+    if (!vaultE2ee && (requestEnableE2ee || hasEncryptedPayload)) {
+      await client.query(
+        "UPDATE sync_vaults SET e2ee_enabled = true, updated_at = now() WHERE id = $1",
+        [auth.vaultId],
+      );
+      vaultE2ee = true;
+    }
+    if (vaultE2ee) {
+      for (const c of changes) {
+        const isDel = typeof c.memory.deletedAt === "number";
+        if (!isDel && !isEncryptedEnvelope(c.memory)) {
+          throw new AppError(
+            409,
+            "e2ee_required",
+            "This sync vault enforces end-to-end encryption. Unlock with your independent passphrase before pushing.",
+          );
+        }
+      }
+    }
+
     const results: PushResult[] = [];
 
     for (const change of changes) {
@@ -548,7 +590,7 @@ export async function pushChanges(
       results.push({ id: memory.id, status: "applied", serverMemory });
     }
 
-    return { results };
+    return { results, e2eeEnabled: vaultE2ee };
   });
 }
 
@@ -567,7 +609,14 @@ export async function pullChanges(
   }>;
   nextCursor: number;
   hasMore: boolean;
+  e2eeEnabled: boolean;
 }> {
+  const vaultState = await getPool().query<{ e2ee_enabled: boolean }>(
+    "SELECT e2ee_enabled FROM sync_vaults WHERE id = $1",
+    [auth.vaultId],
+  );
+  const e2eeEnabled = Boolean(vaultState.rows[0]?.e2ee_enabled);
+
   const result = await getPool().query<EventRow>(
     `SELECT id, memory_id, revision, device_id, operation, payload, created_at
      FROM sync_events
@@ -590,7 +639,7 @@ export async function pullChanges(
   const nextCursor =
     events.length > 0 ? events[events.length - 1]!.cursor : cursor;
 
-  return { events, nextCursor, hasMore };
+  return { events, nextCursor, hasMore, e2eeEnabled };
 }
 
 export async function resolveConflict(
@@ -635,6 +684,28 @@ export async function resolveConflict(
 
     const deletedAtMs =
       typeof input.memory.deletedAt === "number" ? input.memory.deletedAt : null;
+
+    const vaultState = await client.query<{ e2ee_enabled: boolean }>(
+      "SELECT e2ee_enabled FROM sync_vaults WHERE id = $1 FOR UPDATE",
+      [auth.vaultId],
+    );
+    const vaultE2ee = Boolean(vaultState.rows[0]?.e2ee_enabled);
+    if (deletedAtMs === null) {
+      const enc = isEncryptedEnvelope(input.memory);
+      if (vaultE2ee && !enc) {
+        throw new AppError(
+          409,
+          "e2ee_required",
+          "This sync vault enforces end-to-end encryption.",
+        );
+      }
+      if (!vaultE2ee && enc) {
+        await client.query(
+          "UPDATE sync_vaults SET e2ee_enabled = true, updated_at = now() WHERE id = $1",
+          [auth.vaultId],
+        );
+      }
+    }
     const content = toWriteContent(
       {
         ...input.memory,

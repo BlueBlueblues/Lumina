@@ -194,7 +194,20 @@ async function runSync({ silent = true } = {}) {
       if (!state.enabled) return;
 
       await mirrorNow();
-      await syncNow();
+      const syncResult = await syncNow();
+      if (syncResult?.locked) {
+        await refreshCloudUI();
+        const details = document.querySelector(".cloudE2eeBox");
+        if (details) details.open = true;
+        if (!silent) {
+          toast(
+            syncResult.reason === "e2ee_wrong_passphrase"
+              ? "加密口令不正确，已暂停同步且未丢失远端记录，请重新输入口令"
+              : "该同步空间已启用端到端加密，请先输入独立口令解锁",
+          );
+        }
+        return syncResult;
+      }
       await mergeRemoteToLocal();
       await refreshCloudUI();
 
@@ -232,6 +245,8 @@ function errorMessage(error) {
     rate_limited: "请求太频繁，请稍后再试。",
     revision_conflict: "服务器上已有更新版本，请重新同步后再处理。",
     memory_not_found: "服务器上找不到这条记录。",
+    https_required: "当前为明文 HTTP 本地迁移入口，AI 与云同步请切换至 HTTPS 访问。",
+    e2ee_required: "该同步空间已强制开启端到端加密，请先输入独立口令解锁后再同步。",
   };
   return messages[code] || error?.message || "操作失败";
 }
@@ -266,9 +281,11 @@ async function refreshCloudUI() {
   const status = $("cloudStatus");
   if (status) {
     status.textContent = state.enabled
-      ? `云同步已开启${state.e2eeEnabled ? "（🔒 零知识加密）" : ""} · 上次同步：${state.lastAt ? new Date(state.lastAt).toLocaleString() : "尚未同步"}`
+      ? state.e2eeLocked
+        ? "🔒 该同步空间已启用端到端加密 · 待输入口令解锁（已暂停同步）"
+        : `云同步已开启${state.e2eeEnabled ? "（🔒 零知识加密）" : ""} · 上次同步：${state.lastAt ? new Date(state.lastAt).toLocaleString() : "尚未同步"}`
       : "当前：本地模式（所有数据只在本机）";
-    status.classList.toggle("online", state.enabled);
+    status.classList.toggle("online", state.enabled && !state.e2eeLocked);
   }
 
   const menuSyncState = $("menuSyncState");
@@ -298,7 +315,16 @@ async function refreshCloudUI() {
   if (enabledPanel) enabledPanel.hidden = !state.enabled;
 
   if ($("cloudVault")) $("cloudVault").textContent = shortId(state.vaultId);
-  if ($("cloudE2eeState")) $("cloudE2eeState").textContent = state.e2eeEnabled ? "已启用 (AES-256-GCM)" : "未启用（明文同步）";
+  if ($("cloudE2eeState")) {
+    $("cloudE2eeState").textContent = state.e2eeLocked
+      ? "🔒 已锁定（需输入独立口令解锁）"
+      : state.e2eeEnabled
+        ? "已启用 (AES-256-GCM)"
+        : "未启用（明文同步）";
+  }
+  if ($("cloudEnableE2ee")) {
+    $("cloudEnableE2ee").textContent = state.e2eeLocked ? "输入口令解锁" : "启用 / 更新口令";
+  }
   if ($("cloudDevice")) $("cloudDevice").textContent = shortId(state.deviceId);
   if ($("cloudLast")) {
     $("cloudLast").textContent = state.lastAt
@@ -403,10 +429,17 @@ async function onJoinSync() {
   try {
     await ready;
     const name = ($("cloudDeviceName")?.value || defaultDeviceName()).trim();
-    await joinSyncSpace(code, name);
+    const joined = await joinSyncSpace(code, name);
     await refreshCloudUI();
-    toast("已加入同步空间，正在拉取日记");
-    await runSync({ silent: false });
+    if (joined?.e2eeEnabled) {
+      const details = document.querySelector(".cloudE2eeBox");
+      if (details) details.open = true;
+      $("cloudE2eePass")?.focus?.();
+      toast("已加入加密同步空间，请先输入独立口令解锁后再同步");
+    } else {
+      toast("已加入同步空间，正在拉取日记");
+      await runSync({ silent: false });
+    }
   } catch (error) {
     toast(errorMessage(error));
   } finally {
@@ -422,10 +455,17 @@ async function onRecoverSync() {
   try {
     await ready;
     const name = ($("cloudDeviceName")?.value || defaultDeviceName()).trim();
-    await recoverSyncSpace(code, name);
+    const recovered = await recoverSyncSpace(code, name);
     await refreshCloudUI();
-    toast("已通过恢复码接入同步空间");
-    await runSync({ silent: false });
+    if (recovered?.e2eeEnabled) {
+      const details = document.querySelector(".cloudE2eeBox");
+      if (details) details.open = true;
+      $("cloudE2eePass")?.focus?.();
+      toast("已接入加密同步空间，请输入独立加密口令解锁后再拉取");
+    } else {
+      toast("已通过恢复码接入同步空间");
+      await runSync({ silent: false });
+    }
   } catch (error) {
     toast(errorMessage(error));
   } finally {
@@ -437,9 +477,9 @@ async function onSyncNow() {
   if (busy) return;
   busy = true;
   try {
-    await runSync({ silent: false });
+    const res = await runSync({ silent: false });
     await refreshCloudUI();
-    toast("同步完成");
+    if (!res?.locked) toast("同步完成");
   } catch {
     // runSync already reported the error.
   } finally {
@@ -654,3 +694,27 @@ async function init() {
 init().catch((error) => {
   console.error("[Lumina] bridge init failed", error);
 });
+
+// Warn users opening legacy HTTP origin that API/Sync require HTTPS
+if (
+  typeof window !== "undefined" &&
+  window.location?.protocol === "http:" &&
+  !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)
+) {
+  const mountHttpBanner = () => {
+    if (document.getElementById("luminaHttpNotice")) return;
+    const bar = document.createElement("div");
+    bar.id = "luminaHttpNotice";
+    bar.style.cssText =
+      "position:fixed;left:0;right:0;top:0;z-index:9999;background:#302C28;color:#F6F3EC;font-size:12px;padding:7px 14px;display:flex;align-items:center;justify-content:center;gap:12px;line-height:1.4;";
+    bar.innerHTML =
+      '<span>当前为明文 HTTP 本地迁移入口（仅用于导出旧源 IndexedDB 备份，AI 与云同步已禁用）。</span>' +
+      '<a href="https://shiyulab.xyz" style="color:#F2C57C;text-decoration:underline;font-weight:600;">前往 HTTPS 完整版</a>';
+    document.body?.prepend(bar);
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountHttpBanner, { once: true });
+  } else {
+    mountHttpBanner();
+  }
+}

@@ -9,10 +9,13 @@ export const syncApi = {
     });
   },
 
-  push(changes, token) {
+  push(changes, token, options = {}) {
     return apiFetch("/api/sync/push", {
       method: "POST",
-      body: { changes },
+      body: {
+        changes,
+        ...(options?.e2eeEnabled ? { e2eeEnabled: true } : {}),
+      },
       token,
     });
   },

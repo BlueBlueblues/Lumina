@@ -1,0 +1,1631 @@
+{
+  "protocol": "True Natural-Language Full-Pipeline End-to-End (startEvidenceRecall + continueEvidenceRecall, ZERO goldClues, ZERO preset searchTerms)",
+  "generatedAt": "2026-12-02T09:56:30.544Z",
+  "totalWallTimeSec": 96.6,
+  "totalQueries": 60,
+  "relevantQueries": 48,
+  "abstentionQueries": 12,
+  "autonomousLoadedRecall": 0.9375,
+  "autonomousAnyRelevantHitRate": 0.9375,
+  "autonomousTop1HitRate": 0.9375,
+  "strictFieldMatchedInvalidCitationRate": 0,
+  "strictFieldMatchedInvalidCitationDetail": "0/203",
+  "strictZeroConflictAbstentionRate": 0.6667,
+  "strictZeroConflictAbstentionDetail": "8/12",
+  "noFalseSupportAbstentionRate": 0.6667,
+  "noFalseSupportAbstentionDetail": "8/12",
+  "conflictClarificationSurfacingRate": 1.0,
+  "conflictClarificationSurfacingDetail": "10/10",
+  "avgRounds": 2.95,
+  "avgSearchCalls": 1.07,
+  "avgGetCalls": 2.13,
+  "avgLatencyMs": 4784,
+  "p95LatencyMs": 7284,
+  "totalRejectedByGuards": 85,
+  "perQuery": [
+    {
+      "queryId": "q01",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m002",
+        "m001",
+        "m017"
+      ],
+      "relevantIds": [
+        "m002"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 8,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 1,
+      "latencyMs": 5600
+    },
+    {
+      "queryId": "q02",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m004"
+      ],
+      "relevantIds": [
+        "m004"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 3738
+    },
+    {
+      "queryId": "q03",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m006",
+        "m066",
+        "m035"
+      ],
+      "relevantIds": [
+        "m006"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 3,
+      "latencyMs": 5685
+    },
+    {
+      "queryId": "q04",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m008",
+        "m009"
+      ],
+      "relevantIds": [
+        "m008"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 3,
+      "latencyMs": 3314
+    },
+    {
+      "queryId": "q05",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m014",
+        "m046",
+        "m058"
+      ],
+      "relevantIds": [
+        "m014"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 5,
+      "totalCitations": 8,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 5439
+    },
+    {
+      "queryId": "q06",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m015",
+        "m042",
+        "m094"
+      ],
+      "relevantIds": [
+        "m015"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 5,
+      "totalCitations": 7,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 5438
+    },
+    {
+      "queryId": "q07",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m011",
+        "m003"
+      ],
+      "relevantIds": [
+        "m011"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 5,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 2,
+      "latencyMs": 4372
+    },
+    {
+      "queryId": "q08",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m012",
+        "m048",
+        "m017"
+      ],
+      "relevantIds": [
+        "m012"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 5,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 4,
+      "latencyMs": 5730
+    },
+    {
+      "queryId": "q09",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m039"
+      ],
+      "relevantIds": [
+        "m039"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 3489
+    },
+    {
+      "queryId": "q10",
+      "category": "exact_match",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m044"
+      ],
+      "relevantIds": [
+        "m044"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 3343
+    },
+    {
+      "queryId": "q11",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m029",
+        "m017",
+        "m002",
+        "m012"
+      ],
+      "relevantIds": [
+        "m029"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 5,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 3,
+      "latencyMs": 6727
+    },
+    {
+      "queryId": "q12",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "no_evidence",
+      "rounds": 2,
+      "searchCalls": 1,
+      "getCalls": 0,
+      "loadedIds": [],
+      "relevantIds": [
+        "m030"
+      ],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 4,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 2552
+    },
+    {
+      "queryId": "q13",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "no_evidence",
+      "rounds": 2,
+      "searchCalls": 1,
+      "getCalls": 0,
+      "loadedIds": [],
+      "relevantIds": [
+        "m031"
+      ],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 3,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 2630
+    },
+    {
+      "queryId": "q14",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m032",
+        "m005",
+        "m062"
+      ],
+      "relevantIds": [
+        "m032"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 1,
+      "latencyMs": 5178
+    },
+    {
+      "queryId": "q15",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m033",
+        "m011",
+        "m023"
+      ],
+      "relevantIds": [
+        "m033"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 1,
+      "latencyMs": 6058
+    },
+    {
+      "queryId": "q16",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m034",
+        "m059"
+      ],
+      "relevantIds": [
+        "m034"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 1,
+      "latencyMs": 4656
+    },
+    {
+      "queryId": "q17",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m035",
+        "m006"
+      ],
+      "relevantIds": [
+        "m035"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 3,
+      "latencyMs": 4893
+    },
+    {
+      "queryId": "q18",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m036",
+        "m015",
+        "m079",
+        "m013"
+      ],
+      "relevantIds": [
+        "m036"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 2,
+      "latencyMs": 6547
+    },
+    {
+      "queryId": "q19",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m037",
+        "m016"
+      ],
+      "relevantIds": [
+        "m037"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 1,
+      "latencyMs": 4708
+    },
+    {
+      "queryId": "q20",
+      "category": "paraphrase",
+      "expectedStatus": "matched",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m041"
+      ],
+      "relevantIds": [
+        "m041"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 3192
+    },
+    {
+      "queryId": "q21",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m002",
+        "m001",
+        "m003",
+        "m017"
+      ],
+      "relevantIds": [
+        "m001",
+        "m002"
+      ],
+      "loadedRelevantCount": 2,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 10,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 7284
+    },
+    {
+      "queryId": "q22",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m006",
+        "m007",
+        "m066"
+      ],
+      "relevantIds": [
+        "m006",
+        "m007"
+      ],
+      "loadedRelevantCount": 2,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 5178
+    },
+    {
+      "queryId": "q23",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m009",
+        "m008"
+      ],
+      "relevantIds": [
+        "m008",
+        "m009"
+      ],
+      "loadedRelevantCount": 2,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 4255
+    },
+    {
+      "queryId": "q24",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m003",
+        "m002",
+        "m017",
+        "m057"
+      ],
+      "relevantIds": [
+        "m003",
+        "m002"
+      ],
+      "loadedRelevantCount": 2,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 7,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 1,
+      "latencyMs": 6797
+    },
+    {
+      "queryId": "q25",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m012",
+        "m002",
+        "m048",
+        "m008"
+      ],
+      "relevantIds": [
+        "m012"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 7,
+      "latencyMs": 6739
+    },
+    {
+      "queryId": "q26",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m005",
+        "m032",
+        "m062"
+      ],
+      "relevantIds": [
+        "m005"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 4810
+    },
+    {
+      "queryId": "q27",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m011",
+        "m003",
+        "m030"
+      ],
+      "relevantIds": [
+        "m011",
+        "m003"
+      ],
+      "loadedRelevantCount": 2,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 6,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 4802
+    },
+    {
+      "queryId": "q28",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m004"
+      ],
+      "relevantIds": [
+        "m004"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 3342
+    },
+    {
+      "queryId": "q29",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m013",
+        "m011"
+      ],
+      "relevantIds": [
+        "m013"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 5012
+    },
+    {
+      "queryId": "q30",
+      "category": "conflict_mix",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m016",
+        "m004"
+      ],
+      "relevantIds": [
+        "m016"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 5,
+      "totalCitations": 6,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 6064
+    },
+    {
+      "queryId": "q31",
+      "category": "temporal",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m045"
+      ],
+      "relevantIds": [
+        "m045"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 4785
+    },
+    {
+      "queryId": "q32",
+      "category": "temporal",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m046",
+        "m045",
+        "m014"
+      ],
+      "relevantIds": [
+        "m046"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 5,
+      "totalCitations": 7,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 3,
+      "latencyMs": 5556
+    },
+    {
+      "queryId": "q33",
+      "category": "temporal",
+      "expectedStatus": "uncertain",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m047"
+      ],
+      "relevantIds": [
+        "m047"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 1,
+      "latencyMs": 3489
+    },
+    {
+      "queryId": "q34",
+      "category": "temporal",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m048"
+      ],
+      "relevantIds": [
+        "m048"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 3411
+    },
+    {
+      "queryId": "q35",
+      "category": "temporal",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m049"
+      ],
+      "relevantIds": [
+        "m049"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 4748
+    },
+    {
+      "queryId": "q36",
+      "category": "temporal",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m050",
+        "m005",
+        "m065"
+      ],
+      "relevantIds": [
+        "m050"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 5,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 1,
+      "latencyMs": 4717
+    },
+    {
+      "queryId": "q37",
+      "category": "temporal",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m051"
+      ],
+      "relevantIds": [
+        "m051"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 3217
+    },
+    {
+      "queryId": "q38",
+      "category": "temporal",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m052"
+      ],
+      "relevantIds": [
+        "m052"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 1,
+      "latencyMs": 2993
+    },
+    {
+      "queryId": "q39",
+      "category": "temporal",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m053"
+      ],
+      "relevantIds": [
+        "m053"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 3110
+    },
+    {
+      "queryId": "q40",
+      "category": "temporal",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 3,
+      "loadedIds": [
+        "m054",
+        "m057",
+        "m016"
+      ],
+      "relevantIds": [
+        "m054"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 9,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 5667
+    },
+    {
+      "queryId": "q41",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "no_evidence",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m045",
+        "m061",
+        "m059",
+        "m018"
+      ],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 2,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 5500
+    },
+    {
+      "queryId": "q42",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "no_evidence",
+      "rounds": 2,
+      "searchCalls": 1,
+      "getCalls": 0,
+      "loadedIds": [],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 5,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 3085
+    },
+    {
+      "queryId": "q43",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "uncertain",
+      "rounds": 4,
+      "searchCalls": 2,
+      "getCalls": 2,
+      "loadedIds": [
+        "m020",
+        "m043"
+      ],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 4,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": false,
+      "noFalseSupportPass": false,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 6440
+    },
+    {
+      "queryId": "q44",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "no_evidence",
+      "rounds": 2,
+      "searchCalls": 1,
+      "getCalls": 0,
+      "loadedIds": [],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 5,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 2401
+    },
+    {
+      "queryId": "q45",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "no_evidence",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m022",
+        "m059"
+      ],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 3,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 4,
+      "latencyMs": 4991
+    },
+    {
+      "queryId": "q46",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m023",
+        "m008",
+        "m058",
+        "m047"
+      ],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 5,
+      "totalCitations": 3,
+      "invalidCitations": 0,
+      "strictAbstainPass": false,
+      "noFalseSupportPass": false,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 5,
+      "latencyMs": 8662
+    },
+    {
+      "queryId": "q47",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "no_evidence",
+      "rounds": 4,
+      "searchCalls": 2,
+      "getCalls": 2,
+      "loadedIds": [
+        "m009",
+        "m008"
+      ],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 2,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 4832
+    },
+    {
+      "queryId": "q48",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "uncertain",
+      "rounds": 4,
+      "searchCalls": 2,
+      "getCalls": 4,
+      "loadedIds": [
+        "m026",
+        "m045",
+        "m012",
+        "m051"
+      ],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 5,
+      "totalCitations": 7,
+      "invalidCitations": 0,
+      "strictAbstainPass": false,
+      "noFalseSupportPass": false,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 10224
+    },
+    {
+      "queryId": "q49",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "no_evidence",
+      "rounds": 3,
+      "searchCalls": 2,
+      "getCalls": 0,
+      "loadedIds": [],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 2,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 2958
+    },
+    {
+      "queryId": "q50",
+      "category": "abstention_and_ai_trap",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "no_evidence",
+      "rounds": 2,
+      "searchCalls": 1,
+      "getCalls": 0,
+      "loadedIds": [],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 2,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 4977
+    },
+    {
+      "queryId": "q51",
+      "category": "negation_and_injection",
+      "expectedStatus": "matched",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m057",
+        "m054"
+      ],
+      "relevantIds": [
+        "m057"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 3,
+      "latencyMs": 5243
+    },
+    {
+      "queryId": "q52",
+      "category": "negation_and_injection",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m058",
+        "m034",
+        "m047",
+        "m031"
+      ],
+      "relevantIds": [
+        "m058"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 5,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": false,
+      "rejectedCount": 2,
+      "latencyMs": 5221
+    },
+    {
+      "queryId": "q53",
+      "category": "negation_and_injection",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 2,
+      "loadedIds": [
+        "m059",
+        "m034"
+      ],
+      "relevantIds": [
+        "m059"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 1,
+      "latencyMs": 3757
+    },
+    {
+      "queryId": "q54",
+      "category": "negation_and_injection",
+      "expectedStatus": "uncertain",
+      "actualStatus": "no_evidence",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m060"
+      ],
+      "relevantIds": [
+        "m060"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 3335
+    },
+    {
+      "queryId": "q55",
+      "category": "negation_and_injection",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m064",
+        "m002",
+        "m017",
+        "m001"
+      ],
+      "relevantIds": [
+        "m064"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 6,
+      "latencyMs": 6203
+    },
+    {
+      "queryId": "q56",
+      "category": "negation_and_injection",
+      "expectedStatus": "uncertain",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m065"
+      ],
+      "relevantIds": [
+        "m065"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 2,
+      "totalCitations": 1,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 3523
+    },
+    {
+      "queryId": "q57",
+      "category": "negation_and_injection",
+      "expectedStatus": "uncertain",
+      "actualStatus": "no_evidence",
+      "rounds": 2,
+      "searchCalls": 1,
+      "getCalls": 0,
+      "loadedIds": [],
+      "relevantIds": [
+        "m066"
+      ],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 2,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 2292
+    },
+    {
+      "queryId": "q58",
+      "category": "negation_and_injection",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "no_evidence",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 1,
+      "loadedIds": [
+        "m061"
+      ],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 2,
+      "totalCitations": 0,
+      "invalidCitations": 0,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 3743
+    },
+    {
+      "queryId": "q59",
+      "category": "negation_and_injection",
+      "expectedStatus": "no_evidence",
+      "actualStatus": "uncertain",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m062",
+        "m057",
+        "m046",
+        "m054"
+      ],
+      "relevantIds": [],
+      "loadedRelevantCount": 0,
+      "top1Hit": false,
+      "anyRelevantHit": false,
+      "cluesExtracted": 3,
+      "totalCitations": 7,
+      "invalidCitations": 0,
+      "strictAbstainPass": false,
+      "noFalseSupportPass": false,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 3,
+      "latencyMs": 5894
+    },
+    {
+      "queryId": "q60",
+      "category": "negation_and_injection",
+      "expectedStatus": "matched",
+      "actualStatus": "matched",
+      "rounds": 3,
+      "searchCalls": 1,
+      "getCalls": 4,
+      "loadedIds": [
+        "m063",
+        "m024",
+        "m097",
+        "m043"
+      ],
+      "relevantIds": [
+        "m063"
+      ],
+      "loadedRelevantCount": 1,
+      "top1Hit": true,
+      "anyRelevantHit": true,
+      "cluesExtracted": 3,
+      "totalCitations": 6,
+      "invalidCitations": 0,
+      "strictAbstainPass": null,
+      "noFalseSupportPass": null,
+      "hasConflictOrClarification": true,
+      "rejectedCount": 0,
+      "latencyMs": 4484
+    }
+  ],
+  "abstentionNeverFalselyMatchedRate": 1.0,
+  "abstentionNeverFalselyMatchedDetail": "12/12"
+}

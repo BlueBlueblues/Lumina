@@ -69,10 +69,13 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   });
 });
 
+const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v1.2.0-20261202";
+
 app.get("/api/health", async () => ({
   ok: true,
   service: "lumina-backend",
-  version: "0.1.0",
+  version: "1.2.0",
+  build: BUILD_RELEASE,
   time: new Date().toISOString(),
   syncConfigured: isDatabaseConfigured(),
   aiConfigured: deepSeek.configured,

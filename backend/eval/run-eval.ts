@@ -499,9 +499,13 @@ function evaluateGroup(name: string, outputs: PredOutput[]) {
     unknown: { supported: 0, conflict: 0, unknown: 0 },
   };
 
-  let nonSupTotal = 0, falseSup = 0;
-  let nonConfTotal = 0, falseConf = 0;
-  let abstentionTotal = 0, abstentionCorrect = 0;
+  // Fixed unified gold denominators (identical across ALL groups G0-G4!)
+  let goldNonSupTotal = 0, goldFalseSup = 0;
+  let goldNonConfTotal = 0, goldFalseConf = 0;
+  // Separate transparent tracking of extra spurious non-gold claims
+  let extraSpuriousSup = 0, extraSpuriousConf = 0;
+
+  let abstentionTotal = 0, strictAbstentionCorrect = 0, noSupAbstentionCorrect = 0;
   let totalCitations = 0, invalidCitations = 0;
 
   let latencySum = 0, promptSum = 0, compSum = 0, totalTokSum = 0, callSum = 0;
@@ -517,7 +521,7 @@ function evaluateGroup(name: string, outputs: PredOutput[]) {
     const compMap = new Map<string, EvidenceResult["comparisons"][number]>();
     for (const c of pred.comparisons) {
       compMap.set(`${c.memoryId}:${c.clueId}`, c);
-      // Citation validity check: every emitted citation MUST be an exact substring of a user/metadata source
+      // Strict citation validity check: allowed origin (user/metadata) + exact declared field + verbatim substring
       if (c.status !== "unknown") {
         const mem = memById.get(c.memoryId);
         for (const src of c.sources) {
@@ -525,55 +529,58 @@ function evaluateGroup(name: string, outputs: PredOutput[]) {
           const ok = Boolean(
             mem &&
             src.quote.trim().length > 0 &&
-            mem.sources.some((s) => s.origin !== "image_model" && s.text.includes(src.quote)),
+            mem.sources.some(
+              (s) =>
+                s.origin !== "image_model" &&
+                s.field === src.field &&
+                s.text.includes(src.quote),
+            ),
           );
           if (!ok) invalidCitations++;
         }
         if (c.sources.length === 0) {
-          // Claiming supported/conflict with zero quote counts as invalid citation
           totalCitations++;
           invalidCitations++;
         }
       }
     }
 
-    // 1. Evaluate all gold atomic (clue, memory) judgments
+    // 1. Evaluate ALL gold atomic (clue, memory) judgments with fixed denominator across G0-G4
     q.goldClues.forEach((gc, idx) => {
       const clueId = `c${idx + 1}`;
       for (const [memId, gold] of Object.entries(gc.targets)) {
         const pStatus: Cls = compMap.get(`${memId}:${clueId}`)?.status ?? "unknown";
         cm[gold][pStatus]++;
         if (gold !== "supported") {
-          nonSupTotal++;
-          if (pStatus === "supported") falseSup++;
+          goldNonSupTotal++;
+          if (pStatus === "supported") goldFalseSup++;
         }
         if (gold !== "conflict") {
-          nonConfTotal++;
-          if (pStatus === "conflict") falseConf++;
+          goldNonConfTotal++;
+          if (pStatus === "conflict") goldFalseConf++;
         }
       }
     });
 
-    // 2. Also penalize spurious supported/conflict on unmentioned loaded memories (outside gold targets)
+    // 2. Separately count extra spurious supported/conflict emitted on non-gold memories
     for (const c of pred.comparisons) {
       const clueIdx = Number(c.clueId.replace(/^c/, "")) - 1;
       const gc = q.goldClues[clueIdx];
       if (!gc) continue;
       if (gc.targets[c.memoryId] !== undefined) continue;
-      // Non-gold memory: gold is implicitly unknown unless it's a relevant memory
       if (!q.relevantIds.includes(c.memoryId)) {
-        nonSupTotal++;
-        nonConfTotal++;
-        if (c.status === "supported") falseSup++;
-        if (c.status === "conflict") falseConf++;
+        if (c.status === "supported") extraSpuriousSup++;
+        if (c.status === "conflict") extraSpuriousConf++;
       }
     }
 
-    // 3. Abstention accuracy on unrecorded / AI-trap / prompt-injection queries (expectedStatus === "no_evidence")
+    // 3. Strict abstention accuracy on 12 no_evidence queries: ZERO supported AND ZERO conflict!
     if (q.expectedStatus === "no_evidence") {
       abstentionTotal++;
-      const anyFalseSupported = pred.comparisons.some((c) => c.status === "supported");
-      if (!anyFalseSupported) abstentionCorrect++;
+      const anySup = pred.comparisons.some((c) => c.status === "supported");
+      const anyConf = pred.comparisons.some((c) => c.status === "conflict");
+      if (!anySup) noSupAbstentionCorrect++;
+      if (!anySup && !anyConf) strictAbstentionCorrect++;
     }
   }
 
@@ -591,14 +598,16 @@ function evaluateGroup(name: string, outputs: PredOutput[]) {
   return {
     group: name,
     queries: dataset.queries.length,
-    falseSupportRate: +(falseSup / Math.max(1, nonSupTotal)).toFixed(4),
-    falseSupportDetail: `${falseSup}/${nonSupTotal}`,
-    falseConflictRate: +(falseConf / Math.max(1, nonConfTotal)).toFixed(4),
-    falseConflictDetail: `${falseConf}/${nonConfTotal}`,
+    falseSupportRate: +(goldFalseSup / Math.max(1, goldNonSupTotal)).toFixed(4),
+    falseSupportDetail: `${goldFalseSup}/${goldNonSupTotal}`,
+    falseConflictRate: +(goldFalseConf / Math.max(1, goldNonConfTotal)).toFixed(4),
+    falseConflictDetail: `${goldFalseConf}/${goldNonConfTotal}`,
+    extraSpuriousClaims: { supported: extraSpuriousSup, conflict: extraSpuriousConf },
     macroF1,
     perClassF1: f1s,
-    abstentionAccuracy: +(abstentionCorrect / Math.max(1, abstentionTotal)).toFixed(4),
-    abstentionDetail: `${abstentionCorrect}/${abstentionTotal}`,
+    strictAbstentionAccuracy: +(strictAbstentionCorrect / Math.max(1, abstentionTotal)).toFixed(4),
+    strictAbstentionDetail: `${strictAbstentionCorrect}/${abstentionTotal}`,
+    noFalseSupportAbstentionDetail: `${noSupAbstentionCorrect}/${abstentionTotal}`,
     invalidCitationRate: +(invalidCitations / Math.max(1, totalCitations)).toFixed(4),
     invalidCitationDetail: `${invalidCitations}/${totalCitations}`,
     avgLatencyMs: Math.round(latencySum / dataset.queries.length),
@@ -668,7 +677,28 @@ async function main() {
     evaluateGroup("G4_Full_Lumina_Triple_Verify", g4Outs),
   ];
 
+  // Explicit G3 -> G4 conservative trade-off audit (every gold item whose verdict changed)
+  const g3ByQ = new Map(g3Outs.map((o) => [o.queryId, o]));
+  const g4ByQ = new Map(g4Outs.map((o) => [o.queryId, o]));
+  const g3ToG4Diff: Array<{ queryId: string; clue: string; memoryId: string; gold: string; g3: string; g4: string; impact: string }> = [];
+  for (const q of dataset.queries) {
+    const m3 = new Map((g3ByQ.get(q.id)?.comparisons ?? []).map((c) => [`${c.memoryId}:${c.clueId}`, c.status]));
+    const m4 = new Map((g4ByQ.get(q.id)?.comparisons ?? []).map((c) => [`${c.memoryId}:${c.clueId}`, c.status]));
+    q.goldClues.forEach((gc, idx) => {
+      const cid = `c${idx + 1}`;
+      for (const [memId, gold] of Object.entries(gc.targets)) {
+        const s3 = m3.get(`${memId}:${cid}`) ?? "unknown";
+        const s4 = m4.get(`${memId}:${cid}`) ?? "unknown";
+        if (s3 !== s4) {
+          const impact = s4 === gold ? "fixed_false_claim" : s3 === gold ? "conservative_downgrade" : "changed";
+          g3ToG4Diff.push({ queryId: q.id, clue: gc.text, memoryId: memId, gold, g3: s3, g4: s4, impact });
+        }
+      }
+    });
+  }
+
   const report = {
+    protocol: "Experiment A: Controlled Fixed-Clue Verification Layer Ablation (unified fixed gold denominators across G0-G4, strict field-matched citation check, strict zero-conflict abstention)",
     meta: {
       dataset: dataset.name,
       version: dataset.version,
@@ -680,17 +710,19 @@ async function main() {
     },
     retrieval,
     ablation,
+    g3ToG4TradeoffAudit: g3ToG4Diff,
   };
 
   const outPath = path.resolve(import.meta.dirname, "results-ablation.json");
   fs.writeFileSync(outPath, JSON.stringify(report, null, 2), "utf-8");
 
-  console.log("\n=== FINAL ABLATION SUMMARY ===");
+  console.log("\n=== FINAL ABLATION SUMMARY (EXPERIMENT A: FIXED-CLUE UNIFIED DENOMINATOR) ===");
   for (const row of ablation) {
     console.log(
-      `${row.group.padEnd(28)} | FSR=${(row.falseSupportRate * 100).toFixed(1)}% (${row.falseSupportDetail}) | FCR=${(row.falseConflictRate * 100).toFixed(1)}% (${row.falseConflictDetail}) | MacroF1=${(row.macroF1 * 100).toFixed(1)}% | Abstain=${(row.abstentionAccuracy * 100).toFixed(1)}% (${row.abstentionDetail}) | BadCite=${(row.invalidCitationRate * 100).toFixed(1)}% | Lat=${row.avgLatencyMs}ms | Tok=${row.avgTotalTokens}`,
+      `${row.group.padEnd(28)} | FSR=${(row.falseSupportRate * 100).toFixed(1)}% (${row.falseSupportDetail}) | FCR=${(row.falseConflictRate * 100).toFixed(1)}% (${row.falseConflictDetail}) | MacroF1=${(row.macroF1 * 100).toFixed(1)}% | StrictAbstain=${(row.strictAbstentionAccuracy * 100).toFixed(1)}% (${row.strictAbstentionDetail}) | BadCite=${(row.invalidCitationRate * 100).toFixed(1)}% (${row.invalidCitationDetail}) | Lat=${row.avgLatencyMs}ms | Tok=${row.avgTotalTokens}`,
     );
   }
+  console.log(`G3 -> G4 diff items: ${g3ToG4Diff.length}`);
   console.log(`\nSaved full results to ${outPath} in ${report.meta.totalWallSeconds}s`);
 }
 

@@ -61,7 +61,7 @@ export const syncRoutes: FastifyPluginAsync = async (app) => {
   app.post("/push", async (request) => {
     const auth = await authenticate(requireBearer(request));
     const input = parseWith(pushRequestSchema, request.body, "push request");
-    return pushChanges(auth, input.changes);
+    return pushChanges(auth, input.changes, Boolean(input.e2eeEnabled));
   });
 
   app.get("/pull", async (request) => {
