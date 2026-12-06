@@ -584,22 +584,106 @@
   }, { passive: true });
   document.addEventListener('pointercancel', () => { pointer = null; }, { passive: true });
 
+  let lastAutoRecordKey = '';
+  let manualOverrideFor = null;
+
+  function applyMood(key) {
+    const nextMood = moods[key] || moods.calm;
+    target = nextMood;
+    scene.dataset.weather = nextMood.key;
+    for (const option of moodBar.querySelectorAll('button')) {
+      option.setAttribute('aria-pressed', String(option.dataset.mood === nextMood.key));
+    }
+    if (reduced() && !canvas.hidden) draw(0);
+  }
+
+  function localDayKey(isoOrDate) {
+    const d = isoOrDate ? new Date(isoOrDate) : new Date();
+    if (Number.isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function inferMoodFromRecord(rec) {
+    if (!rec) return 'calm';
+    const m = rec.mood;
+    if (m && typeof m === 'object') {
+      const val = typeof m.valence === 'number' ? m.valence : 0;
+      const rad = typeof m.r === 'number' ? m.r : 0;
+      const anchor = m.anchor || '';
+      if (val >= 0.22 || ((anchor === '喜' || anchor === '乐') && rad >= 0.32)) return 'happy';
+      if (val <= -0.45 || (anchor === '哀' && rad >= 0.60)) return 'sad';
+      if (val < -0.10 || anchor === '哀' || anchor === '怒') return 'low';
+      return 'calm';
+    }
+    const parts = [rec.final, rec.note];
+    if (Array.isArray(rec.chat)) {
+      for (const turn of rec.chat) {
+        if (turn && turn.role === 'me' && turn.text) parts.push(turn.text);
+      }
+    }
+    const text = parts.filter(Boolean).join(' ');
+    if (!text) return 'calm';
+    if (/(开心|高兴|愉快|快乐|满足|雀跃|轻松|喜欢|顺利|温暖|幸福|好消息|晴朗|太棒|惬意|明媚)/.test(text)) return 'happy';
+    if (/(崩溃|撑不住|绝望|痛哭|大哭|极度低落|很低落|好难过|委屈死了|难受极了)/.test(text)) return 'sad';
+    if (/(累|烦|难过|低落|疲惫|焦虑|沮丧|压抑|失落|孤单|叹气|郁闷|不开心|阴沉|发愁)/.test(text)) return 'low';
+    return 'calm';
+  }
+
+  function readAllRecords() {
+    if (window.LuminaRecords && typeof window.LuminaRecords.list === 'function') {
+      try { return window.LuminaRecords.list() || []; } catch {}
+    }
+    try {
+      const raw = localStorage.getItem('lumina.records.v3');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function syncMoodFromTodayRecords(force) {
+    const today = localDayKey();
+    const list = readAllRecords();
+    const todays = list
+      .filter(r => r && localDayKey(r.ts) === today)
+      .sort((a, b) => (Date.parse(b.ts) || 0) - (Date.parse(a.ts) || 0));
+    const latest = todays[0] || null;
+    const latestKey = latest ? `${latest.id}:${latest.ts}:${latest.mood ? JSON.stringify(latest.mood) : ''}:${(latest.final || latest.note || '').slice(0, 24)}` : '__none__';
+
+    if (force || latestKey !== lastAutoRecordKey) {
+      lastAutoRecordKey = latestKey;
+      if (!force && manualOverrideFor === latestKey) return;
+      manualOverrideFor = null;
+      applyMood(latest ? inferMoodFromRecord(latest) : 'calm');
+    } else if (manualOverrideFor === null && !latest) {
+      applyMood('calm');
+    }
+  }
+
   moodBar.addEventListener('click', event => {
     const button = event.target.closest('button[data-mood]');
     if (!button) return;
     const nextMood = moods[button.dataset.mood];
     if (!nextMood) return;
-    target = nextMood;
-    scene.dataset.weather = nextMood.key;
-    for (const option of moodBar.querySelectorAll('button')) {
-      option.setAttribute('aria-pressed', String(option === button));
-    }
-    if (reduced() && !canvas.hidden) draw(0);
+    manualOverrideFor = lastAutoRecordKey || '__none__';
+    applyMood(nextMood.key);
   });
 
-  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-screen','class'] });
+  window.addEventListener('lumina:records-changed', () => syncMoodFromTodayRecords(false));
+  window.addEventListener('storage', (e) => {
+    if (!e.key || e.key === 'lumina.records.v3') syncMoodFromTodayRecords(false);
+  });
+  if (window.LuminaRecords?.ready && typeof window.LuminaRecords.ready.then === 'function') {
+    window.LuminaRecords.ready.then(() => syncMoodFromTodayRecords(false)).catch(() => {});
+  }
+
+  new MutationObserver(() => {
+    sync();
+    if (document.body.dataset.screen === 'home') syncMoodFromTodayRecords(false);
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-screen','class'] });
   window.addEventListener('resize', sync, { passive: true });
   document.addEventListener('visibilitychange', sync);
   motion.addEventListener('change', sync);
   sync();
+  syncMoodFromTodayRecords(true);
 })();

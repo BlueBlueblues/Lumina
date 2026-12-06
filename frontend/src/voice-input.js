@@ -224,6 +224,10 @@ function formatSeconds(sec) {
 
 function createController({ button, target, statusEl, defaultLabel }) {
   if (!button || !target) return { stop: () => {} };
+  if (button.dataset.voiceBound === "1") {
+    return button.__luminaVoiceCtrl || { stop: () => {} };
+  }
+  button.dataset.voiceBound = "1";
 
   let mediaRecorder = null;
   let micStream = null;
@@ -456,7 +460,9 @@ function createController({ button, target, statusEl, defaultLabel }) {
     }
   });
 
-  return { stop };
+  const ctrl = { stop };
+  button.__luminaVoiceCtrl = ctrl;
+  return ctrl;
 }
 
 export function initVoiceInput() {
@@ -475,6 +481,39 @@ export function initVoiceInput() {
 
   for (const id of ["closeText", "closeRecord", "tSend", "tSendAnswer", "tIntegrate", "btnNext", "btnBack", "photoAnswerGo", "extraGo"]) {
     document.getElementById(id)?.addEventListener("click", stopAll);
+  }
+
+  const bindRecallVoice = () => {
+    const qBtn = document.getElementById("erVoiceBtn");
+    const qInput = document.getElementById("er-query");
+    const qStat = document.getElementById("erVoiceStatus");
+    if (qBtn && qInput) {
+      ctrls.push(createController({ button: qBtn, target: qInput, statusEl: qStat, defaultLabel: "🎙 语音说线索" }));
+    }
+    const rBtn = document.getElementById("erRefineVoiceBtn");
+    const rInput = document.getElementById("er-correction");
+    const rStat = document.getElementById("erRefineVoiceStatus");
+    if (rBtn && rInput) {
+      ctrls.push(createController({ button: rBtn, target: rInput, statusEl: rStat, defaultLabel: "🎙 语音纠正" }));
+    }
+  };
+  bindRecallVoice();
+
+  if (typeof window !== "undefined") {
+    window.LuminaVoice = {
+      bind: (opts) => {
+        const c = createController(opts);
+        if (c && !ctrls.includes(c)) ctrls.push(c);
+        return c;
+      },
+      stopAll,
+      bindRecallVoice,
+    };
+  }
+
+  const wsHost = document.getElementById("evidenceWorkspace");
+  if (wsHost && typeof MutationObserver === "function") {
+    new MutationObserver(() => bindRecallVoice()).observe(wsHost, { childList: true, subtree: true });
   }
 
   const recordOverlay = document.getElementById("record");

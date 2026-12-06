@@ -125,4 +125,18 @@ describe("evidence workspace interaction",()=>{
     await vi.waitFor(() => expect(document.querySelector(".er-onnx-suggest")).not.toBeNull());
   });
 
+
+  it("renders offline voice dictation trigger in Recall search and stays compatible with Vue v-model", async () => {
+    window.LuminaRecords = { list: () => [{ id: "v1", note: "测试语音线索" }] };
+    mount();
+    const vbtn = document.querySelector<HTMLButtonElement>("#erVoiceBtn");
+    expect(vbtn).not.toBeNull();
+    expect(vbtn!.textContent).toContain("语音说线索");
+    const ta = document.querySelector<HTMLTextAreaElement>("#er-query")!;
+    ta.value = "上周和小林在河边";
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    expect(ta.value).toBe("上周和小林在河边");
+  });
+
 });

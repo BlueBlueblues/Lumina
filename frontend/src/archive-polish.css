@@ -211,14 +211,6 @@ html body[data-screen="archive"] .viewTabs {
   gap: 10px;
 }
 
-.koiMoodLabel {
-  font-size: 11px;
-  color: #475569;
-  padding: 0 6px 0 4px;
-  letter-spacing: 0.04em;
-  user-select: none;
-}
-
 .menuBackdrop {
   position: fixed;
   inset: 0;

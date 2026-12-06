@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { demoMemories, memoryRepository, searchMemoriesAsync, type Memory, type SearchArgs } from "./repository";
 import { disableBrowserOnnxEmbedder, enableBrowserOnnxEmbedder } from "./onnx-embedder";
 
@@ -195,8 +195,24 @@ async function showSource(id: string) {
   originalPanel.value?.scrollIntoView({ block: "start" });
 }
 
+function bindWorkspaceVoice() {
+  const lv = (window as unknown as { LuminaVoice?: { bind: (o: unknown) => void; bindRecallVoice?: () => void } }).LuminaVoice;
+  if (!lv) return;
+  const qBtn = document.getElementById("erVoiceBtn");
+  const qInput = document.getElementById("er-query");
+  const qStat = document.getElementById("erVoiceStatus");
+  if (qBtn && qInput) lv.bind({ button: qBtn, target: qInput, statusEl: qStat, defaultLabel: "🎙 语音说线索" });
+  const rBtn = document.getElementById("erRefineVoiceBtn");
+  const rInput = document.getElementById("er-correction");
+  const rStat = document.getElementById("erRefineVoiceStatus");
+  if (rBtn && rInput) lv.bind({ button: rBtn, target: rInput, statusEl: rStat, defaultLabel: "🎙 语音纠正" });
+}
+onMounted(() => { bindWorkspaceVoice(); });
+watch(result, async () => { await nextTick(); bindWorkspaceVoice(); });
+
 async function run(keepCorrections = false) {
   if (busy.value) return;
+  (window as unknown as { LuminaVoice?: { stopAll?: () => void } }).LuminaVoice?.stopAll?.();
   const text = query.value.trim();
   if (!text) { error.value = "先写一句你记得的片段。"; return; }
   if (!keepCorrections) corrections.value = [];
@@ -311,7 +327,7 @@ defineExpose({ openDemo: () => setDemo(true) });
     </div>
     <p v-if="onnxNote" class="er-onnx-note" role="status">{{ onnxNote }}</p>
     <p v-if="demo" class="er-demo" role="note">合成案例 · 仅在此工作台临时使用，不会写入、覆盖或同步你的日记。模型输出不预设。</p>
-    <form class="er-search" @submit.prevent="run(false)"><label for="er-query">你记得什么？ <span class="er-kbd-tip">Ctrl / ⌘ + Enter 快速核对</span></label><div class="er-search-row"><textarea id="er-query" v-model="query" :disabled="busy" maxlength="1000" rows="2" placeholder="记得和谁、在哪儿，或者那时的心情…" @keydown.ctrl.enter.prevent="run(false)" @keydown.meta.enter.prevent="run(false)"></textarea><button class="er-primary" type="submit" :disabled="busy">{{ busy ? '正在核对…' : '查找并核对' }}</button><button v-if="busy" class="er-link" type="button" @click="stop">停止</button></div><div class="er-quick-clues" aria-label="快捷示例线索"><span class="er-quick-label">试试问：</span><button v-for="(item, idx) in quickClues" :key="idx" class="er-quick-pill" type="button" :disabled="busy" @click="applyQuickClue(item)"><b>{{ item.tag }}</b> {{ item.text }}</button></div><small>检索在本机执行；匹配摘要和选中候选的文字会发送给 AI 服务核对，照片不会随本次查询上传。这里的纠正只改变线索。</small></form>
+    <form class="er-search" @submit.prevent="run(false)"><label for="er-query">你记得什么？ <span class="er-kbd-tip">Ctrl / ⌘ + Enter 快速核对</span></label><div class="er-search-row"><textarea id="er-query" v-model="query" :disabled="busy" maxlength="1000" rows="2" placeholder="记得和谁、在哪儿，或者那时的心情…" @keydown.ctrl.enter.prevent="run(false)" @keydown.meta.enter.prevent="run(false)"></textarea><div class="er-search-btns"><button id="erVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy" aria-pressed="false" title="本机离线 Whisper-Tiny 中文语音转文字，音频不离端">🎙 语音说线索</button><button class="er-primary" type="submit" :disabled="busy">{{ busy ? '正在核对…' : '查找并核对' }}</button><button v-if="busy" class="er-link" type="button" @click="stop">停止</button></div></div><div id="erVoiceStatus" class="er-voice-status" hidden role="status" aria-live="polite"></div><div class="er-quick-clues" aria-label="快捷示例线索"><span class="er-quick-label">试试问：</span><button v-for="(item, idx) in quickClues" :key="idx" class="er-quick-pill" type="button" :disabled="busy" @click="applyQuickClue(item)"><b>{{ item.tag }}</b> {{ item.text }}</button></div><small>检索在本机执行；匹配摘要和选中候选的文字会发送给 AI 服务核对，照片不会随本次查询上传。这里的纠正只改变线索。</small></form>
     <p class="er-stage" role="status" aria-live="polite">{{ statusText }}</p>
     <div v-if="(busy || result) && thinkingSteps.length" class="er-thinking" aria-label="AI 思考与核验状态">
       <div class="er-thinking-head">
@@ -368,7 +384,7 @@ defineExpose({ openDemo: () => setDemo(true) });
       <section class="er-panel er-candidates"><h3>候选记忆 <span>{{ cards.length }}</span></h3><p v-if="!cards.length" class="er-hint">没有读到可用候选。可以删除不确定的日期或换一个场景词。</p><button v-for="card in cards" :key="card.memoryId" class="er-memory" :class="{active:selected===card.memoryId}" :aria-pressed="selected===card.memoryId" @click="pickMemory(card.memoryId)"><span class="er-date">{{ card.memory.date }}</span><strong>{{ card.memory.title }}</strong><span class="er-hint">{{ card.supported }} 条线索有支持 · {{ card.conflicts }} 条明确冲突</span><span v-for="clue in result.clues.filter(c=>!selectedClue||c.id===selectedClue)" :key="clue.id" class="er-matrix"><span>{{ clue.text }}</span><span class="er-tag" :data-status="comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'">{{ statusLabel[comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'] }}</span></span></button></section>
       <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><h3>原始证据</h3><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="item.clueId" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}</h4><span class="er-tag" :data-status="item.status">{{ statusLabel[item.status] }}</span><p v-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i" class="er-quote-clickable" @click="jumpToQuote(chosen.id, source.field, source.quote)"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(chosen.id, source.field, source.quote)">定位原文 ↗</button></cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p><template v-for="(part, pi) in splitHighlight(source.text, source.field)" :key="pi"><mark v-if="part.hit" class="er-quote-hl">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
     </div>
-    <section v-if="result" class="er-refine"><h3>{{ result.clarification?.question || '有什么线索需要调整？' }}</h3><div class="er-options"><button v-for="(option,i) in result.clarification?.options ?? []" :key="i" class="er-option" :disabled="busy" @click="refine(option.text)">{{ option.label }}</button></div><form @submit.prevent="correction.trim()&&refine(correction.trim())"><label for="er-correction">补充或纠正线索</label><div class="er-search-row"><input id="er-correction" v-model="correction" :disabled="busy" maxlength="500" placeholder="例如：更确定是小林，下雨这条先不算"><button class="er-primary" :disabled="busy||!correction.trim()">调整后重新查找</button></div></form><p class="er-hint">每次调整都会重新执行检索；原始日记不会改变。</p></section>
+    <section v-if="result" class="er-refine"><h3>{{ result.clarification?.question || '有什么线索需要调整？' }}</h3><div class="er-options"><button v-for="(option,i) in result.clarification?.options ?? []" :key="i" class="er-option" :disabled="busy" @click="refine(option.text)">{{ option.label }}</button></div><form @submit.prevent="correction.trim()&&refine(correction.trim())"><label for="er-correction">补充或纠正线索</label><div class="er-search-row"><input id="er-correction" v-model="correction" :disabled="busy" maxlength="500" placeholder="例如：更确定是小林，下雨这条先不算"><button id="erRefineVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy" aria-pressed="false" title="离线语音补充或纠正线索">🎙 语音纠正</button><button class="er-primary" :disabled="busy||!correction.trim()">调整后重新查找</button></div><div id="erRefineVoiceStatus" class="er-voice-status" hidden role="status" aria-live="polite"></div></form><p class="er-hint">每次调整都会重新执行检索；原始日记不会改变。</p></section>
     <details v-if="trace.length" class="er-trace"><summary>为什么这样判断 · 查看真实工具执行（{{ trace.length }} 次）</summary><ol><li v-for="(entry,i) in trace" :key="i"><strong>{{ entry.name }}</strong><span>{{ entry.result }} · {{ entry.time }}ms</span><code>{{ entry.args }}</code></li></ol><p>轨迹来自本次模型请求及浏览器实际执行，不是预设步骤。逐字引用校验与语义核验在结论展示前执行。</p></details>
     <p v-if="activeQuery&&!result&&!busy&&!error" class="er-hint">上次线索：{{ activeQuery }}</p>
   </section>
