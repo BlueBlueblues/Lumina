@@ -20,7 +20,6 @@
 | **mo · js (`mo.animocons-0.265.6.min.js`)** | MIT License | https://github.com/mojs/mojs |
 | **Model Context Protocol TypeScript SDK (`@modelcontextprotocol/sdk`)** | MIT License | https://github.com/modelcontextprotocol/typescript-sdk |
 | **Transformers.js (`@huggingface/transformers`)** | Apache-2.0 License | https://github.com/huggingface/transformers.js |
-| **Anime.js (`juliangarnier/anime` v3.2.2)** | MIT License | https://github.com/juliangarnier/anime |
 | **OpenAI Whisper (`Xenova/whisper-tiny` int8 ONNX)** | MIT License | https://github.com/openai/whisper |
 
 ---
@@ -56,5 +55,5 @@
 | **内置写实示例配图（13 张）** | `030c294fa7e4c01e802b.webp`、`03bf75e8a2267d34a8d7.webp`、`0d1db6a8fd280b056132.webp`、`53f3f9e55cabbf934b31.webp`、`5acf780c5578c42d9387.webp`、`689a0666f6c00de6196f.webp`、`79fc4db679646f01a963.webp`、`7bef08ba87cccbd178b9.webp`、`a7d52a4d14ced8f2ead3.webp`、`b3fe7229da6c321a34fd.webp`、`b4a0c67a9362bd04b896.webp`、`c6a424236bf4db98f308.webp`、`ec42be1768c34558e0b2.webp` | Shopify Burst（CC0 / Burst License，免费商用与演示许可；原始逐条链接未在早期构建包中保留，建议正式公开发行前替换为团队自拍实景） | 裁剪并转码为 WebP 缩略图，供无数据冷启动示例卡片展示 |
 | **全局纸纹噪点（1 张）** | `5a83788d65e52b2e2416.png` | 项目自生成程序化 256×256 纸纹贴图（MIT） | 用于页面纸墨材质纹理平铺 |
 | **界面视差背景与窗框层（8 张）** | 场景与深度图：`2bfacad019b0f4b46ea4.webp` / `01a1e93f93044eb83edf.webp`、`61c3b278b906b3758b09.webp` / `4c08446ae4f1b7a88cd6.webp`、`2f1ba213bd48c9aac4e7.webp` / `b52695080b41c10c8881.webp`；窗框前景/外景：`464c8a864a86fa70cb0c.webp`、`3c26bfe7493d2e6d8d36.webp` | 团队为本项目界面定制制作并生成对应深度图，转码为 WebP | 仅作记录/回看/档案页轻量视差氛围背景 |
-| **水墨游鱼池交互背景模块** | `frontend/src/koi_interactive.js`（程序化 Canvas 渲染，原 3 张二创锦鲤图已移除） | 团队 100% 原创 Canvas 数学曲线与水墨笔触代码生成（MIT License），不依赖任何第三方插画位图 | 实时渲染低饱和宣纸水墨池景与游鱼交互，零外部版权风险 |
+| **水池氛围主题背景层（3 张）** | `0311bec7df5d5eae1450.webp`（底层）、`fe37fcb84dfebc2fa3a7.webp`（前景层）、`52072ecacfb54f79a84e.webp`（水面层） | 仅作竞赛原型演示主题的静态氛围图层；系统已实现主题资源与核心逻辑解耦，正式发行时可按需替换主题资源包 | 分离前/后/水面三层 WebP 用于水波交互 |
 | **封面静帧与开场过渡视频（2 个）** | `633ec9112ae35c051bd7.jpg`、`6fb21e6599e1124abc38.mp4` | AI 辅助生成的秋日巷口黄昏过场素材（仅作参赛演示开场氛围，非核心算法组件；如公开商业分发应按规范保留生成标识或替换为实拍空镜） | 封面开场 3 秒过场与落定静帧 |

@@ -83,7 +83,7 @@
 
 | 层次 | 技术组件 | 版本 / 规格 | 承担职责 |
 | :--- | :--- | :--- | :--- |
-| **前端主界面** | 原生 HTML / CSS / JS | 模块化静态包（`index.html` 约 37.2 KB（抽离 SVG 懒加载）+ `theme-unify.css` + `voice-input.js`） | 封面、概览、拍照/文字/语音三模态记录、极坐标情绪盘、时间线与宣纸雾面档案 |
+| **前端主界面** | 原生 HTML / CSS / JS | 模块化静态包（`index.html` 约 227 KB + `/assets/` 哈希资源 + `archive-polish.css` + `voice-input.js`） | 封面、概览、拍照/文字/语音三模态记录、极坐标情绪盘、时间线与宣纸雾面档案 |
 | **存储与同步桥** | ES Module + IndexedDB | `lumina-bridge.js` / `e2ee.js` | `localStorage` 影子同步、原图 Blob 存取、`outbox` 离线队列、Vault 级 E2EE 与冲突面板 |
 | **证据回忆工作台** | Vue 3 + Vite + TypeScript | Vue 3.5 / TS 5.9（`workspace.js` 约 136.0 KB） | 「聊着找」交互、端侧 BM25F+96维/ONNX 开关、4 阶段思考进度与双页对勘 |
 | **Web 服务框架** | Node.js + Fastify | Node 22 LTS / Fastify 5.2 | 高吞吐 HTTP 路由、请求限流、Helmet 安全响应头、统一异常映射 |
@@ -544,7 +544,7 @@ sequenceDiagram
         4. **零模型与端侧 ONNX 的真实能力边界**：在 28 组词表覆盖的高频日常域（1,000 条库）下，零模型 `R2` 即达 Hit@1 97.9% / Recall@6 100.0%；但在完全脱离 28 组词表的严苛 OOV 20 问上，`R2` 暴露出 Recall@6 仅 5.0%（自动分词 50.0%）的边界。启用 `setLocalEmbedder()` 接入 24.0 MB `Xenova/bge-small-zh-v1.5` int8 ONNX 模型后，`R3` 立即将 OOV Recall@6 拉升至 **85.0%（自动分词 80.0%）**、Recall@12 达 **90.0%**，配合缓存均时仅 **2.82–4.42 ms**。
 3. **阿里云生产环境实机验证与安全加固落地**：
     - **全站 HTTPS 强制 API 与 HTTP 迁移边界收敛**：已完成 `shiyulab.xyz` 的 Let's Encrypt TLS 证书签发（Nginx 监听 `:443 ssl http2` 并启用 HSTS）；**80 端口全面禁止明文 `/api/` 转发**（域名与 IP 请求 HTTP `/api/*` 均返回 `426 Upgrade Required` 拒绝明文），仅保留静态页面及顶部迁移提示供旧 HTTP 源用户导出本地 IndexedDB 备份。
-    - **轻量 Service Worker 离线应用壳与可见发布标识**：已上线 `frontend/sw.js`（`v1.4.0-20261206-v1`）缓存静态壳资源（严禁缓存 `/api/*`），支持首次加载后断网刷新进入本地工作区；健康检查 `GET /api/health` 返回可见发布版本 `{"ok":true,"version":"1.2.0","build":"v1.2.0-20261206","syncConfigured":true,"aiConfigured":true}`，`GET /api/mcp/tools` 返回 3 项标准 MCP 工具元数据。
+    - **轻量 Service Worker 离线应用壳与可见发布标识**：已上线 `frontend/sw.js`（`v1.3.1-20261206-v1`）缓存静态壳资源（严禁缓存 `/api/*`），支持首次加载后断网刷新进入本地工作区；健康检查 `GET /api/health` 返回可见发布版本 `{"ok":true,"version":"1.2.0","build":"v1.2.0-20261206","syncConfigured":true,"aiConfigured":true}`，`GET /api/mcp/tools` 返回 3 项标准 MCP 工具元数据。
 
 ### 6.2 生产部署拓扑与低配主机调优
 
@@ -636,7 +636,7 @@ flowchart LR
 
 - **团队名称**：光影志
 - **团队成员**：**BlueBlueblues、ncuyuan（taokenailong）、yeapower19**
-- **开源仓库**：<https://github.com/BlueBlueblues/Lumina>（public，保留完整 Git 提交历史，含 MIT `LICENSE` 与逐文件 `THIRD_PARTY_NOTICES.md` 台账，已增补 `@modelcontextprotocol/sdk`、`@huggingface/transformers`、OpenAI Whisper ONNX、`shuding/liquid-glass` 与 `Anime.js v3.2.2`（MIT，已全面替换早期重型几何粒子与位图背景）署名）
+- **开源仓库**：<https://github.com/BlueBlueblues/Lumina>（public，保留完整 Git 提交历史，含 MIT `LICENSE` 与逐文件 `THIRD_PARTY_NOTICES.md` 台账，已增补 `@modelcontextprotocol/sdk`、`@huggingface/transformers`、OpenAI Whisper ONNX、`shuding/liquid-glass` 与 `mo · js` 署名）
 - **同步范围**：后端证据回忆接口与事件主干锚定/确定性时间/多维语义核验、抽取式流式成文、标准 MCP 服务（Stdio + `/api/mcp`）、Vault 级不可导出密钥 E2EE 云同步、模块化前端（含台北故宫 `故帖 000013` 宋拓《圣教序》集字封面、档案宣纸雾面改版、`voice-input.js` 语音输入、`sw.js` 离线壳）、`recall-workspace/`（Vue 3 + TypeScript 双页对照视图、4 阶段思考进度条、浏览器端可选 ONNX 开关与向量缓存源码）、`backend/eval/`（实验 A/B、1,000 条近邻、OOV 20 问与跨模型对照基准）、部署配置及本技术文档。
 
 ### A.2 HTTPS 强制边界与版本标识
@@ -646,7 +646,7 @@ flowchart LR
 
 ### A.3 前端交付形态与 Vault 级零知识加密同步
 
-- 当前生产版本为模块化构建：`frontend/index.html` + `frontend/sw.js`（`v1.4.0-20261206-v1` 离线应用壳）+ `frontend/assets/`（哈希静态资源包，已彻底移除商业字体并替换为台北故宫宋拓《圣教序》集字题记）+ `frontend/src/`（含 `archive-polish.css`、端侧离线 Whisper-Tiny `voice-input.js`、液态玻璃折射、`button-ui`、`theme-unify.css`、`anime.min.js` + `click-effect.js`、`koi_interactive.js`、`e2ee.js`）+ `frontend/recall-assets/workspace.js`（约 136.0 KB，含双页对照视图、一键场景胶囊与原文高光跳转、4 阶段思考进度与端侧 BM25F + 96 维 / 浏览器端可选 ONNX 混合检索引擎）。
+- 当前生产版本为模块化构建：`frontend/index.html` + `frontend/sw.js`（`v1.3.1-20261206-v1` 离线应用壳）+ `frontend/assets/`（哈希静态资源包，已彻底移除商业字体并替换为台北故宫宋拓《圣教序》集字题记）+ `frontend/src/`（含 `archive-polish.css`、端侧离线 Whisper-Tiny `voice-input.js`、液态玻璃折射、`button-ui`、锦鲤池交互背景（`koi_interactive.js`）、`mo.animocons`、`e2ee.js`）+ `frontend/recall-assets/workspace.js`（约 136.0 KB，含双页对照视图、一键场景胶囊与原文高光跳转、4 阶段思考进度与端侧 BM25F + 96 维 / 浏览器端可选 ONNX 混合检索引擎）。
 - 云同步采用 Vault 级端到端加密（`sync_vaults.e2ee_enabled` + `frontend/src/sync/e2ee.js`，基于 Web Crypto `PBKDF2-HMAC-SHA256` 310,000 次迭代 + 每空间独立盐值 + 不可导出 `AES-256-GCM` `CryptoKey`），完整保留口令大小写与符号熵，强制拒绝明文降级写入，新设备接入需先输入独立口令解锁且错钥不推进拉取游标。
 
 ### A.4 自动化测试与多口径量化基准统计
