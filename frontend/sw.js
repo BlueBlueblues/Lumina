@@ -2,7 +2,7 @@
  * Caches static UI shell so refreshing offline opens the local-first journal cleanly.
  * Never caches /api/* requests.
  */
-const CACHE_NAME = "lumina-shell-v1.3.4-20261206-v1";
+const CACHE_NAME = "lumina-shell-v1.3.5-20261206-v1";
 const CORE_SHELL = [
   "/",
   "/index.html",
@@ -14,8 +14,9 @@ const CORE_SHELL = [
   "/recall-assets/style.css?v=20261206-voice",
   "/src/koi_interactive.js?v=20261206-todaymood",
   "/src/lumina-bridge.js?v=20261202-e2ee",
-  "/src/click-effect.css?v=20261206-vfx2",
-  "/src/click-effect.js?v=20261206-vfx2",
+  "/src/click-effect.css?v=20261206-bafx1",
+  "/src/ba-click-fx.js?v=1.3.15",
+  "/src/click-effect.js?v=20261206-bafx1",
   "/src/button-ui.css?v=20261206f",
   "/src/button-ui.js?v=20261206c",
   "/src/liquid-glass-refract.js?v=20261206e",

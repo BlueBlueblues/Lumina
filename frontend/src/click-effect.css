@@ -1,18 +1,16 @@
-.lumina-vfx-canvas {
+.lumina-ba-fx {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
   z-index: 9999;
   pointer-events: none;
 }
 
-body.no-motion .lumina-vfx-canvas {
-  display: none;
+body.no-motion .lumina-ba-fx {
+  display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lumina-vfx-canvas {
-    display: none;
+  .lumina-ba-fx {
+    display: none !important;
   }
 }
