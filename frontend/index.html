@@ -3094,8 +3094,12 @@
         </section>
       </div>
       <section class="panel rhythmPanel" id="rhythmPanel">
-        <div class="panelHead"><h2>情绪与记录节律</h2><span class="panelNote">按时间看起伏 · 点圆点看原文</span></div>
+        <div class="panelHead"><h2>情绪与记录节律</h2><span class="panelNote">近 30 天日历节律 · 实点为记录，空心圈为留白（非低情绪）</span></div>
         <div class="rhythmChart" id="rhythmChart"></div>
+      </section>
+      <section class="panel recallCardsPanel" id="archiveRecallCardsPanel">
+        <div class="panelHead"><h2>已收藏的可核验回忆卡</h2><span class="panelNote">自动比对原文指纹 · 修改后标红提示复核</span></div>
+        <div id="archiveRecallCards"></div>
       </section>
 
 
@@ -3261,6 +3265,7 @@
   <div class="menuGroupTitle">同步与系统</div>
   <button type="button" role="menuitem" data-act="sync" id="menuSync">云同步<span class="menuState" id="menuSyncState" aria-hidden="true"></span></button>
   <button type="button" role="menuitem" data-act="motion" aria-pressed="false">减少动效</button>
+  <button type="button" role="menuitem" data-act="privacy-mcp" id="menuMcpPrivacy">MCP 授权与离线自检</button>
   <button type="button" role="menuitem" data-act="status">运行状态</button>
 </div>
 
@@ -3850,6 +3855,59 @@
 </div>
 
 
+<!-- ================= MCP 授权与端侧离线隐私自检台 ================= -->
+<div id="mcpPrivacySheet" class="overlay" hidden>
+  <div class="sheet3 mcpPrivacySheet" role="dialog" aria-modal="true" aria-labelledby="mcpPrivacyTitle">
+    <button class="close" id="closeMcpPrivacy" type="button" aria-label="关闭">×</button>
+    <div class="mcpHeadRow">
+      <div>
+        <div class="dsec" id="mcpPrivacyTitle">MCP 授权与离线隐私自检</div>
+        <p class="statusLead">端侧模型与 E2EE 密钥状态一眼核验；外部 Agent 仅限只读 MCP 沙箱接入</p>
+      </div>
+      <button class="btn sm" id="btnReauditPrivacy" type="button">刷新自检</button>
+    </div>
+
+    <div class="mcpAuditGrid">
+      <section class="mcpCol" aria-label="端侧离线与隐私自检">
+        <h3>1. 端侧离线与数据主权</h3>
+        <ul class="privacyAuditList" id="privacyAuditList"></ul>
+      </section>
+
+      <section class="mcpCol" aria-label="MCP 只读授权沙箱">
+        <h3>2. MCP 只读授权与沙箱实测</h3>
+        <div class="mcpPolicyBox">
+          <label class="mcpCheck"><input type="checkbox" id="mcpReadOnlyToggle" checked> 允许外部 Agent 通过 MCP <b>只读检索</b></label>
+          <div class="mcpPolicyRow">
+            <label for="mcpScopeSelect">授权范围</label>
+            <select id="mcpScopeSelect">
+              <option value="7d">最近 7 天记录</option>
+              <option value="30d" selected>最近 30 天记录</option>
+              <option value="all">全部本地时间范围</option>
+            </select>
+          </div>
+          <label class="mcpCheck"><input type="checkbox" id="mcpExcludeDemoToggle" checked> 仅暴露正式日记（排除合成示例）</label>
+          <div class="mcpLockPill">🔒 写操作 / 删除权限永久锁定关闭</div>
+        </div>
+
+        <div class="mcpToolBadges" id="mcpToolBadges"></div>
+
+        <div class="mcpTestBtns">
+          <button class="btn primary sm" id="mcpRunVerifyBtn" type="button">▶ 试跑只读核验 (lumina_verify_claim)</button>
+          <button class="btn sm" id="mcpRunBlockBtn" type="button">🛡 演示越权写拦截</button>
+        </div>
+
+        <div class="mcpSandboxStatus"><span class="mcpBadge" id="mcpSandboxBadge">点击上方按钮实测 JSON-RPC 2.0 协议与权限边界</span></div>
+        <pre class="mcpSandboxTerminal" id="mcpSandboxOutput">等待触发测试…</pre>
+      </section>
+    </div>
+
+    <div class="statusActions">
+      <button class="btn ghost" id="mcpPrivacyDoneBtn" type="button">完成</button>
+    </div>
+  </div>
+</div>
+
+
 
 
 
@@ -4053,10 +4111,10 @@
 <script type="module" src="./src/lumina-bridge.js?v=20261202-e2ee"></script>
 
 
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261206-voice">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261206-p0">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261206-voice"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261206-p0"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261206-todaymood"></script>
@@ -4071,7 +4129,8 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   });
 }
 </script>
-<link rel="stylesheet" href="./src/archive-polish.css?v=20261206g">
+<link rel="stylesheet" href="./src/archive-polish.css?v=20261206-p0">
+<script type="module" src="./src/mcp-privacy-panel.js?v=20261206-p0"></script>
 <script type="module" src="./src/voice-input.js?v=20261206-er"></script>
 <script defer src="./src/button-ui.js?v=20261206c"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261206e"></script>

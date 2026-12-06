@@ -2,9 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, nextTick, type App } from "vue";
 import Workspace from "../src/Workspace.vue";
+import { checkCardFreshness, computeMemoryFingerprint, type SavedRecallCard } from "../src/recall-cards";
 let app: App | undefined;
 function mount() { document.body.innerHTML = '<div id="test-root"></div>'; app=createApp(Workspace);app.mount(document.querySelector("#test-root")!); }
-afterEach(()=>{app?.unmount();vi.unstubAllGlobals();delete window.LuminaRecords;});
+afterEach(()=>{app?.unmount();vi.unstubAllGlobals();delete window.LuminaRecords;window.localStorage.clear();});
 function input(selector:string,value:string) { const el=document.querySelector<HTMLInputElement>(selector)!;el.value=value;el.dispatchEvent(new Event("input",{bubbles:true})); }
 describe("evidence workspace interaction",()=>{
   it("shows an honest empty state without sending empty local records",async()=>{
@@ -137,6 +138,81 @@ describe("evidence workspace interaction",()=>{
     ta.dispatchEvent(new Event("input", { bubbles: true }));
     await nextTick();
     expect(ta.value).toBe("上周和小林在河边");
+  });
+
+  it("checks recall card freshness across valid, modified, and deleted source states", () => {
+    const baseMem = {
+      id: "m1",
+      date: "2025-10-01",
+      title: "秋夜散步",
+      generated: "",
+      sources: [
+        { field: "record_date", origin: "metadata" as const, text: "2025-10-01" },
+        { field: "user_note", origin: "user" as const, text: "傍晚沿着湖边走，风很轻。" },
+      ],
+    };
+    const card: SavedRecallCard = {
+      id: "rc_1",
+      createdAt: "2025-10-02T00:00:00Z",
+      query: "湖边散步",
+      corrections: [],
+      demo: false,
+      memoryId: "m1",
+      memoryDate: "2025-10-01",
+      memoryTitle: "秋夜散步",
+      fingerprint: computeMemoryFingerprint(baseMem),
+      verdictStatus: "matched",
+      resolutionNote: "",
+      quotes: [{ clue: "湖边散步", field: "user_note", quote: "傍晚沿着湖边走", status: "supported" }],
+    };
+    expect(checkCardFreshness(card, [baseMem]).state).toBe("valid");
+
+    const editedMem = {
+      ...baseMem,
+      sources: [
+        baseMem.sources[0],
+        { field: "user_note", origin: "user" as const, text: "傍晚改去了西街吃面。" },
+      ],
+    };
+    const mod = checkCardFreshness(card, [editedMem]);
+    expect(mod.state).toBe("modified");
+    expect(mod.reason).toContain("原文已修订");
+
+    const del = checkCardFreshness(card, []);
+    expect(del.state).toBe("deleted");
+    expect(del.reason).toContain("已被删除");
+  });
+
+  it("renders boundary telemetry, saves a recall card, and detects source modification live", async () => {
+    let liveText = "和小林去了河边。";
+    window.LuminaRecords = { list: () => [{ id: "card-r1", ts: "2025-09-25T18:00:00+08:00", note: liveText }] };
+    const fetcher = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      let data;
+      if (body.query) data = { sessionId: "s-card", phase: "tools", calls: [{ id: "search1", name: "search_memories", args: { terms: ["河边"], limit: 8 } }] };
+      else if (body.results[0].result.matches) data = { sessionId: "s-card", phase: "tools", calls: [{ id: "read1", name: "get_memory", args: { id: "card-r1" } }] };
+      else data = { phase: "done", result: { clues: [{ id: "c1", text: "去河边" }], comparisons: [{ memoryId: "card-r1", clueId: "c1", status: "supported", sources: [{ field: "user_note", quote: "和小林去了河边。" }] }], candidates: [{ memoryId: "card-r1", supported: 1, conflicts: 0, complete: true }], status: "matched", clarification: null, rejected: 0, checkedQuotes: 1 } };
+      return new Response(JSON.stringify(data), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    mount();
+    input("#er-query", "河边");
+    await nextTick();
+    document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    await vi.waitFor(() => expect(document.querySelector("#erSaveCardBtn")).not.toBeNull());
+
+    const stripText = document.querySelector(".er-boundary-strip")?.textContent ?? "";
+    expect(stripText).toContain("音频上传 0 次");
+    expect(stripText).toContain("原图上传 0 张");
+
+    document.querySelector<HTMLButtonElement>("#erSaveCardBtn")!.click();
+    await nextTick();
+    await vi.waitFor(() => expect(document.querySelector("#erSavedCards")).not.toBeNull());
+    expect(document.querySelector(".er-fresh-tag")?.getAttribute("data-state")).toBe("valid");
+
+    liveText = "和小林去了图书馆。";
+    window.dispatchEvent(new CustomEvent("lumina:records-changed"));
+    await vi.waitFor(() => expect(document.querySelector(".er-fresh-tag")?.getAttribute("data-state")).toBe("modified"));
   });
 
 });

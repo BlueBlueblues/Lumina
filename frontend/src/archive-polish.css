@@ -423,3 +423,343 @@ html body[data-screen="archive"] .viewTabs {
     gap: 8px;
   }
 }
+
+/* ================= Archive 30-Day True Calendar Rhythm & Saved Recall Cards ================= */
+.rhythmLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  color: #475569;
+}
+.rhythmLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.rhythmDotSample {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #48735b;
+  display: inline-block;
+}
+.rhythmEmptySample {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(100, 116, 139, 0.7);
+  background: transparent;
+  display: inline-block;
+}
+.moodDot--empty {
+  cursor: default;
+}
+
+.recallCardsPanel {
+  margin-top: 16px;
+}
+.archiveRecallGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.archiveRecallCard {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1px solid rgba(48, 44, 40, 0.14);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.archiveRecallCard[data-freshness="modified"] {
+  border-color: #d97706;
+  background: rgba(255, 249, 238, 0.96);
+}
+.archiveRecallCard[data-freshness="deleted"] {
+  border-color: #dc2626;
+  background: rgba(254, 242, 242, 0.96);
+}
+.archiveRecallTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.archiveRecallDate {
+  font-size: 11px;
+  color: #64748b;
+}
+.freshnessTag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(22, 101, 52, 0.12);
+  color: #166534;
+}
+.freshnessTag[data-state="modified"] {
+  background: rgba(180, 83, 9, 0.14);
+  color: #9a3412;
+}
+.freshnessTag[data-state="deleted"] {
+  background: rgba(185, 28, 28, 0.15);
+  color: #991b1b;
+}
+.archiveRecallQuery {
+  font-size: 13px;
+  font-weight: 600;
+  color: #171b21;
+}
+.archiveRecallQuote {
+  margin: 0;
+  padding: 5px 8px;
+  border-left: 2px solid #748b79;
+  background: rgba(241, 242, 235, 0.85);
+  font-size: 11.5px;
+  color: #334155;
+}
+.archiveRecallNote {
+  font-size: 11.5px;
+  color: #4b6177;
+}
+.archiveRecallActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+/* ================= Detail Modal In-Place Mood Fix & Note Revision ================= */
+.detailMoodFix {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(248, 246, 240, 0.92);
+  border: 1px solid rgba(48, 44, 40, 0.12);
+}
+.detailMoodFixLabel {
+  font-size: 11.5px;
+  color: #475569;
+  margin-bottom: 6px;
+}
+.detailMoodPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.detailMoodPill {
+  border: 1px solid rgba(48, 44, 40, 0.16);
+  background: #fffdf8;
+  color: #1e293b;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.detailMoodPill:hover {
+  background: #eef3ec;
+  border-color: #5a7b5c;
+}
+.detailEditBox {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(252, 250, 244, 0.95);
+  border: 1px dashed rgba(48, 44, 40, 0.22);
+  display: grid;
+  gap: 8px;
+}
+.detailEditTextarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(48, 44, 40, 0.2);
+  background: #fffefb;
+  font: inherit;
+  font-size: 13px;
+  color: #171b21;
+  box-sizing: border-box;
+  resize: vertical;
+}
+.detailEditRow {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* ================= MCP & Edge Privacy Self-Check Modal ================= */
+.mcpPrivacySheet {
+  max-width: 880px !important;
+  width: min(94vw, 880px) !important;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.mcpHeadRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-right: 32px;
+}
+.mcpAuditGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 14px 0;
+}
+.mcpCol {
+  background: rgba(249, 247, 241, 0.88);
+  border: 1px solid rgba(48, 44, 40, 0.12);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mcpCol h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #171b21;
+}
+.privacyAuditList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.auditItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fffdf8;
+  border: 1px solid rgba(48, 44, 40, 0.1);
+}
+.auditItem span {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.auditItem em {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.auditItem b {
+  flex: none;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.auditItem b.ok {
+  background: rgba(22, 101, 52, 0.12);
+  color: #166534;
+}
+.auditItem b.warn {
+  background: rgba(180, 83, 9, 0.14);
+  color: #9a3412;
+}
+.mcpPolicyBox {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fffdf8;
+  border: 1px solid rgba(48, 44, 40, 0.1);
+  font-size: 12.5px;
+  color: #1e293b;
+}
+.mcpCheck {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.mcpPolicyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mcpPolicyRow select {
+  border: 1px solid rgba(48, 44, 40, 0.2);
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #171b21;
+}
+.mcpLockPill {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 600;
+  color: #166534;
+  background: rgba(22, 101, 52, 0.1);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.mcpToolBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mcpBadge {
+  display: inline-block;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.12);
+  color: #334155;
+}
+.mcpBadge.ok {
+  background: rgba(22, 101, 52, 0.13);
+  color: #166534;
+  font-weight: 600;
+}
+.mcpBadge.warn {
+  background: rgba(180, 83, 9, 0.14);
+  color: #9a3412;
+  font-weight: 600;
+}
+.mcpTestBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mcpSandboxTerminal {
+  margin: 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #171b21;
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  max-height: 175px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+@media (max-width: 780px) {
+  .mcpAuditGrid {
+    grid-template-columns: 1fr;
+  }
+}

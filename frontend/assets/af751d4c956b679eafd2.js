@@ -1713,6 +1713,47 @@
     renderRhythm(list);
     renderContrast(list);
     renderLetters(list, range.label);
+    renderArchiveRecallCards();
+  }
+
+  function renderArchiveRecallCards() {
+    const host = $('#archiveRecallCards');
+    if (!host) return;
+    const api = window.LuminaRecallCards;
+    const cards = api?.list?.() ?? [];
+    if (!cards.length) {
+      host.innerHTML = '<span class="snote">在「回看 · 聊着找」确认证据并点击「📌 收入可核验回忆卡」后，卡片会同步出现在这里，方便随时重开与复核。</span>';
+      return;
+    }
+    const live = store.read();
+    host.innerHTML = '<div class="archiveRecallGrid">' + cards.map((card) => {
+      const fresh = api.checkFreshness ? api.checkFreshness(card, live) : { state: 'valid', reason: '原文指纹一致 · 引文有效' };
+      const qQuote = (card.quotes || []).find((q) => q && q.quote)?.quote || '';
+      return '<article class="archiveRecallCard" data-freshness="' + escapeHtml(fresh.state) + '">' +
+        '<div class="archiveRecallTop">' +
+        '<span class="archiveRecallDate">' + escapeHtml(card.memoryDate) + ' · ' + escapeHtml(card.memoryTitle) + '</span>' +
+        '<span class="freshnessTag" data-state="' + escapeHtml(fresh.state) + '">' + escapeHtml(fresh.reason) + '</span>' +
+        '</div>' +
+        '<div class="archiveRecallQuery">' + escapeHtml(card.query) + '</div>' +
+        (card.resolutionNote ? '<div class="archiveRecallNote">备注：' + escapeHtml(card.resolutionNote) + '</div>' : '') +
+        (qQuote ? '<blockquote class="archiveRecallQuote">“' + escapeHtml(qQuote.slice(0, 72)) + '”</blockquote>' : '') +
+        '<div class="archiveRecallActions">' +
+        '<button class="btn sm" type="button" data-rc-reopen="' + escapeHtml(card.id) + '">重开核验</button>' +
+        (!card.demo ? '<button class="btn sm" type="button" data-rc-orig="' + escapeHtml(card.memoryId) + '">查看原文</button>' : '') +
+        '</div></article>';
+    }).join('') + '</div>';
+
+    host.querySelectorAll('[data-rc-reopen]').forEach((btn) => {
+      btn.onclick = () => {
+        const cid = btn.getAttribute('data-rc-reopen');
+        setReviewTab('chat');
+        showView('review');
+        setTimeout(() => { window.LuminaRecallCards?.openInRecall?.(cid); }, 60);
+      };
+    });
+    host.querySelectorAll('[data-rc-orig]').forEach((btn) => {
+      btn.onclick = () => openDetail(btn.getAttribute('data-rc-orig'));
+    });
   }
 
   function bindChartTooltip(container, list) {
@@ -1791,45 +1832,82 @@
     const box = $('#rhythmChart');
     if (!box) return;
     if (!list.length) {
-      box.innerHTML = '<span class="snote">记下几条日记后，这里会串联成时间情绪节律线</span>';
+      box.innerHTML = '<span class="snote">记下几条日记后，这里会串联成近 30 天时间情绪节律线</span>';
       return;
     }
-    const items = list.slice().sort((a, b) => new Date(a.ts) - new Date(b.ts)).slice(-20);
-    const W = 680, H = 132, PL = 42, PR = 22, PT = 16, PB = 26;
+    const items = list.slice().sort((a, b) => new Date(a.ts) - new Date(b.ts));
+    const latestItemTs = items.reduce((m, r) => Math.max(m, new Date(r.ts).getTime()), 0);
+    const todayEnd = sod(new Date());
+    const hasInRecent30 = latestItemTs >= todayEnd.getTime() - 29 * DAY;
+    const endDay = hasInRecent30 || !latestItemTs ? todayEnd : sod(new Date(latestItemTs));
+
+    const byDay = {};
+    items.forEach((r) => {
+      const k = dayKey(new Date(r.ts));
+      (byDay[k] = byDay[k] || []).push(r);
+    });
+
+    const W = 680, H = 136, PL = 46, PR = 22, PT = 16, PB = 26;
     const iw = W - PL - PR, ih = H - PT - PB;
+    const midY = PT + ih / 2;
     const valOf = (r) => {
       if (!r.mood) return 0;
       const rad = (r.mood.phi * Math.PI) / 180;
       return Math.max(-1, Math.min(1, r.mood.r * Math.cos(rad)));
     };
-    const pts = items.map((r, i) => {
-      const x = items.length === 1 ? PL + iw / 2 : PL + (i / (items.length - 1)) * iw;
-      const v = valOf(r);
-      const y = PT + ih / 2 - v * (ih / 2 - 6);
-      return { r, x, y, v };
-    });
-    const pathD = pts.length > 1
-      ? pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ')
-      : '';
-    const midY = (PT + ih / 2).toFixed(1);
-    const labels = [pts[0], pts.length > 2 ? pts[Math.floor(pts.length / 2)] : null, pts.length > 1 ? pts[pts.length - 1] : null].filter(Boolean);
-    const xTicks = labels.map((p) => {
-      const f = fmt(p.r.ts);
-      return '<text x="' + p.x.toFixed(1) + '" y="' + (H - 6) + '" fill="#64748b" font-size="10" text-anchor="middle">' + f.m + '/' + f.d + '</text>';
+
+    const slots = [];
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(endDay.getTime() - (29 - i) * DAY);
+      const k = dayKey(d);
+      const dayRecs = byDay[k] || [];
+      const x = PL + (i / 29) * iw;
+      if (dayRecs.length) {
+        const avgV = dayRecs.reduce((sum, rec) => sum + valOf(rec), 0) / dayRecs.length;
+        const latestRec = dayRecs[dayRecs.length - 1];
+        slots.push({ d, k, x, y: midY - avgV * (ih / 2 - 7), rec: latestRec, count: dayRecs.length, empty: false });
+      } else {
+        slots.push({ d, k, x, y: midY, rec: null, count: 0, empty: true });
+      }
+    }
+
+    const activePts = slots.filter((s) => !s.empty);
+    const segments = [];
+    for (let i = 1; i < activePts.length; i++) {
+      const prev = activePts[i - 1], cur = activePts[i];
+      const gapDays = Math.round((cur.d.getTime() - prev.d.getTime()) / DAY);
+      if (gapDays > 1) {
+        segments.push('<line x1="' + prev.x.toFixed(1) + '" y1="' + prev.y.toFixed(1) + '" x2="' + cur.x.toFixed(1) + '" y2="' + cur.y.toFixed(1) + '" stroke="rgba(100,116,139,0.38)" stroke-width="1.5" stroke-dasharray="4 3"/>');
+      } else {
+        segments.push('<line x1="' + prev.x.toFixed(1) + '" y1="' + prev.y.toFixed(1) + '" x2="' + cur.x.toFixed(1) + '" y2="' + cur.y.toFixed(1) + '" stroke="rgba(44,74,46,0.58)" stroke-width="2" stroke-linecap="round"/>');
+      }
+    }
+
+    const xTicks = [slots[0], slots[14], slots[29]].map((s) =>
+      '<text x="' + s.x.toFixed(1) + '" y="' + (H - 6) + '" fill="#64748b" font-size="10" text-anchor="middle">' + (s.d.getMonth() + 1) + '/' + s.d.getDate() + '</text>',
+    ).join('');
+
+    const dots = slots.map((s) => {
+      const mdLabel = (s.d.getMonth() + 1) + '/' + s.d.getDate();
+      if (s.empty) {
+        const tip = mdLabel + ' · 当天未记录（留白，非低情绪）';
+        return '<circle class="moodDot--empty" cx="' + s.x.toFixed(1) + '" cy="' + midY.toFixed(1) + '" r="3.2" fill="none" stroke="rgba(100,116,139,0.52)" stroke-width="1.4"><title>' + escapeHtml(tip) + '</title></circle>';
+      }
+      const m = moodOf(s.rec);
+      const tip = mdLabel + ' · ' + m.label + (s.count > 1 ? '（共 ' + s.count + ' 条）' : '');
+      return '<circle class="moodDot" tabindex="0" role="button" data-rec-id="' + escapeHtml(s.rec.id) + '" aria-label="' + escapeHtml(tip) + '" cx="' + s.x.toFixed(1) + '" cy="' + s.y.toFixed(1) + '" r="5.5" fill="' + m.color + '" stroke="#ffffff" stroke-width="1.5"><title>' + escapeHtml(tip) + '</title></circle>';
     }).join('');
-    const dots = pts.map((p) => {
-      const m = moodOf(p.r);
-      const f = fmt(p.r.ts);
-      const tip = f.m + '/' + f.d + ' · ' + m.label;
-      return '<circle class="moodDot" tabindex="0" role="button" data-rec-id="' + escapeHtml(p.r.id) + '" aria-label="' + escapeHtml(tip) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="5.5" fill="' + m.color + '" stroke="#ffffff" stroke-width="1.5"><title>' + escapeHtml(tip) + '</title></circle>';
-    }).join('');
-    box.innerHTML = '<svg class="rhythmSvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="情绪时间节律">' +
-      '<line x1="' + PL + '" y1="' + midY + '" x2="' + (W - PR) + '" y2="' + midY + '" stroke="rgba(30,41,59,.16)" stroke-dasharray="3 3"/>' +
+
+    box.innerHTML = '<div class="rhythmLegend">' +
+      '<span class="rhythmLegendItem"><i class="rhythmDotSample"></i> 有记录（点圆点查看 / 修正心情）</span>' +
+      '<span class="rhythmLegendItem"><i class="rhythmEmptySample"></i> 未记录（留白，不计作低情绪）</span>' +
+      '</div>' +
+      '<svg class="rhythmSvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="近30天情绪时间节律">' +
+      '<line x1="' + PL + '" y1="' + midY.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + midY.toFixed(1) + '" stroke="rgba(30,41,59,.14)" stroke-dasharray="3 3"/>' +
       '<text x="8" y="' + (PT + 10) + '" fill="#64748b" font-size="10">偏喜乐</text>' +
-      '<text x="8" y="' + (Number(midY) + 3) + '" fill="#64748b" font-size="10">平和</text>' +
+      '<text x="8" y="' + (midY + 3).toFixed(1) + '" fill="#64748b" font-size="10">平和</text>' +
       '<text x="8" y="' + (H - PB) + '" fill="#64748b" font-size="10">偏低落</text>' +
-      (pathD ? '<path d="' + pathD + '" fill="none" stroke="rgba(44,74,46,0.52)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' : '') +
-      xTicks + dots + '</svg>';
+      segments.join('') + xTicks + dots + '</svg>';
     bindChartTooltip(box, list);
   }
 
@@ -2378,19 +2456,94 @@
       if (r.note) body += '<div class="dsec">当时写的</div><div class="dtext">' + escapeHtml(r.note) + '</div>';
     }
 
+    const moodFixes = [
+      { label: '☀ 雀跃', phi: 45, r: 0.72 },
+      { label: '♧ 平和', phi: 315, r: 0.14 },
+      { label: '☂ 烦躁', phi: 135, r: 0.65 },
+      { label: '☔ 低落', phi: 225, r: 0.72 },
+    ];
+    const moodFixHtml = '<div class="detailMoodFix"><div class="detailMoodFixLabel">修正当时心情（同步更新节律与主页）</div><div class="detailMoodPills">' +
+      moodFixes.map((mf, i) => '<button class="detailMoodPill" type="button" data-mfix="' + i + '">' + mf.label + '</button>').join('') +
+      '</div></div>';
+    const rawNoteForEdit = String(r.note || (r.chat && r.chat.filter((t) => t.role === 'me').map((t) => t.text).join('\n')) || r.final || '');
+    const editBoxHtml = '<div class="detailEditBox" id="detailEditBox" hidden>' +
+      '<textarea class="detailEditTextarea" id="detailEditInput" maxlength="2000">' + escapeHtml(rawNoteForEdit) + '</textarea>' +
+      '<div class="detailEditRow"><button class="btn ghost sm" type="button" id="detailEditCancel">取消</button><button class="btn primary sm" type="button" id="detailEditSave">保存修订并刷新指纹</button></div>' +
+      '</div>';
+
     $('#detailBody').innerHTML = media +
       '<div class="drow">' +
       '<span class="dot" role="img" aria-label="心情：' + escapeHtml(m.label || '未标注') + '" title="心情：' + escapeHtml(m.label || '未标注') + '" style="background:' + m.color + '"></span>' +
       '<span>' + f.full + ' ' + f.hm + '</span><span>·</span><span>' + m.label + '</span>' +
       (isText ? '<span>·</span><span>文字记录</span>' : '') +
       (r.demo ? '<span>·</span><span>示例记录</span>' : '') +
-      '</div>' + body +
+      '</div>' + moodFixHtml + body + editBoxHtml +
       '<div class="detailAct">' +
+      (S.view === 'archive' ? '<button class="btn sm" type="button" id="detailBackArchive">← 返回档案</button>' : '') +
+      '<button class="btn sm" type="button" id="btnEditOriginalNote">✏ 修订原话</button>' +
       '<button class="btn sm" type="button" data-same="' + f.key + '">那天还写了什么</button>' +
       '<button class="btn sm" type="button" data-reflect="1">看看这一段</button>' +
       '<button class="danger" type="button" data-del="' + r.id + '">删除这一条</button>' +
       '</div>';
     $('#detail').hidden = false;
+
+    const backArch = $('#detailBackArchive');
+    if (backArch) backArch.onclick = () => { $('#detail').hidden = true; };
+
+    $('#detailBody').querySelectorAll('[data-mfix]').forEach((btn) => {
+      btn.onclick = async () => {
+        const spec = moodFixes[Number(btn.getAttribute('data-mfix'))];
+        if (!spec) return;
+        const nextMood = moodFrom(spec.phi, spec.r);
+        const list = store.read();
+        const target = list.find((x) => x.id === id);
+        if (!target) return;
+        target.mood = nextMood;
+        if (!await store.write(list)) return;
+        window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'local' } }));
+        openDetail(id);
+        renderHome(); renderReview();
+        if (S.archiveTab === 'analysis') renderAnalysis();
+        else renderRecordsPane();
+        toast('已更新这条记录的心情');
+      };
+    });
+
+    const editToggle = $('#btnEditOriginalNote');
+    const editBox = $('#detailEditBox');
+    const editInput = $('#detailEditInput');
+    if (editToggle && editBox) {
+      editToggle.onclick = () => {
+        editBox.hidden = !editBox.hidden;
+        if (!editBox.hidden && editInput) editInput.focus();
+      };
+    }
+    const editCancel = $('#detailEditCancel');
+    if (editCancel && editBox) editCancel.onclick = () => { editBox.hidden = true; };
+    const editSave = $('#detailEditSave');
+    if (editSave && editInput) {
+      editSave.onclick = async () => {
+        const nextText = editInput.value.trim();
+        if (!nextText) return toast('原文内容不能为空');
+        const list = store.read();
+        const target = list.find((x) => x.id === id);
+        if (!target) return;
+        if (target.note || !target.chat?.length) target.note = nextText;
+        else if (target.chat?.length) {
+          const meTurn = target.chat.find((t) => t.role === 'me');
+          if (meTurn) meTurn.text = nextText;
+          target.note = nextText;
+        }
+        if (target.final === r.note || !target.final) target.final = nextText;
+        if (!await store.write(list)) return;
+        window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'local' } }));
+        openDetail(id);
+        renderHome(); renderReview();
+        if (S.archiveTab === 'analysis') renderAnalysis();
+        else renderRecordsPane();
+        toast('已保存原话修订；相关回忆卡已同步复核指纹');
+      };
+    }
 
     const same = $('#detailBody').querySelector('[data-same]');
     if (same) same.onclick = () => {
@@ -2704,6 +2857,7 @@
         if (act === 'export') doExport();
         if (act === 'clear') doClear();
         if (act === 'motion') toggleMotion(b);
+        if (act === 'privacy-mcp') window.LuminaMcpPrivacy?.open?.();
         if (act === 'status') openStatus();
       };
     });
@@ -2994,11 +3148,18 @@
       renderDates();
     },
     toast,
+    openDetail,
+    openReviewChat() {
+      setReviewTab('chat');
+      showView('review');
+    },
     openCloud() {
       const status = $('#statusSheet');
       if (status) status.hidden = true;
       if (window.LuminaCloud) window.LuminaCloud.open();
     },
   };
+  window.addEventListener('lumina:recall-cards-changed', () => { renderArchiveRecallCards(); });
+  window.addEventListener('lumina:records-changed', () => { renderArchiveRecallCards(); });
 })();
 

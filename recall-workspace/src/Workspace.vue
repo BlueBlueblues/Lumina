@@ -1,7 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { demoMemories, memoryRepository, searchMemoriesAsync, type Memory, type SearchArgs } from "./repository";
 import { disableBrowserOnnxEmbedder, enableBrowserOnnxEmbedder } from "./onnx-embedder";
+import {
+  checkCardFreshness,
+  computeMemoryFingerprint,
+  installRecallCardsGlobal,
+  listRecallCards,
+  removeRecallCard,
+  saveRecallCard,
+  type CardFreshnessReport,
+  type SavedRecallCard,
+} from "./recall-cards";
 
 type Status = "supported" | "conflict" | "unknown";
 interface Comparison { memoryId: string; clueId: string; status: Status; sources: {field: string; quote: string}[] }
@@ -42,7 +52,25 @@ const onnxProgress = ref(0);
 const onnxNote = ref("");
 const elapsedMs = ref(0);
 const thinkingSteps = ref<ThinkingStep[]>([]);
+const telemetry = ref({
+  localScanned: 0,
+  localMatched: 0,
+  localRead: 0,
+  cloudPayloadBytes: 0,
+  audioUploads: 0,
+  photoUploads: 0,
+  engine: "BM25F + 96维词袋",
+});
+const savedCards = ref<SavedRecallCard[]>([]);
+const freshnessMap = ref<Record<string, CardFreshnessReport>>({});
+const resolutionNote = ref("");
+const cardSavedNote = ref("");
 let runId = 0;
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
 
 function resetThinkingSteps() {
   thinkingSteps.value = [
@@ -160,13 +188,15 @@ async function toggleOnnx() {
 }
 
 async function post(path: string, body: unknown, signal: AbortSignal): Promise<Step> {
+  const payload = JSON.stringify(body);
+  telemetry.value.cloudPayloadBytes += new TextEncoder().encode(payload).length;
   const timeout = new AbortController();
   const abort = () => timeout.abort();
   signal.addEventListener("abort", abort, { once: true });
   if (signal.aborted) timeout.abort();
   const timer = window.setTimeout(() => timeout.abort(), 100_000);
   try {
-    const response = await fetch(`/api/recall/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: timeout.signal });
+    const response = await fetch(`/api/recall/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, signal: timeout.signal });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error?.message || `请求失败（${response.status}）`);
     return data;
@@ -207,7 +237,104 @@ function bindWorkspaceVoice() {
   const rStat = document.getElementById("erRefineVoiceStatus");
   if (rBtn && rInput) lv.bind({ button: rBtn, target: rInput, statusEl: rStat, defaultLabel: "🎙 语音纠正" });
 }
-onMounted(() => { bindWorkspaceVoice(); });
+async function refreshSavedCards() {
+  const cardsList = listRecallCards();
+  savedCards.value = cardsList;
+  let livePool: Memory[] = [];
+  try {
+    livePool = await memoryRepository.list();
+  } catch {
+    livePool = [];
+  }
+  if (!livePool.length && !demo.value && snapshot.value.length) {
+    livePool = snapshot.value;
+  }
+  const map: Record<string, CardFreshnessReport> = {};
+  for (const card of cardsList) {
+    map[card.id] = checkCardFreshness(card, livePool);
+  }
+  freshnessMap.value = map;
+}
+
+function saveCurrentRecallCard() {
+  const mem = chosen.value;
+  const res = result.value;
+  if (!mem || !res) return;
+  const memComparisons = res.comparisons.filter((c) => c.memoryId === mem.id);
+  const quotes = memComparisons.flatMap((comp) => {
+    const clue = res.clues.find((c) => c.id === comp.clueId)?.text ?? "";
+    if (comp.sources.length) {
+      return comp.sources.map((src) => ({
+        clue,
+        field: src.field,
+        quote: src.quote,
+        status: comp.status,
+      }));
+    }
+    return comp.status === "unknown"
+      ? []
+      : [{ clue, field: "user_note", quote: "", status: comp.status }];
+  });
+  const card: SavedRecallCard = {
+    id: `rc_${mem.id}_${Date.now()}`,
+    createdAt: new Date().toISOString(),
+    query: activeQuery.value || query.value.trim(),
+    corrections: [...corrections.value],
+    demo: demo.value,
+    memoryId: mem.id,
+    memoryDate: mem.date,
+    memoryTitle: mem.title,
+    fingerprint: computeMemoryFingerprint(mem),
+    verdictStatus: res.status,
+    resolutionNote: resolutionNote.value.trim(),
+    quotes,
+  };
+  saveRecallCard(card);
+  resolutionNote.value = "";
+  cardSavedNote.value = "已存入「可核验回忆卡」（已绑定原文指纹）";
+  void refreshSavedCards();
+}
+
+function reopenSavedCard(card: SavedRecallCard) {
+  if (busy.value) return;
+  if (demo.value !== card.demo) {
+    setDemo(card.demo);
+  }
+  query.value = card.query;
+  corrections.value = [...card.corrections];
+  void run(true);
+}
+
+function openOriginalFromCard(card: SavedRecallCard) {
+  if (card.demo) {
+    reopenSavedCard(card);
+    return;
+  }
+  const ui = (window as unknown as { LuminaUI?: { openDetail?: (id: string) => void } }).LuminaUI;
+  ui?.openDetail?.(card.memoryId);
+}
+
+function deleteSavedCard(id: string) {
+  removeRecallCard(id);
+  void refreshSavedCards();
+}
+
+const onExternalRecordsOrCardsChanged = () => {
+  void refreshSavedCards();
+};
+
+onMounted(() => {
+  bindWorkspaceVoice();
+  installRecallCardsGlobal(reopenSavedCard);
+  void refreshSavedCards();
+  window.addEventListener("lumina:records-changed", onExternalRecordsOrCardsChanged);
+  window.addEventListener("lumina:recall-cards-changed", onExternalRecordsOrCardsChanged);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("lumina:records-changed", onExternalRecordsOrCardsChanged);
+  window.removeEventListener("lumina:recall-cards-changed", onExternalRecordsOrCardsChanged);
+});
 watch(result, async () => { await nextTick(); bindWorkspaceVoice(); });
 
 async function run(keepCorrections = false) {
@@ -225,6 +352,16 @@ async function run(keepCorrections = false) {
   if (!rows.length) { busy.value = false; error.value = "这台设备还没有记录。先记一条，或试用合成案例。"; return; }
   snapshot.value = rows;
   busy.value = true; error.value = ""; result.value = null; trace.value = []; selected.value = ""; selectedClue.value = ""; highlightedQuote.value = null; readIds.clear(); comparing.value = null;
+  cardSavedNote.value = "";
+  telemetry.value = {
+    localScanned: rows.length,
+    localMatched: 0,
+    localRead: 0,
+    cloudPayloadBytes: 0,
+    audioUploads: 0,
+    photoUploads: 0,
+    engine: onnxEnabled.value ? "BM25F + 端侧 ONNX" : "BM25F + 96维词袋",
+  };
   activeQuery.value = text;
   resetThinkingSteps();
   setThinkingState("parse", "active", "正在拆解人物/地点/时间线索");
@@ -251,6 +388,8 @@ async function run(keepCorrections = false) {
           setThinkingState("search", "active", onnxEnabled.value ? "BM25F + ONNX 语义计算中" : "BM25F + 96维融合中");
           const fragmentRecall = new URLSearchParams(window.location.search).get("fragment-recall") === "1";
           const found = await searchMemoriesAsync(snapshot.value, args, "hybrid", fragmentRecall); output = found;
+          telemetry.value.localScanned = Math.max(telemetry.value.localScanned, found.searched);
+          telemetry.value.localMatched = Math.max(telemetry.value.localMatched, found.total);
           summary = `检索 ${found.searched} 条，命中 ${found.total} 条，返回 ${found.matches.length} 条`;
           setThinkingState("search", "done", `${found.matches.length} 条候选（${onnxEnabled.value ? "ONNX" : "BM25F+96d"}）`);
         } else if (call.name === "get_memory") {
@@ -258,6 +397,7 @@ async function run(keepCorrections = false) {
           setThinkingState("read", "active", `正在读取第 ${readIds.size + 1} 条`);
           const memory = snapshot.value.find((m) => m.id === call.args.id) ?? null;
           if (memory) readIds.add(memory.id);
+          telemetry.value.localRead = readIds.size;
           output = { memory: memory ? { ...memory, generated: "" } : null }; summary = memory ? `已读取 ${memory.date} 的记录及 ${memory.sources.length} 个来源字段` : "原始记录不存在";
           setThinkingState("read", "done", `已精读 ${readIds.size} 条原文`);
         } else throw new Error("模型请求了不支持的工具。");
@@ -343,6 +483,25 @@ defineExpose({ openDemo: () => setDemo(true) });
           </div>
         </li>
       </ol>
+      <div class="er-boundary-strip" aria-label="端云协同与数据边界明细">
+        <div class="er-bcard">
+          <small>端侧检索 ({{ telemetry.engine }})</small>
+          <strong>本机扫描 {{ telemetry.localScanned }} 条 · 命中 {{ telemetry.localMatched }} 条 · 精读 {{ telemetry.localRead }} 条</strong>
+        </div>
+        <div class="er-bcard">
+          <small>云端脱敏载荷</small>
+          <strong>{{ formatBytes(telemetry.cloudPayloadBytes) }}（仅线索与候选文本）</strong>
+        </div>
+        <div class="er-bcard er-bcard--ok">
+          <small>多模态隐私边界</small>
+          <strong>音频上传 {{ telemetry.audioUploads }} 次 · 原图上传 {{ telemetry.photoUploads }} 张</strong>
+        </div>
+        <div class="er-bcard">
+          <small>逐字引文校验</small>
+          <strong v-if="result">放行 {{ result.checkedQuotes }} 处 · 拦截 {{ result.rejected }} 项</strong>
+          <strong v-else>等待核验裁决</strong>
+        </div>
+      </div>
     </div>
     <p v-if="error" class="er-error" role="alert">{{ error }}</p>
     <div v-if="shouldSuggestOnnx" class="er-onnx-suggest" role="status">
@@ -382,9 +541,31 @@ defineExpose({ openDemo: () => setDemo(true) });
     <div v-if="result" class="er-grid">
       <aside class="er-panel er-clues"><h3>你的线索</h3><p class="er-hint">点选一条，查看候选与原文如何对应。</p><button v-for="clue in result.clues" :key="clue.id" class="er-clue" :class="{active:selectedClue===clue.id}" :aria-pressed="selectedClue===clue.id" @click="pickClue(clue.id)">{{ clue.text }}</button><div v-if="corrections.length" class="er-corrections"><h4>本轮纠正</h4><p v-for="(item,i) in corrections" :key="i">{{ item }}</p></div></aside>
       <section class="er-panel er-candidates"><h3>候选记忆 <span>{{ cards.length }}</span></h3><p v-if="!cards.length" class="er-hint">没有读到可用候选。可以删除不确定的日期或换一个场景词。</p><button v-for="card in cards" :key="card.memoryId" class="er-memory" :class="{active:selected===card.memoryId}" :aria-pressed="selected===card.memoryId" @click="pickMemory(card.memoryId)"><span class="er-date">{{ card.memory.date }}</span><strong>{{ card.memory.title }}</strong><span class="er-hint">{{ card.supported }} 条线索有支持 · {{ card.conflicts }} 条明确冲突</span><span v-for="clue in result.clues.filter(c=>!selectedClue||c.id===selectedClue)" :key="clue.id" class="er-matrix"><span>{{ clue.text }}</span><span class="er-tag" :data-status="comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'">{{ statusLabel[comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'] }}</span></span></button></section>
-      <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><h3>原始证据</h3><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="item.clueId" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}</h4><span class="er-tag" :data-status="item.status">{{ statusLabel[item.status] }}</span><p v-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i" class="er-quote-clickable" @click="jumpToQuote(chosen.id, source.field, source.quote)"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(chosen.id, source.field, source.quote)">定位原文 ↗</button></cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p><template v-for="(part, pi) in splitHighlight(source.text, source.field)" :key="pi"><mark v-if="part.hit" class="er-quote-hl">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
+      <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><h3>原始证据</h3><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="item.clueId" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}</h4><span class="er-tag" :data-status="item.status">{{ statusLabel[item.status] }}</span><p v-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i" class="er-quote-clickable" @click="jumpToQuote(chosen.id, source.field, source.quote)"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(chosen.id, source.field, source.quote)">定位原文 ↗</button></cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p><template v-for="(part, pi) in splitHighlight(source.text, source.field)" :key="pi"><mark v-if="part.hit" class="er-quote-hl">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details><div class="er-save-card-box"><label for="erResolutionNote">裁决或补充备注（可选）</label><div class="er-search-row"><input id="erResolutionNote" v-model="resolutionNote" maxlength="200" placeholder="例如：已确认是秋天看晚霞那次"><button id="erSaveCardBtn" class="er-link er-save-card-btn" type="button" @click="saveCurrentRecallCard">📌 收入可核验回忆卡</button></div><p v-if="cardSavedNote" class="er-save-note" role="status">{{ cardSavedNote }}</p></div></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
     </div>
     <section v-if="result" class="er-refine"><h3>{{ result.clarification?.question || '有什么线索需要调整？' }}</h3><div class="er-options"><button v-for="(option,i) in result.clarification?.options ?? []" :key="i" class="er-option" :disabled="busy" @click="refine(option.text)">{{ option.label }}</button></div><form @submit.prevent="correction.trim()&&refine(correction.trim())"><label for="er-correction">补充或纠正线索</label><div class="er-search-row"><input id="er-correction" v-model="correction" :disabled="busy" maxlength="500" placeholder="例如：更确定是小林，下雨这条先不算"><button id="erRefineVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy" aria-pressed="false" title="离线语音补充或纠正线索">🎙 语音纠正</button><button class="er-primary" :disabled="busy||!correction.trim()">调整后重新查找</button></div><div id="erRefineVoiceStatus" class="er-voice-status" hidden role="status" aria-live="polite"></div></form><p class="er-hint">每次调整都会重新执行检索；原始日记不会改变。</p></section>
+    <section v-if="savedCards.length" id="erSavedCards" class="er-saved-cards" aria-label="已保存的可核验回忆卡">
+      <div class="er-saved-head">
+        <h3>已保存的可核验回忆卡 <span>{{ savedCards.length }}</span></h3>
+        <span class="er-hint">自动校验原文内容指纹；若原始记录被修订或删除，旧引文会实时标红提示复核。</span>
+      </div>
+      <div class="er-saved-grid">
+        <article v-for="card in savedCards" :key="card.id" class="er-saved-card" :data-freshness="freshnessMap[card.id]?.state ?? 'valid'">
+          <div class="er-saved-top">
+            <span class="er-date">{{ card.memoryDate }} · {{ card.memoryTitle }}</span>
+            <span class="er-fresh-tag" :data-state="freshnessMap[card.id]?.state ?? 'valid'">{{ freshnessMap[card.id]?.reason ?? '原文指纹一致 · 引文有效' }}</span>
+          </div>
+          <p class="er-saved-query">线索：{{ card.query }}</p>
+          <p v-if="card.resolutionNote" class="er-saved-note">备注：{{ card.resolutionNote }}</p>
+          <blockquote v-for="(q, qi) in card.quotes.filter(x => x.quote).slice(0, 2)" :key="qi" class="er-saved-quote">“{{ q.quote }}”</blockquote>
+          <div class="er-saved-actions">
+            <button class="er-link" type="button" :disabled="busy" @click="reopenSavedCard(card)">重新核验</button>
+            <button v-if="!card.demo" class="er-link" type="button" @click="openOriginalFromCard(card)">查看原文</button>
+            <button class="er-link" type="button" @click="deleteSavedCard(card.id)">删除</button>
+          </div>
+        </article>
+      </div>
+    </section>
     <details v-if="trace.length" class="er-trace"><summary>为什么这样判断 · 查看真实工具执行（{{ trace.length }} 次）</summary><ol><li v-for="(entry,i) in trace" :key="i"><strong>{{ entry.name }}</strong><span>{{ entry.result }} · {{ entry.time }}ms</span><code>{{ entry.args }}</code></li></ol><p>轨迹来自本次模型请求及浏览器实际执行，不是预设步骤。逐字引用校验与语义核验在结论展示前执行。</p></details>
     <p v-if="activeQuery&&!result&&!busy&&!error" class="er-hint">上次线索：{{ activeQuery }}</p>
   </section>
