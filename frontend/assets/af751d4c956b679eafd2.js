@@ -1702,19 +1702,20 @@
       const rad = (r.mood.phi * Math.PI) / 180;
       const x = C + Math.cos(rad) * r.mood.r * R;
       const y = C - Math.sin(rad) * r.mood.r * R;
-      dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.5" fill="' +
-        r.mood.color + '" opacity=".92" stroke="rgba(26,29,34,.15)"/>';
+      const tip = fmt(r.ts).m + '/' + fmt(r.ts).d + ' · ' + (r.mood.label || '') + (r.note ? '：' + r.note.slice(0, 24) : '');
+      dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6.5" fill="' +
+        r.mood.color + '" opacity=".96" stroke="#ffffff" stroke-width="1.6"><title>' + escapeHtml(tip) + '</title></circle>';
     });
     const anchors = ANCHORS.map((a) => {
       const rad = (a.phi * Math.PI) / 180;
       const x = C + Math.cos(rad) * (R + 16), y = C - Math.sin(rad) * (R + 16);
-      return '<text x="' + x + '" y="' + y + '" fill="#8b9299" font-size="11" text-anchor="middle" dominant-baseline="middle">' + a.key + '</text>';
+      return '<text x="' + x + '" y="' + y + '" fill="#334155" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">' + a.key + '</text>';
     }).join('');
     box.innerHTML = '<svg width="228" height="228" viewBox="0 0 228 228" role="img" aria-label="心情分布">' +
-      '<circle cx="' + C + '" cy="' + C + '" r="' + R + '" fill="none" stroke="rgba(26,29,34,.12)"/>' +
-      '<circle cx="' + C + '" cy="' + C + '" r="' + (R / 2) + '" fill="none" stroke="rgba(26,29,34,.07)"/>' +
-      '<line x1="' + (C - R) + '" y1="' + C + '" x2="' + (C + R) + '" y2="' + C + '" stroke="rgba(26,29,34,.07)"/>' +
-      '<line x1="' + C + '" y1="' + (C - R) + '" x2="' + C + '" y2="' + (C + R) + '" stroke="rgba(26,29,34,.07)"/>' +
+      '<circle cx="' + C + '" cy="' + C + '" r="' + R + '" fill="rgba(255,255,255,0.28)" stroke="rgba(30,41,59,.24)" stroke-width="1.1"/>' +
+      '<circle cx="' + C + '" cy="' + C + '" r="' + (R / 2) + '" fill="none" stroke="rgba(30,41,59,.15)" stroke-dasharray="3 3"/>' +
+      '<line x1="' + (C - R) + '" y1="' + C + '" x2="' + (C + R) + '" y2="' + C + '" stroke="rgba(30,41,59,.15)"/>' +
+      '<line x1="' + C + '" y1="' + (C - R) + '" x2="' + C + '" y2="' + (C + R) + '" stroke="rgba(30,41,59,.15)"/>' +
       anchors + dots + '</svg>';
   }
 
@@ -1728,12 +1729,14 @@
     }
     const cnt = {};
     photos.forEach((r) => { const f = recFacts(r); cnt[f.scene] = (cnt[f.scene] || 0) + 1; });
-    const max = Math.max.apply(null, Object.values(cnt));
+    const totalPhotos = Math.max(1, photos.length);
     Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 6).forEach((k) => {
+      const share = Math.round((cnt[k] / totalPhotos) * 100);
+      const barWidth = Math.max(12, share);
       const row = document.createElement('div');
       row.className = 'srow';
       row.innerHTML = '<span>' + escapeHtml(k) + '</span><span class="sbar"><i style="width:' +
-        ((cnt[k] / max) * 100) + '%"></i></span><span>' + cnt[k] + '</span>';
+        barWidth + '%"></i></span><span>' + cnt[k] + ' 次 (' + share + '%)</span>';
       box.appendChild(row);
     });
   }
@@ -1770,21 +1773,42 @@
 
   function renderLetters(list, label) {
     const box = $('#letters');
+    const kpi = $('#archiveKpi');
     if (!list.length) {
+      if (kpi) kpi.innerHTML = '';
+      box.hidden = false;
       box.innerHTML = emptyState('还没有记录', 'text', '写第一条');
       bindEmpty(box);
       return;
     }
+    const byDay = {};
+    list.forEach((r) => { byDay[fmt(r.ts).key] = true; });
+    const days = Object.keys(byDay).length;
     const n = list.length;
     const night = list.filter((r) => { const h = fmt(r.ts).h; return h >= 21 || h < 3; }).length;
     const photos = list.filter((r) => recFacts(r));
     const scenes = {};
     photos.forEach((r) => { const f = recFacts(r); scenes[f.scene] = (scenes[f.scene] || 0) + 1; });
     const top = Object.keys(scenes).sort((a, b) => scenes[b] - scenes[a])[0];
+    if (kpi) {
+      const cards = [
+        ['记录天数', days + ' 天'],
+        [label + '条数', n + ' 条'],
+        ['21 点后记录', night + ' 条'],
+        [top ? '高频地点' : '含图 / 纯文字', top || (photos.length + ' / ' + (n - photos.length))],
+      ];
+      kpi.innerHTML = cards.map((c) =>
+        '<div class="archiveKpiCard"><span class="archiveKpiLabel">' + escapeHtml(c[0]) +
+        '</span><strong class="archiveKpiValue" title="' + escapeHtml(c[1]) + '">' + escapeHtml(c[1]) + '</strong></div>'
+      ).join('');
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
     const lines = ['<p>' + escapeHtml(label) + '写了 <b>' + n + '</b> 条。</p>'];
     if (night) lines.push('<p>其中 ' + night + ' 条在 21 点以后。</p>');
     if (top) lines.push('<p>最常出现的地方：' + escapeHtml(top) + '。</p>');
-    if (n - photos.length > 0) lines.push('<p>其中 ' + (n - photos.length) + ' 条只有文字。</p>');
+    box.hidden = false;
     box.innerHTML = lines.join('');
   }
 

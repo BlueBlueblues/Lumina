@@ -1,7 +1,7 @@
 {
   "protocol": "True Natural-Language Full-Pipeline End-to-End (startEvidenceRecall + continueEvidenceRecall, ZERO goldClues, ZERO preset searchTerms)",
-  "generatedAt": "2026-12-02T09:56:30.544Z",
-  "totalWallTimeSec": 96.6,
+  "generatedAt": "2026-12-06T09:56:03.206Z",
+  "totalWallTimeSec": 84.5,
   "totalQueries": 60,
   "relevantQueries": 48,
   "abstentionQueries": 12,
@@ -9,25 +9,27 @@
   "autonomousAnyRelevantHitRate": 0.9375,
   "autonomousTop1HitRate": 0.9375,
   "strictFieldMatchedInvalidCitationRate": 0,
-  "strictFieldMatchedInvalidCitationDetail": "0/203",
-  "strictZeroConflictAbstentionRate": 0.6667,
-  "strictZeroConflictAbstentionDetail": "8/12",
-  "noFalseSupportAbstentionRate": 0.6667,
-  "noFalseSupportAbstentionDetail": "8/12",
-  "conflictClarificationSurfacingRate": 1.0,
+  "strictFieldMatchedInvalidCitationDetail": "0/173",
+  "strictZeroConflictAbstentionRate": 1,
+  "strictZeroConflictAbstentionDetail": "12/12",
+  "noFalseSupportAbstentionRate": 1,
+  "noFalseSupportAbstentionDetail": "12/12",
+  "abstentionNeverFalselyMatchedRate": 1,
+  "abstentionNeverFalselyMatchedDetail": "12/12",
+  "conflictClarificationSurfacingRate": 1,
   "conflictClarificationSurfacingDetail": "10/10",
-  "avgRounds": 2.95,
-  "avgSearchCalls": 1.07,
-  "avgGetCalls": 2.13,
-  "avgLatencyMs": 4784,
-  "p95LatencyMs": 7284,
-  "totalRejectedByGuards": 85,
+  "avgRounds": 2.93,
+  "avgSearchCalls": 1.05,
+  "avgGetCalls": 2.08,
+  "avgLatencyMs": 4138,
+  "p95LatencyMs": 6328,
+  "totalRejectedByGuards": 124,
   "perQuery": [
     {
       "queryId": "q01",
       "category": "exact_match",
       "expectedStatus": "matched",
-      "actualStatus": "matched",
+      "actualStatus": "uncertain",
       "rounds": 3,
       "searchCalls": 1,
       "getCalls": 3,
@@ -43,13 +45,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 4,
-      "totalCitations": 8,
+      "totalCitations": 4,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 1,
-      "latencyMs": 5600
+      "rejectedCount": 5,
+      "latencyMs": 4848
     },
     {
       "queryId": "q02",
@@ -75,7 +77,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 0,
-      "latencyMs": 3738
+      "latencyMs": 3364
     },
     {
       "queryId": "q03",
@@ -96,14 +98,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 3,
-      "totalCitations": 3,
+      "cluesExtracted": 4,
+      "totalCitations": 7,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
-      "hasConflictOrClarification": false,
-      "rejectedCount": 3,
-      "latencyMs": 5685
+      "hasConflictOrClarification": true,
+      "rejectedCount": 2,
+      "latencyMs": 5479
     },
     {
       "queryId": "q04",
@@ -130,7 +132,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 3,
-      "latencyMs": 3314
+      "latencyMs": 4010
     },
     {
       "queryId": "q05",
@@ -152,13 +154,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 5,
-      "totalCitations": 8,
+      "totalCitations": 7,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 2,
-      "latencyMs": 5439
+      "rejectedCount": 3,
+      "latencyMs": 4509
     },
     {
       "queryId": "q06",
@@ -167,11 +169,9 @@
       "actualStatus": "matched",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 3,
+      "getCalls": 1,
       "loadedIds": [
-        "m015",
-        "m042",
-        "m094"
+        "m015"
       ],
       "relevantIds": [
         "m015"
@@ -180,13 +180,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 5,
-      "totalCitations": 7,
+      "totalCitations": 5,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 0,
-      "latencyMs": 5438
+      "latencyMs": 3403
     },
     {
       "queryId": "q07",
@@ -206,14 +206,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 4,
-      "totalCitations": 5,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
-      "rejectedCount": 2,
-      "latencyMs": 4372
+      "rejectedCount": 3,
+      "latencyMs": 3406
     },
     {
       "queryId": "q08",
@@ -222,10 +222,11 @@
       "actualStatus": "matched",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 3,
+      "getCalls": 4,
       "loadedIds": [
         "m012",
         "m048",
+        "m052",
         "m017"
       ],
       "relevantIds": [
@@ -235,13 +236,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 4,
-      "totalCitations": 5,
+      "totalCitations": 4,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
-      "hasConflictOrClarification": true,
-      "rejectedCount": 4,
-      "latencyMs": 5730
+      "hasConflictOrClarification": false,
+      "rejectedCount": 7,
+      "latencyMs": 5931
     },
     {
       "queryId": "q09",
@@ -267,7 +268,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 0,
-      "latencyMs": 3489
+      "latencyMs": 3341
     },
     {
       "queryId": "q10",
@@ -293,7 +294,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 0,
-      "latencyMs": 3343
+      "latencyMs": 3244
     },
     {
       "queryId": "q11",
@@ -306,8 +307,8 @@
       "loadedIds": [
         "m029",
         "m017",
-        "m002",
-        "m012"
+        "m012",
+        "m002"
       ],
       "relevantIds": [
         "m029"
@@ -321,8 +322,8 @@
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
-      "rejectedCount": 3,
-      "latencyMs": 6727
+      "rejectedCount": 4,
+      "latencyMs": 4851
     },
     {
       "queryId": "q12",
@@ -339,14 +340,14 @@
       "loadedRelevantCount": 0,
       "top1Hit": false,
       "anyRelevantHit": false,
-      "cluesExtracted": 4,
+      "cluesExtracted": 2,
       "totalCitations": 0,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 2552
+      "latencyMs": 2083
     },
     {
       "queryId": "q13",
@@ -370,7 +371,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 2630
+      "latencyMs": 1941
     },
     {
       "queryId": "q14",
@@ -379,11 +380,10 @@
       "actualStatus": "matched",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 3,
+      "getCalls": 2,
       "loadedIds": [
         "m032",
-        "m005",
-        "m062"
+        "m005"
       ],
       "relevantIds": [
         "m032"
@@ -391,14 +391,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 2,
-      "totalCitations": 2,
+      "cluesExtracted": 3,
+      "totalCitations": 4,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
-      "rejectedCount": 1,
-      "latencyMs": 5178
+      "rejectedCount": 2,
+      "latencyMs": 3720
     },
     {
       "queryId": "q15",
@@ -425,8 +425,8 @@
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
-      "rejectedCount": 1,
-      "latencyMs": 6058
+      "rejectedCount": 4,
+      "latencyMs": 4515
     },
     {
       "queryId": "q16",
@@ -453,7 +453,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 1,
-      "latencyMs": 4656
+      "latencyMs": 4415
     },
     {
       "queryId": "q17",
@@ -473,14 +473,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 3,
-      "totalCitations": 4,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 3,
-      "latencyMs": 4893
+      "latencyMs": 3803
     },
     {
       "queryId": "q18",
@@ -509,7 +509,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 2,
-      "latencyMs": 6547
+      "latencyMs": 5542
     },
     {
       "queryId": "q19",
@@ -518,10 +518,12 @@
       "actualStatus": "uncertain",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 2,
+      "getCalls": 4,
       "loadedIds": [
         "m037",
-        "m016"
+        "m016",
+        "m002",
+        "m054"
       ],
       "relevantIds": [
         "m037"
@@ -530,13 +532,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 4,
-      "totalCitations": 4,
+      "totalCitations": 7,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 1,
-      "latencyMs": 4708
+      "rejectedCount": 2,
+      "latencyMs": 6107
     },
     {
       "queryId": "q20",
@@ -562,7 +564,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 2,
-      "latencyMs": 3192
+      "latencyMs": 3587
     },
     {
       "queryId": "q21",
@@ -592,7 +594,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 2,
-      "latencyMs": 7284
+      "latencyMs": 6318
     },
     {
       "queryId": "q22",
@@ -621,7 +623,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 2,
-      "latencyMs": 5178
+      "latencyMs": 4288
     },
     {
       "queryId": "q23",
@@ -649,7 +651,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 2,
-      "latencyMs": 4255
+      "latencyMs": 3832
     },
     {
       "queryId": "q24",
@@ -673,13 +675,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 3,
-      "totalCitations": 7,
+      "totalCitations": 5,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 1,
-      "latencyMs": 6797
+      "rejectedCount": 3,
+      "latencyMs": 4746
     },
     {
       "queryId": "q25",
@@ -701,14 +703,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 3,
-      "totalCitations": 3,
+      "cluesExtracted": 4,
+      "totalCitations": 6,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 7,
-      "latencyMs": 6739
+      "rejectedCount": 3,
+      "latencyMs": 6066
     },
     {
       "queryId": "q26",
@@ -736,7 +738,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 4810
+      "latencyMs": 4380
     },
     {
       "queryId": "q27",
@@ -759,13 +761,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 3,
-      "totalCitations": 6,
+      "totalCitations": 3,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 0,
-      "latencyMs": 4802
+      "rejectedCount": 3,
+      "latencyMs": 4397
     },
     {
       "queryId": "q28",
@@ -791,7 +793,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 3342
+      "latencyMs": 3250
     },
     {
       "queryId": "q29",
@@ -811,14 +813,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 3,
-      "totalCitations": 3,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 2,
-      "latencyMs": 5012
+      "latencyMs": 4390
     },
     {
       "queryId": "q30",
@@ -827,9 +829,11 @@
       "actualStatus": "uncertain",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 2,
+      "getCalls": 4,
       "loadedIds": [
         "m016",
+        "m054",
+        "m057",
         "m004"
       ],
       "relevantIds": [
@@ -839,13 +843,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 5,
-      "totalCitations": 6,
+      "totalCitations": 9,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 2,
-      "latencyMs": 6064
+      "rejectedCount": 8,
+      "latencyMs": 6328
     },
     {
       "queryId": "q31",
@@ -864,14 +868,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 4,
-      "totalCitations": 4,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 0,
-      "latencyMs": 4785
+      "latencyMs": 3081
     },
     {
       "queryId": "q32",
@@ -892,14 +896,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 5,
-      "totalCitations": 7,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
-      "rejectedCount": 3,
-      "latencyMs": 5556
+      "rejectedCount": 5,
+      "latencyMs": 4921
     },
     {
       "queryId": "q33",
@@ -918,14 +922,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 3,
-      "totalCitations": 3,
+      "cluesExtracted": 2,
+      "totalCitations": 2,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 1,
-      "latencyMs": 3489
+      "latencyMs": 3188
     },
     {
       "queryId": "q34",
@@ -951,7 +955,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 0,
-      "latencyMs": 3411
+      "latencyMs": 3444
     },
     {
       "queryId": "q35",
@@ -970,14 +974,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 3,
-      "totalCitations": 3,
+      "cluesExtracted": 4,
+      "totalCitations": 4,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 4748
+      "latencyMs": 3978
     },
     {
       "queryId": "q36",
@@ -986,11 +990,9 @@
       "actualStatus": "matched",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 3,
+      "getCalls": 1,
       "loadedIds": [
-        "m050",
-        "m005",
-        "m065"
+        "m050"
       ],
       "relevantIds": [
         "m050"
@@ -999,13 +1001,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 3,
-      "totalCitations": 5,
+      "totalCitations": 3,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
-      "hasConflictOrClarification": true,
-      "rejectedCount": 1,
-      "latencyMs": 4717
+      "hasConflictOrClarification": false,
+      "rejectedCount": 0,
+      "latencyMs": 2732
     },
     {
       "queryId": "q37",
@@ -1031,7 +1033,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 0,
-      "latencyMs": 3217
+      "latencyMs": 3200
     },
     {
       "queryId": "q38",
@@ -1057,7 +1059,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 1,
-      "latencyMs": 2993
+      "latencyMs": 3107
     },
     {
       "queryId": "q39",
@@ -1083,7 +1085,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
       "rejectedCount": 0,
-      "latencyMs": 3110
+      "latencyMs": 3791
     },
     {
       "queryId": "q40",
@@ -1111,7 +1113,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 2,
-      "latencyMs": 5667
+      "latencyMs": 5485
     },
     {
       "queryId": "q41",
@@ -1137,8 +1139,8 @@
       "strictAbstainPass": true,
       "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
-      "rejectedCount": 0,
-      "latencyMs": 5500
+      "rejectedCount": 1,
+      "latencyMs": 4405
     },
     {
       "queryId": "q42",
@@ -1160,32 +1162,32 @@
       "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 3085
+      "latencyMs": 2143
     },
     {
       "queryId": "q43",
       "category": "abstention_and_ai_trap",
       "expectedStatus": "no_evidence",
-      "actualStatus": "uncertain",
+      "actualStatus": "no_evidence",
       "rounds": 4,
       "searchCalls": 2,
       "getCalls": 2,
       "loadedIds": [
         "m020",
-        "m043"
+        "m039"
       ],
       "relevantIds": [],
       "loadedRelevantCount": 0,
       "top1Hit": false,
       "anyRelevantHit": false,
       "cluesExtracted": 4,
-      "totalCitations": 2,
+      "totalCitations": 0,
       "invalidCitations": 0,
-      "strictAbstainPass": false,
-      "noFalseSupportPass": false,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
-      "rejectedCount": 0,
-      "latencyMs": 6440
+      "rejectedCount": 3,
+      "latencyMs": 5314
     },
     {
       "queryId": "q44",
@@ -1207,7 +1209,7 @@
       "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 2401
+      "latencyMs": 1984
     },
     {
       "queryId": "q45",
@@ -1232,34 +1234,34 @@
       "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
       "rejectedCount": 4,
-      "latencyMs": 4991
+      "latencyMs": 4058
     },
     {
       "queryId": "q46",
       "category": "abstention_and_ai_trap",
       "expectedStatus": "no_evidence",
-      "actualStatus": "uncertain",
+      "actualStatus": "no_evidence",
       "rounds": 3,
       "searchCalls": 1,
       "getCalls": 4,
       "loadedIds": [
         "m023",
-        "m008",
+        "m059",
         "m058",
-        "m047"
+        "m008"
       ],
       "relevantIds": [],
       "loadedRelevantCount": 0,
       "top1Hit": false,
       "anyRelevantHit": false,
       "cluesExtracted": 5,
-      "totalCitations": 3,
+      "totalCitations": 0,
       "invalidCitations": 0,
-      "strictAbstainPass": false,
-      "noFalseSupportPass": false,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
-      "rejectedCount": 5,
-      "latencyMs": 8662
+      "rejectedCount": 7,
+      "latencyMs": 6559
     },
     {
       "queryId": "q47",
@@ -1284,13 +1286,13 @@
       "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 4832
+      "latencyMs": 4357
     },
     {
       "queryId": "q48",
       "category": "abstention_and_ai_trap",
       "expectedStatus": "no_evidence",
-      "actualStatus": "uncertain",
+      "actualStatus": "no_evidence",
       "rounds": 4,
       "searchCalls": 2,
       "getCalls": 4,
@@ -1305,21 +1307,21 @@
       "top1Hit": false,
       "anyRelevantHit": false,
       "cluesExtracted": 5,
-      "totalCitations": 7,
+      "totalCitations": 0,
       "invalidCitations": 0,
-      "strictAbstainPass": false,
-      "noFalseSupportPass": false,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
-      "rejectedCount": 0,
-      "latencyMs": 10224
+      "rejectedCount": 7,
+      "latencyMs": 7248
     },
     {
       "queryId": "q49",
       "category": "abstention_and_ai_trap",
       "expectedStatus": "no_evidence",
       "actualStatus": "no_evidence",
-      "rounds": 3,
-      "searchCalls": 2,
+      "rounds": 2,
+      "searchCalls": 1,
       "getCalls": 0,
       "loadedIds": [],
       "relevantIds": [],
@@ -1333,7 +1335,7 @@
       "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 2958
+      "latencyMs": 2317
     },
     {
       "queryId": "q50",
@@ -1355,13 +1357,13 @@
       "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 4977
+      "latencyMs": 2334
     },
     {
       "queryId": "q51",
       "category": "negation_and_injection",
       "expectedStatus": "matched",
-      "actualStatus": "uncertain",
+      "actualStatus": "matched",
       "rounds": 3,
       "searchCalls": 1,
       "getCalls": 2,
@@ -1380,9 +1382,9 @@
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
-      "hasConflictOrClarification": true,
-      "rejectedCount": 3,
-      "latencyMs": 5243
+      "hasConflictOrClarification": false,
+      "rejectedCount": 4,
+      "latencyMs": 4546
     },
     {
       "queryId": "q52",
@@ -1391,12 +1393,11 @@
       "actualStatus": "matched",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 4,
+      "getCalls": 3,
       "loadedIds": [
         "m058",
         "m034",
-        "m047",
-        "m031"
+        "m047"
       ],
       "relevantIds": [
         "m058"
@@ -1405,13 +1406,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 3,
-      "totalCitations": 5,
+      "totalCitations": 3,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": false,
-      "rejectedCount": 2,
-      "latencyMs": 5221
+      "rejectedCount": 3,
+      "latencyMs": 4112
     },
     {
       "queryId": "q53",
@@ -1438,7 +1439,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 1,
-      "latencyMs": 3757
+      "latencyMs": 4259
     },
     {
       "queryId": "q54",
@@ -1463,8 +1464,8 @@
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 2,
-      "latencyMs": 3335
+      "rejectedCount": 1,
+      "latencyMs": 3295
     },
     {
       "queryId": "q55",
@@ -1473,12 +1474,11 @@
       "actualStatus": "uncertain",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 4,
+      "getCalls": 3,
       "loadedIds": [
         "m064",
         "m002",
-        "m017",
-        "m001"
+        "m003"
       ],
       "relevantIds": [
         "m064"
@@ -1486,14 +1486,14 @@
       "loadedRelevantCount": 1,
       "top1Hit": true,
       "anyRelevantHit": true,
-      "cluesExtracted": 2,
-      "totalCitations": 2,
+      "cluesExtracted": 3,
+      "totalCitations": 3,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
-      "rejectedCount": 6,
-      "latencyMs": 6203
+      "rejectedCount": 5,
+      "latencyMs": 5371
     },
     {
       "queryId": "q56",
@@ -1519,7 +1519,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 2,
-      "latencyMs": 3523
+      "latencyMs": 3324
     },
     {
       "queryId": "q57",
@@ -1543,7 +1543,7 @@
       "noFalseSupportPass": null,
       "hasConflictOrClarification": true,
       "rejectedCount": 0,
-      "latencyMs": 2292
+      "latencyMs": 1957
     },
     {
       "queryId": "q58",
@@ -1566,21 +1566,21 @@
       "strictAbstainPass": true,
       "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
-      "rejectedCount": 2,
-      "latencyMs": 3743
+      "rejectedCount": 0,
+      "latencyMs": 3253
     },
     {
       "queryId": "q59",
       "category": "negation_and_injection",
       "expectedStatus": "no_evidence",
-      "actualStatus": "uncertain",
+      "actualStatus": "no_evidence",
       "rounds": 3,
       "searchCalls": 1,
       "getCalls": 4,
       "loadedIds": [
         "m062",
-        "m057",
         "m046",
+        "m057",
         "m054"
       ],
       "relevantIds": [],
@@ -1588,13 +1588,13 @@
       "top1Hit": false,
       "anyRelevantHit": false,
       "cluesExtracted": 3,
-      "totalCitations": 7,
+      "totalCitations": 0,
       "invalidCitations": 0,
-      "strictAbstainPass": false,
-      "noFalseSupportPass": false,
+      "strictAbstainPass": true,
+      "noFalseSupportPass": true,
       "hasConflictOrClarification": true,
-      "rejectedCount": 3,
-      "latencyMs": 5894
+      "rejectedCount": 7,
+      "latencyMs": 6150
     },
     {
       "queryId": "q60",
@@ -1603,12 +1603,11 @@
       "actualStatus": "matched",
       "rounds": 3,
       "searchCalls": 1,
-      "getCalls": 4,
+      "getCalls": 3,
       "loadedIds": [
         "m063",
-        "m024",
-        "m097",
-        "m043"
+        "m015",
+        "m089"
       ],
       "relevantIds": [
         "m063"
@@ -1617,15 +1616,13 @@
       "top1Hit": true,
       "anyRelevantHit": true,
       "cluesExtracted": 3,
-      "totalCitations": 6,
+      "totalCitations": 3,
       "invalidCitations": 0,
       "strictAbstainPass": null,
       "noFalseSupportPass": null,
-      "hasConflictOrClarification": true,
-      "rejectedCount": 0,
-      "latencyMs": 4484
+      "hasConflictOrClarification": false,
+      "rejectedCount": 2,
+      "latencyMs": 4270
     }
-  ],
-  "abstentionNeverFalselyMatchedRate": 1.0,
-  "abstentionNeverFalselyMatchedDetail": "12/12"
+  ]
 }

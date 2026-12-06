@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
 import { demoMemories, memoryRepository, searchMemoriesAsync, type Memory, type SearchArgs } from "./repository";
+import { disableBrowserOnnxEmbedder, enableBrowserOnnxEmbedder } from "./onnx-embedder";
 
 type Status = "supported" | "conflict" | "unknown";
 interface Comparison { memoryId: string; clueId: string; status: Status; sources: {field: string; quote: string}[] }
@@ -14,6 +15,9 @@ interface RecallResult {
 interface ToolCall { id: string; name: string; args: Record<string, unknown> }
 interface Step { sessionId?: string; phase: "tools" | "done"; calls?: ToolCall[]; result?: RecallResult }
 interface Trace { name: string; args: string; result: string; time: number }
+type ThinkingStepKey = "parse" | "search" | "read" | "verify";
+interface ThinkingStep { key: ThinkingStepKey; label: string; detail: string; state: "pending" | "active" | "done" }
+
 const query = ref("");
 const correction = ref("");
 const corrections = ref<string[]>([]);
@@ -32,7 +36,30 @@ const originalDetails = ref<HTMLDetailsElement | null>(null);
 const trace = ref<Trace[]>([]);
 const controller = ref<AbortController | null>(null);
 const readIds = new Set<string>();
+const onnxEnabled = ref(false);
+const onnxLoading = ref(false);
+const onnxProgress = ref(0);
+const onnxNote = ref("");
+const elapsedMs = ref(0);
+const thinkingSteps = ref<ThinkingStep[]>([]);
 let runId = 0;
+
+function resetThinkingSteps() {
+  thinkingSteps.value = [
+    { key: "parse", label: "1. 理解线索与拆词", detail: "等待开始", state: "pending" },
+    { key: "search", label: "2. 端侧本地检索", detail: onnxEnabled.value ? "BM25F + ONNX" : "BM25F + 96维", state: "pending" },
+    { key: "read", label: "3. 精读候选原文", detail: "按需读取 ≤ 6 条", state: "pending" },
+    { key: "verify", label: "4. 三重逐字与语义核验", detail: "来源隔离 + 规则 + 审批", state: "pending" },
+  ];
+}
+
+function setThinkingState(key: ThinkingStepKey, state: "pending" | "active" | "done", detail?: string) {
+  const step = thinkingSteps.value.find((s) => s.key === key);
+  if (!step) return;
+  step.state = state;
+  if (detail !== undefined) step.detail = detail;
+}
+
 const chosen = computed(() => snapshot.value.find((m) => m.id === selected.value));
 const cards = computed(() => (result.value?.candidates ?? []).map((c) => ({ ...c, memory: snapshot.value.find((m) => m.id === c.memoryId)! })).filter((c) => c.memory));
 const canCompare = computed(() => cards.value.length >= 2 && Boolean(result.value?.clues.length));
@@ -41,6 +68,32 @@ const statusLabel: Record<Status, string> = { supported: "原文支持", conflic
 const fieldName = (field: string) => ({ user_note: "用户原话", user_supplement: "用户补充", user_mood: "自选心情", record_date: "记录日期", image_scene: "图像分析·场景", image_light: "图像分析·光线", image_subjects: "图像分析·主体", image_text: "图像分析·文字" }[field] ?? (field.startsWith("user_turn_") ? "用户对话原话" : field));
 const verdict = computed(() => !result.value ? "" : result.value.status === "matched" ? "一条记录与当前线索吻合" : result.value.status === "uncertain" ? "有相关记录，暂时无法确认是哪一次" : "现有记录无法确认这段经历");
 const evidence = computed(() => (result.value?.comparisons ?? []).filter((c) => c.memoryId === selected.value && (!selectedClue.value || c.clueId === selectedClue.value)));
+
+async function toggleOnnx() {
+  if (busy.value || onnxLoading.value) return;
+  if (onnxEnabled.value) {
+    disableBrowserOnnxEmbedder();
+    onnxEnabled.value = false;
+    onnxProgress.value = 0;
+    onnxNote.value = "已切回零模型极速混合检索（BM25F + 96 维概念轴）。";
+    return;
+  }
+  onnxLoading.value = true;
+  onnxProgress.value = 5;
+  onnxNote.value = "正在准备端侧 ONNX 语义增强模型（~24 MB）…";
+  try {
+    await enableBrowserOnnxEmbedder((pct, msg) => {
+      onnxProgress.value = pct;
+      onnxNote.value = msg;
+    });
+    onnxEnabled.value = true;
+  } catch (err) {
+    onnxEnabled.value = false;
+    onnxNote.value = `${err instanceof Error ? err.message : "ONNX 模型加载失败"}（已自动保留 BM25F + 96 维检索）。`;
+  } finally {
+    onnxLoading.value = false;
+  }
+}
 
 async function post(path: string, body: unknown, signal: AbortSignal): Promise<Step> {
   const timeout = new AbortController();
@@ -93,13 +146,20 @@ async function run(keepCorrections = false) {
   snapshot.value = rows;
   busy.value = true; error.value = ""; result.value = null; trace.value = []; selected.value = ""; selectedClue.value = ""; readIds.clear(); comparing.value = null;
   activeQuery.value = text;
+  resetThinkingSteps();
+  setThinkingState("parse", "active", "正在拆解人物/地点/时间线索");
+  elapsedMs.value = 0;
   const aborter = new AbortController(); controller.value = aborter;
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
   const started = performance.now();
+  const ticker = window.setInterval(() => {
+    if (currentRun === runId) elapsedMs.value = Math.round(performance.now() - started);
+  }, 200);
   try {
     statusText.value = "正在理解线索，决定检索条件…";
     let step = await post("start", { query: text, corrections: corrections.value, today }, aborter.signal);
+    setThinkingState("parse", "done", "线索条件已拆解");
     for (let round = 0; step.phase === "tools"; round++) {
       if (round >= 4) throw new Error("已到检索轮数上限，请减少或调整线索后重试。");
       const outputs = await Promise.all((step.calls ?? []).map(async (call) => {
@@ -108,19 +168,24 @@ async function run(keepCorrections = false) {
         if (call.name === "search_memories") {
           const args = call.args as unknown as SearchArgs;
           statusText.value = "正在本机查找相关记录…";
+          setThinkingState("search", "active", onnxEnabled.value ? "BM25F + ONNX 语义计算中" : "BM25F + 96维融合中");
           const fragmentRecall = new URLSearchParams(window.location.search).get("fragment-recall") === "1";
           const found = await searchMemoriesAsync(snapshot.value, args, "hybrid", fragmentRecall); output = found;
           summary = `检索 ${found.searched} 条，命中 ${found.total} 条，返回 ${found.matches.length} 条`;
+          setThinkingState("search", "done", `${found.matches.length} 条候选（${onnxEnabled.value ? "ONNX" : "BM25F+96d"}）`);
         } else if (call.name === "get_memory") {
           statusText.value = "正在读取候选原文…";
+          setThinkingState("read", "active", `正在读取第 ${readIds.size + 1} 条`);
           const memory = snapshot.value.find((m) => m.id === call.args.id) ?? null;
           if (memory) readIds.add(memory.id);
           output = { memory: memory ? { ...memory, generated: "" } : null }; summary = memory ? `已读取 ${memory.date} 的记录及 ${memory.sources.length} 个来源字段` : "原始记录不存在";
+          setThinkingState("read", "done", `已精读 ${readIds.size} 条原文`);
         } else throw new Error("模型请求了不支持的工具。");
         trace.value.push({ name: call.name, args: JSON.stringify(call.args), result: summary, time: Math.round(performance.now()-started) });
         return { callId: call.id, result: output };
       }));
       statusText.value = "正在对照原文，并检查引用和语义…";
+      setThinkingState("verify", "active", "逐字核验 + 独立零温审批中");
       step = await post("continue", { sessionId: step.sessionId, results: outputs }, aborter.signal);
     }
     if (currentRun !== runId) return;
@@ -132,6 +197,10 @@ async function run(keepCorrections = false) {
         throw new Error("证据与本地原文不一致，本次结果未展示。请重新查找。");
       }
     }
+    setThinkingState("parse", "done");
+    setThinkingState("search", "done");
+    setThinkingState("read", "done", `已精读 ${readIds.size} 条`);
+    setThinkingState("verify", "done", `放行 ${step.result.checkedQuotes} 处 / 拦截 ${step.result.rejected} 项`);
     result.value = step.result;
     selected.value = step.result.candidates[0]?.memoryId ?? "";
     statusText.value = `已完成 ${trace.value.length} 次本地工具执行；${( (performance.now()-started)/1000 ).toFixed(1)} 秒。`;
@@ -139,7 +208,14 @@ async function run(keepCorrections = false) {
     if (currentRun !== runId) return;
     error.value = aborter.signal.aborted ? "已停止检索。" : cause instanceof DOMException && cause.name === "AbortError" ? "请求超时，请稍后重试。" : cause instanceof Error ? cause.message : "检索失败，请稍后重试。";
     statusText.value = "这次没有生成结论，也没有修改日记。";
-  } finally { if (currentRun === runId) { busy.value = false; controller.value = null; } }
+  } finally {
+    window.clearInterval(ticker);
+    if (currentRun === runId) {
+      elapsedMs.value = Math.round(performance.now() - started);
+      busy.value = false;
+      controller.value = null;
+    }
+  }
 }
 function refine(text: string) {
   if (corrections.value.length >= 8) { error.value = "已达到本轮澄清上限，请开启一次新查询。"; return; }
@@ -147,7 +223,7 @@ function refine(text: string) {
 }
 function setDemo(nextDemo: boolean) {
   if (demo.value === nextDemo) return;
-  stop(); demo.value = nextDemo; result.value = null; trace.value = []; corrections.value = []; snapshot.value = []; selected.value = ""; selectedClue.value = ""; error.value = ""; comparing.value = null; activeQuery.value = ""; correction.value = "";
+  stop(); demo.value = nextDemo; result.value = null; trace.value = []; corrections.value = []; snapshot.value = []; selected.value = ""; selectedClue.value = ""; error.value = ""; comparing.value = null; activeQuery.value = ""; correction.value = ""; thinkingSteps.value = [];
   query.value = demo.value ? "我记得去年有次和小林在河边看晚霞，好像还下雨了。" : "";
   statusText.value = demo.value ? "当前使用三条合成日记；点击查找后将真实执行模型和本地工具。" : "已切回这台设备的记录。";
 }
@@ -156,10 +232,39 @@ defineExpose({ openDemo: () => setDemo(true) });
 
 <template>
   <section class="er-workspace" aria-label="证据回忆工作台">
-    <div class="er-intro"><div><p class="er-eyebrow">聊着找</p><h2>把记得的片段，放回原文里核对。</h2><p>线索可以不完整，也可以改。没写下来的事，先留作未知。</p></div><button class="er-link" type="button" :disabled="busy" @click="setDemo(!demo)">{{ demo ? '返回我的记录' : '试用合成案例' }}</button></div>
+    <div class="er-intro">
+      <div>
+        <p class="er-eyebrow">聊着找</p>
+        <h2>把记得的片段，放回原文里核对。</h2>
+        <p>线索可以不完整，也可以改。没写下来的事，先留作未知。</p>
+      </div>
+      <div class="er-intro-actions">
+        <button class="er-link er-onnx-btn" :class="{ active: onnxEnabled }" type="button" :disabled="busy || onnxLoading" :aria-pressed="onnxEnabled" @click="toggleOnnx">
+          {{ onnxLoading ? `加载 ONNX 向量 ${onnxProgress}%…` : onnxEnabled ? '已启用 ONNX 语义 · 关闭' : '端侧 ONNX 语义增强 (~24MB)' }}
+        </button>
+        <button class="er-link" type="button" :disabled="busy" @click="setDemo(!demo)">{{ demo ? '返回我的记录' : '试用合成案例' }}</button>
+      </div>
+    </div>
+    <p v-if="onnxNote" class="er-onnx-note" role="status">{{ onnxNote }}</p>
     <p v-if="demo" class="er-demo" role="note">合成案例 · 仅在此工作台临时使用，不会写入、覆盖或同步你的日记。模型输出不预设。</p>
     <form class="er-search" @submit.prevent="run(false)"><label for="er-query">你记得什么？</label><div class="er-search-row"><textarea id="er-query" v-model="query" :disabled="busy" maxlength="1000" rows="2" placeholder="记得和谁、在哪儿，或者那时的心情…"></textarea><button class="er-primary" type="submit" :disabled="busy">{{ busy ? '正在核对…' : '查找并核对' }}</button><button v-if="busy" class="er-link" type="button" @click="stop">停止</button></div><small>检索在本机执行；匹配摘要和选中候选的文字会发送给 AI 服务核对，照片不会随本次查询上传。这里的纠正只改变线索。</small></form>
-    <p class="er-stage" role="status" aria-live="polite">{{ statusText }}</p><p v-if="error" class="er-error" role="alert">{{ error }}</p>
+    <p class="er-stage" role="status" aria-live="polite">{{ statusText }}</p>
+    <div v-if="(busy || result) && thinkingSteps.length" class="er-thinking" aria-label="AI 思考与核验状态">
+      <div class="er-thinking-head">
+        <span>{{ busy ? '实时思考与端侧执行进度' : '本次检索与核验步骤' }}</span>
+        <span class="er-thinking-time">{{ (elapsedMs / 1000).toFixed(1) }}s</span>
+      </div>
+      <ol class="er-thinking-steps">
+        <li v-for="step in thinkingSteps" :key="step.key" class="er-step" :class="step.state">
+          <span class="er-step-dot" aria-hidden="true"></span>
+          <div class="er-step-body">
+            <strong>{{ step.label }}</strong>
+            <span>{{ step.detail }}</span>
+          </div>
+        </li>
+      </ol>
+    </div>
+    <p v-if="error" class="er-error" role="alert">{{ error }}</p>
     <div v-if="result" class="er-verdict"><div><h3>{{ verdict }}</h3><p>这是记录与线索的吻合情况，不能证明当时实际发生了什么。{{ result.rejected ? `有 ${result.rejected} 项判断未通过核验，已按未知处理。` : '' }}</p></div><button v-if="canCompare" class="er-link" type="button" aria-controls="er-compare" :aria-expanded="Boolean(comparing)" @click="toggleCompare">{{ comparing ? '收起对照' : '对照两条记录' }}</button></div>
     <section v-if="result && canCompare" v-show="comparing" id="er-compare" class="er-compare er-panel" aria-labelledby="er-compare-title">
       <h3 id="er-compare-title">两条记录对照</h3>

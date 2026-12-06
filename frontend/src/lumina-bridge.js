@@ -290,8 +290,19 @@ async function refreshCloudUI() {
 
   const menuSyncState = $("menuSyncState");
   if (menuSyncState) {
-    menuSyncState.classList.toggle("on", state.enabled);
+    const isLocked = Boolean(state.enabled && state.e2eeLocked);
+    menuSyncState.classList.toggle("on", Boolean(state.enabled && !isLocked && conflicts.length === 0));
+    menuSyncState.classList.toggle("locked", isLocked);
     menuSyncState.classList.toggle("alert", conflicts.length > 0);
+    menuSyncState.textContent = conflicts.length > 0
+      ? `${conflicts.length} 冲突`
+      : !state.enabled
+        ? "本地模式"
+        : isLocked
+          ? "待解锁"
+          : state.e2eeEnabled
+            ? "🔒 E2EE"
+            : "已开启";
   }
   const menuSync = $("menuSync");
   if (menuSync) {

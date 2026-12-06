@@ -3055,13 +3055,7 @@
 
 
 
-      <div class="riverHead">
-
-
-        <h2 id="riverLead">—</h2>
-
-
-      </div>
+      <div class="riverHead"><h2 id="riverLead">—</h2><div class="archiveKpiRow" id="archiveKpi"></div></div>
 
 
 
@@ -3103,7 +3097,7 @@
       <details class="contrastBox">
 
 
-        <summary>照片的颜色，和你的心情 <span>差得越远，照片越可能比当时好看</span></summary>
+        <summary>画面色调与心情对照 <span>对比照片主色与当时心情色差，数值越大反差越明显</span></summary>
 
 
         <div class="contrast" id="contrast"></div>
@@ -3688,10 +3682,12 @@
       <div class="tActions">
 
 
+        <button class="btn ghost voiceBtn" id="tVoiceBtn" type="button" aria-pressed="false">语音口述</button>
         <button class="btn primary" id="tSend" type="button">写好了</button>
 
 
       </div>
+      <div class="voiceStatus" id="tVoiceStatus" hidden></div>
 
 
     </div>
@@ -3718,6 +3714,7 @@
         <div class="tActions">
 
 
+          <button class="btn ghost voiceBtn" id="tTalkVoiceBtn" type="button" aria-pressed="false">语音接着说</button>
           <button class="btn ghost" id="tIntegrate" type="button">整理成一段</button>
 
 
@@ -3725,6 +3722,7 @@
 
 
         </div>
+        <div class="voiceStatus" id="tTalkVoiceStatus" hidden></div>
 
 
       </div>
@@ -4080,10 +4078,10 @@
 <script type="module" src="./src/lumina-bridge.js?v=20261202-e2ee"></script>
 
 
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261204-ink1">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261206g">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261204-ink1"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261206g"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261204-ink1"></script>
@@ -4098,6 +4096,8 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   });
 }
 </script>
+<link rel="stylesheet" href="./src/archive-polish.css?v=20261206g">
+<script type="module" src="./src/voice-input.js?v=20261206g"></script>
 <script defer src="./src/button-ui.js?v=20261206c"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261206e"></script>
 </body>

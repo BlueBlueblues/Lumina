@@ -80,9 +80,9 @@
 
 | 层次 | 技术组件 | 版本 / 规格 | 承担职责 |
 | :--- | :--- | :--- | :--- |
-| **前端主界面** | 原生 HTML / CSS / JS | 模块化静态包（`index.html` 约 223 KB + `/assets/` 哈希资源） | 封面、概览、拍照/文字记录、极坐标情绪盘、时间线与档案 |
-| **存储与同步桥** | ES Module + IndexedDB | `lumina-bridge.js` | `localStorage` 影子同步、原图 Blob 存取、`outbox` 离线队列、冲突面板 |
-| **证据回忆工作台** | Vue 3 + Vite + TypeScript | Vue 3.5 / TS 5.9 | 「聊着找」交互界面、本地工具执行器、线索对勘矩阵与轨迹展示 |
+| **前端主界面** | 原生 HTML / CSS / JS | 模块化静态包（`index.html` 约 224 KB + `/assets/` 哈希资源 + `voice-input.js`） | 封面、概览、拍照/文字/语音三模态记录、极坐标情绪盘、时间线与宣纸雾面档案 |
+| **存储与同步桥** | ES Module + IndexedDB | `lumina-bridge.js` / `e2ee.js` | `localStorage` 影子同步、原图 Blob 存取、`outbox` 离线队列、Vault 级 E2EE 与冲突面板 |
+| **证据回忆工作台** | Vue 3 + Vite + TypeScript | Vue 3.5 / TS 5.9（`workspace.js` 约 130.4 KB） | 「聊着找」交互、端侧 BM25F+96维/ONNX 开关、4 阶段思考进度与双页对勘 |
 | **Web 服务框架** | Node.js + Fastify | Node 22 LTS / Fastify 5.2 | 高吞吐 HTTP 路由、请求限流、Helmet 安全响应头、统一异常映射 |
 | **契约与校验** | TypeScript + Zod | TS 5.7 / Zod 3.24 | 环境变量校验、API 入参解析、大模型 JSON 输出与工具参数运行时校验 |
 | **模型接入层** | OpenAI Node SDK | `openai` 4.77（对接 DeepSeek） | 统一封装文本补全、多模态视觉输入、JSON 结构化模式与 Function Calling |
@@ -215,26 +215,27 @@ flowchart TB
 
 前端工程兼顾了“单文件离线分发”与“现代模块化扩展”两种形态，核心由三部分组成：
 
-1. **成品主站（`frontend/index.html`）**：内嵌完整“纸墨”设计系统（炭黑与灰蓝墨主色、6% 全局噪点纸纹、集自台北故宫藏宋拓《怀仁集王羲之圣教序》故帖 000013 的暖墨「光影志」集字题记与朱砂小印、思源宋体与鸿蒙黑体开源/免费商用子集），配合 `liquid-glass-refract.js`（SVG SDF 折射）、`button-ui`、`mood-fx` 与 `mo.animocons` 微交互模块，包含封面、概览、记录、回看、档案五大视图及本地回退规则。
-2. **双层存储与云同步桥（`frontend/src/`）**：包含 `lumina-bridge.js`、`storage/`（`indexeddb.js`、`memories.js`、`assets.js`、`outbox.js`）与 `sync/`（`sync-engine.js`、`conflict.js`、`api.js`、`e2ee.js`）。桥接层监听主站 `lumina.records.v3` 变更并异步镜像至 IndexedDB，同时接管原图捕获、30 秒定时增量同步、网络恢复自动重连、Vault E2EE 加解密与冲突解决弹窗。
-3. **证据回忆工作台（`recall-workspace/`）**：独立使用 Vue 3 + TypeScript 编写（含 `.er-compare` 双页对照、`.er-ink-quote` 水墨划线动效与 `?fragment-recall=1` 句段补全召回），构建产物输出至 `frontend/recall-assets/`（`workspace.js` 约 124.5 KB、`style.css` 约 8.5 KB）并挂载于回看页 `#evidenceWorkspace` 容器。构建脚本末尾内置 `test-built.mjs`，在打包阶段执行真实 DOM 挂载冒烟检查，防止构建产物因引用 Node 全局变量而在浏览器端崩溃。
+1. **成品主站（`frontend/index.html`）**：内嵌完整“纸墨”设计系统（炭黑与灰蓝墨主色、6% 全局噪点纸纹、集自台北故宫藏宋拓《怀仁集王羲之圣教序》故帖 000013 的暖墨「光影志」集字题记与朱砂小印、思源宋体与鸿蒙黑体开源/免费商用子集），配合 `archive-polish.css`（档案页宣纸雾面压底、顶部 4 项 KPI 数字卡、高对比极坐标与真实占比条）、`voice-input.js`（浏览器原生中文语音口述输入）、`liquid-glass-refract.js`（SVG SDF 折射）、`button-ui`、`mood-fx` 与 `mo.animocons` 微交互模块，包含封面、概览、记录、回看、档案五大视图及本地回退规则。
+2. **双层存储与云同步桥（`frontend/src/`）**：包含 `lumina-bridge.js`、`storage/`（`indexeddb.js`、`memories.js`、`assets.js`、`outbox.js`）与 `sync/`（`sync-engine.js`、`conflict.js`、`api.js`、`e2ee.js`）。桥接层监听主站 `lumina.records.v3` 变更并异步镜像至 IndexedDB，同时接管原图捕获、30 秒定时增量同步、网络恢复自动重连、Vault E2EE 加解密与菜单同步状态胶囊。
+3. **证据回忆工作台（`recall-workspace/`）**：独立使用 Vue 3 + TypeScript 编写（含 `.er-compare` 双页对照、`.er-ink-quote` 水墨划线动效、4 阶段 AI 实时思考状态进度条 `.er-thinking`、`onnx-embedder.ts` 端侧 ONNX 一键语义开关与 `?fragment-recall=1` 句段补全召回），构建产物输出至 `frontend/recall-assets/`（`workspace.js` 约 130.4 KB、`style.css` 约 10.0 KB）并挂载于回看页 `#evidenceWorkspace` 容器。构建脚本末尾内置 `test-built.mjs`，在打包阶段执行真实 DOM 挂载冒烟检查，防止构建产物因引用 Node 全局变量而在浏览器端崩溃。
 
 ### 3.4 后端服务分层与接口契约
 
-后端基于 Fastify 5 构建，代码结构按职责清晰切分为配置层（`config.ts`）、路由层（`routes/`）、业务服务层（`services/`）、模型提供者层（`providers/`）、提示词模板层（`prompts/`）、数据契约层（`schemas/`）与基础设施层（`database/`、`lib/`）。全部 HTTP 接口按领域划分为四组路由前缀：
+后端基于 Fastify 5 构建，代码结构按职责清晰切分为配置层（`config.ts`）、路由层（`routes/`）、业务服务层（`services/`）、MCP 协议层（`src/mcp/server.ts`）、模型提供者层（`providers/`）、提示词模板层（`prompts/`）、数据契约层（`schemas/`）与基础设施层（`database/`、`lib/`）。全部 HTTP 接口按领域划分为五组路由前缀：
 
 | 路由分组 | 方法与路径 | 鉴权与保护 | 功能说明 |
 | :--- | :--- | :--- | :--- |
-| **系统监控** | `GET /api/health` | 公开访问 | 返回服务版本、数据库连接状态 `syncConfigured` 与模型就绪状态 `aiConfigured` |
-| **主站 AI 兼容层** | `POST /api/lumina/observe` | IP 限流（30/min） | 分析 1280px 照片，输出场景、时辰、光线、主体、缺席、文字、色板与置信度 |
+| **系统监控** | `GET /api/health` | 公开访问 | 返回服务版本、发布构建号（`v1.2.0-20261206`）、`syncConfigured` 与 `aiConfigured` |
+| **主站 AI 兼容层** | `POST /api/lumina/observe` | IP 限流（30/min） | 分析 1280px 照片，输出场景、时辰、光线、主体、缺席、文字、色板与置信度（需支持视觉的多模态模型） |
 | | `POST /api/lumina/photo/question` | IP 限流 | 结合画面事实、心情与用户随感，生成一个不重复的感受追问 |
-| | `POST /api/lumina/write` | IP 限流 | 按 `draft / memory / final` 阶段及 `variant` 视角，在严格事实边界约束下以 `temperature: 0.35` 生成克制片段 |
-| | `POST /api/lumina/text/reply` | IP 限流 | 纯文字记录模式下简短承接用户最后一句话，并按需给出单句追问 |
+| | `POST /api/lumina/write` | IP 限流 | 按 `draft / memory / final` 阶段及 `variant` 视角，在严格事实边界约束下以 `temperature: 0.35` 生成克制片段（前端默认勾选用户原稿） |
+| | `POST /api/lumina/text/reply` | IP 限流 | 纯文字/语音记录模式下简短承接用户最后一句话，并按需给出单句追问 |
 | | `POST /api/lumina/text/integrate` | IP 限流 | 抽取式原句 ID 选择：仅提取 `role=me` 用户原句按原始顺序汇编为连贯记录 |
 | | `POST /api/lumina/text/integrate/stream` | IP 限流 + `no-store` | SSE 流式原句选择：解析出合法句 ID 的瞬间推送对应用户原句 |
 | **通用 AI 接口层（生产默认关闭）** | `POST /api/ai/*`（`vision` / `writing` / `conversation` / `recall`） | 默认未注册（仅当 `ENABLE_LEGACY_AI_ROUTES=true` 时挂载） | 遗留通用测试端点，生产环境默认关闭以收敛公网攻击面 |
 | **证据回忆接口** | `POST /api/recall/start` | IP 限流 + `no-store` | 创建内存态证据回忆会话，启动首轮强制本地工具调用决策 |
-| | `POST /api/recall/continue` | IP 限流 + `no-store` | 接收浏览器本地工具执行结果，推进多轮阅读或触发最终三级核验 |
+| | `POST /api/recall/continue` | IP 限流 + `no-store` | 接收浏览器本地工具执行结果，推进多轮阅读或触发最终核验与事件主干剪枝 |
+| **标准 MCP 服务接口** | `GET /api/mcp/tools` · `POST /api/mcp`（及 Stdio `src/mcp/server.ts`） | IP 限流 + Bearer 设备令牌（Vault 读取类工具） | 基于 `@modelcontextprotocol/sdk` 实现标准 MCP（`initialize` / `tools/list` / `tools/call`），提供 `lumina_search_memories`、`lumina_get_memory`（强守 E2EE 零知识屏蔽）与无状态确定性核验 `lumina_verify_claim` |
 | **增量云同步** | `POST /api/sync/pair` | IP 限流 + `no-store` | 支持 `create / join / recover / new-code` 四种空间初始化与设备配对模式 |
 | | `POST /api/sync/push` | Bearer 设备令牌 | 批量推送本地变更，基于 `baseRevision` 执行乐观并发校验 |
 | | `GET /api/sync/pull` | Bearer 设备令牌 | 按 `cursor`（单调事件 ID）与 `limit` 增量拉取同步事件流 |
@@ -426,9 +427,9 @@ sequenceDiagram
     - `stage: "memory"`：前端传入 `variant: 0 / 1 / 2`，分别从“立足当下”“事后回望”“极简克制”三种叙事重心生成候选片段供用户比选；
     - `stage: "final"`：当用户回答了照片追问（`/api/lumina/photo/question`）补充一句后续想法后，将其自然并入成稿。在最终保存页，系统默认勾选“你说的”原始记录，把 AI 整理的段落作为平权可选项，把文本定稿权彻底留给用户。
 
-### 5.2 纯文字对话承接与抽取式原句保真流式整理
+### 5.2 纯文字/语音对话承接与抽取式原句保真流式整理
 
-针对「只想说几句」纯文字对话整理入口，后端通过 `grounded-writing.ts` 实现了**抽取式原句选择（Extractive Grounded Writing）**与 **SSE 实时流式原句推送（`POST /api/lumina/text/integrate` 与 `integrate/stream`）**（注：拍照成文 `/api/lumina/write` 因需融合 JSON `facts` 与随感，采用事实边界约束低温度生成并在前端定稿页默认勾选用户原稿）：
+针对「只想说几句」文本记录弹窗，前端通过 `voice-input.js` 集成浏览器原生中文语音听写（`SpeechRecognition` / `webkitSpeechRecognition`，并预留 `LUMINA_VOICE_TRANSCRIBER` 外接 ASR 钩子），支持用户直接语音口述并实时落入输入框，与图像、文字共同构成**图 + 文 + 语音三模态录入闭环**；整理环节由 `grounded-writing.ts` 执行**抽取式原句选择（Extractive Grounded Writing）**与 **SSE 实时流式原句推送（`POST /api/lumina/text/integrate` 与 `integrate/stream`）**（清晰区分边界：拍照成文 `/api/lumina/write` 因需融合视觉 `facts` 与随感，采用事实边界约束低温度生成并在前端定稿页默认勾选用户原稿）：
 
 - **零改写原句编号索引**：`sentenceSources()` 将用户多轮对话中 `role === "me"` 的原话切分为独立编号单元 `s0, s1, ...`，大模型仅被允许输出选中句子的 ID 列表 `{"selected": ["s0", "s1"]}`。程序根据白名单 ID 直接拼接用户原始句子，从根源上杜绝了模型自由生成时篡改否定词、捏造动作或添加抒情套话的可能。
 - **句子级 SSE 流式推送与容错解析**：在流式整理端点中，`streamGroundedText()` 实时解析上游模型的增量 Token 流，每当正则捕获到一个完整且合法的句子 ID `"s\d+"`，立即将该句原文通过 `event: sentence` 推送至浏览器渲染；流末统一复用 `deepseek.provider.ts` 的 `parseJson()`（含 Markdown 围栏剥离与 Zod 强校验）收口，兼顾低首字延迟与协议健壮性。
@@ -439,11 +440,12 @@ sequenceDiagram
 
 - **端侧轻量混合召回（`hybrid-search.ts` + `repository.ts`）**：当模型发出 `search_memories({ terms, from, to, limit })` 指令时，浏览器本地零网络开销执行两阶段混合检索：
     1. **第一阶段（字段加权 BM25F + 否定感知同义扩展）**：内置 28 组中文日常高频语义簇（覆盖天气、昼夜、地点、饮食、学习科研、情绪等场景）与停用词过滤的 CJK Bigram 切分，结合语料级 IDF、字段长度归一化（$k_1 = 1.5, b = 0.75$）与 `includesAffirmative()` 前序 8 字符否定前缀过滤，按来源可信度赋予梯度权重（用户原话 `4.0` > 图像观察 `1.8` > AI 生成正文 `0.8`）；
-    2. **第二阶段（向量缓存 + 96 维概念轴/子词哈希重排 + 可插拔 ONNX 神经向量 RRF 融合）**：默认模式下将每条日记映射至零模型下载开销的 96 维 L2 归一化特征向量（28 维肯定感知语义概念轴 + 68 维符号哈希字符子词特征，并配备 `MAX_VECTOR_CACHE = 4000` 有界内存缓存避免每次检索重复全量重算），与稀疏 BM25F 执行倒数排名融合（$\text{RRF}, k = 60$）；当通过 `setLocalEmbedder()` 注册轻量神经向量模型（如 `Xenova/bge-small-zh-v1.5` int8 ONNX）时，`rankMemoriesHybridAsync()` / `searchMemoriesAsync()` 异步调用该模型编码并缓存在独立向量表内与 BM25F 等权融合，补齐 28 组词表外（OOV）的隐式语义召回边界。命中摘要 `excerpt` 自动以首个命中词为中心提取 500 字上下文窗口（并支持 `?fragment-recall=1` 跨句段高密度命中补召）。
-- **季节/旬期时间推理与多维语义反义确定性核验（`evidence-validation.ts`）**：
+    2. **第二阶段（向量缓存 + 96 维概念轴/子词哈希重排 + 浏览器可选 ONNX 神经向量开关）**：默认模式下将每条日记映射至零下载开销的 96 维 L2 归一化特征向量（28 维语义概念轴 + 68 维子词哈希，配备 `MAX_VECTOR_CACHE = 4000` 有界内存缓存）与 BM25F 执行倒数排名融合（$\text{RRF}, k = 60$）；同时在 `Workspace.vue` 中提供一键开关，通过 `onnx-embedder.ts` 动态按需加载 `@huggingface/transformers` 与服务端同源托管的 24 MB int8 `Xenova/bge-small-zh-v1.5` ONNX 模型并注册至 `setLocalEmbedder()`，由 `searchMemoriesAsync()` 在浏览器本地计算 512 维 CLS 向量并与 BM25F 等权融合，直接破解词表外（OOV）隐式语义召回难题。命中摘要 `excerpt` 自动以首个命中词为中心提取 500 字上下文窗口（并支持 `?fragment-recall=1` 跨句段高密度命中补召）。
+- **季节/旬期时间推理、反义校验与事件主干锚定剪枝（`evidence-validation.ts`）**：
     - `dateSupport()` 除支持精确日期与相对年份（今年/去年/前年）外，还能确定性解析季节（「春/夏/秋/冬」自动映射对应月份区间）与旬期（「上旬/月初」「中旬」「下旬/月底」映射日期区间），直接对照 `record_date` 元数据给出 `supported` 或 `conflict` 判定；
-    - `relationIsPossible()` 内置天气、昼夜时段、同行状态、环境氛围与空间等多维反义模式对，并将否定词前向与后向作用域统一收窄至单子句边界 `[^，,。！？；\n]{0,40}`，既防止用“在家看书”错排“去滑雪”，也防止如“全程没下雨，后来和小林看了晚霞”中逗号前的否定词跨子句误杀后半句有效支持引文。
-- **三栏对勘与双页对照视图（`Workspace.vue`）**：核验完成后，除“你的线索 — 候选记忆 — 原始证据”三栏呈现外，当存在多条候选时支持一键展开「**对照两条记录**」双页书页并排矩阵（`.er-compare` + `.er-ink-quote` 水墨下划线动效），直观对比两条候选记忆在每条线索上的原文证据差异；点击“查看原文 →”可直接跳转聚焦对应完整来源。
+    - `relationIsPossible()` 内置天气、昼夜时段、同行状态、环境氛围与空间等多维反义模式对，并将否定词作用域收窄至单子句边界 `[^，,。！？；\n]{0,40}`，防跨逗号误伤；
+    - `pruneUnanchoredContextualClaims()` 执行事件主干锚定检查：当查询包含至少 1 条核心事件/地点/动作线索而候选记录上所有核心线索均判定为 `unknown` 时，自动将仅凭同月日期或同同行人匹配产生的局部 `supported / conflict` 剪枝降级为 `unknown`，避免无关旧日记误入 `uncertain`。
+- **四阶段 AI 思考状态可视化、三栏对勘与双页对照视图（`Workspace.vue`）**：检索等待期间顶部实时呈现“1. 理解线索与拆词 → 2. 端侧本地检索（标注 `BM25F+96维` 或 `ONNX`）→ 3. 精读候选原文 → 4. 三重逐字与语义核验”四阶段状态面板与毫秒计时；核验完成后支持展开「**对照两条记录**」双页书页并排矩阵（`.er-compare` + `.er-ink-quote` 水墨下划线动效），直连“查看原文 →”聚焦完整来源。
 - **分歧度驱动的确定性澄清生成（`buildClarification`）**：当匹配状态为 `uncertain`（存在多条部分吻合记录，尚难唯一确认）时，后端不依赖大模型自由发挥提问，而是由程序统计每条线索在各候选间的状态离散度（`spread`），挑选最具区分度的两条冲突线索生成结构化澄清按钮（例如「更确定：与小林在一起」与「更确定：好像下雨了」）。用户点击任一选项后，被搁置的线索记入本轮 `corrections`，触发一次全新的真实检索，而原始日记数据分毫不改。
 - **透明执行轨迹**：底部折叠面板实时记录每一次本地工具调用的函数名、入参、命中条数与毫秒级耗时，任何核验不通过的判断均在顶部结论栏如实告知（如“有 N 项判断未通过核验，已按未知处理”）。
 
@@ -478,18 +480,19 @@ sequenceDiagram
 
 项目建立了覆盖契约校验、密码学凭据、证据核验算法、抽取式流式成文、端到端加密同步、持久化存储与生产实机链路的完整验证体系：
 
-1. **单元与组件自动化测试（共 9 个测试套件、68 项测试用例全部通过）**：
-    - 后端测试（`backend/test/`，基于 Vitest，4 个文件共 **43 个测试用例**全部通过）：
-        - `repair.test.ts`（18 项）：验证不相关活动与日期自动降级、直接否定与多维语义反义冲突识别（晴雨/昼夜/独处同行/静噪）、同子句主语前置否定识别与“特别/未来”非否定防误杀、逗号隔开肯定句不跨子句误杀、跨年冬季/上下半年/中文月份/节日边界与旬期确定性时间核验、抽取式原句选择与 SSE 流式围栏 JSON 容错提前吐句、以及 `original` 原始对话同步契约；
+1. **单元与组件自动化测试（共 10 个测试套件、74 项测试用例全部通过）**：
+    - 后端测试（`backend/test/`，基于 Vitest，5 个文件共 **48 个测试用例**全部通过）：
+        - `repair.test.ts`（20 项）：验证不相关活动与日期降级、直接否定与多维语义反义冲突识别、同子句主语前置否定识别与“特别/未来”非否定防误杀、逗号隔开肯定句不跨子句误杀、**事件主干锚定上下文剪枝（`pruneUnanchoredContextualClaims`）**、跨年冬季/上下半年/中文月份/节日边界与旬期确定性时间核验、抽取式原句选择与 SSE 流式围栏 JSON 容错提前吐句、以及 `original` 原始对话同步契约；
         - `schemas.test.ts`（10 项）：验证 AI、Lumina、Sync 各接口入参及返回结构的正反向边界拦截；
         - `evidence.test.ts`（10 项）：专项验证证据核验器对伪造记忆 ID、未读记录、非原文子串、`image_model` 视觉推断冒充证据及重复线索对的剔除与降级逻辑，以及澄清选项生成算法；
-        - `tokens.test.ts`（5 项）：验证令牌、配对码与恢复码的格式归一化、随机熵及加盐哈希一致性。
-    - 前端与回忆工作台测试（`recall-workspace/test/`，基于 Vitest + `happy-dom` + `fake-indexeddb`，5 个文件共 **25 个测试用例**全部通过）：
+        - `tokens.test.ts`（5 项）：验证令牌、配对码与恢复码的格式归一化、随机熵及加盐哈希一致性；
+        - `mcp.test.ts`（3 项）：验证标准 MCP 3 工具声明（`lumina_search_memories` / `lumina_get_memory` / `lumina_verify_claim`）、无状态确定性引文校验及 E2EE 空间零知识密文防泄漏拦截。
+    - 前端与回忆工作台测试（`recall-workspace/test/`，基于 Vitest + `happy-dom` + `fake-indexeddb`，5 个文件共 **26 个测试用例**全部通过）：
         - `repository.test.ts`（11 项）：验证本地记录到来源分级模型的转换、日期区间过滤、端侧 BM25F + 96 维概念轴/子词哈希 RRF 混合召回、有界向量缓存一致性、通过 `setLocalEmbedder()` 异步调用自定义神经嵌入拯救词表外 OOV 语义对、以及长日记命中词居中摘要截取；
         - `records.test.js`（5 项）：验证 IndexedDB 持久化记录仓库恢复、缺失不误删、显式删除意图队列、防旧缓存复活与 `localStorage` 写满时的安全降级；
         - `codec.test.js`（3 项）：验证多端同步时完整原始对话轮次（`original.chat`）的无损往返与 JSONB 键序无关比对；
-        - `e2ee.test.js`（3 项）：验证客户端 PBKDF2（310,000 次迭代 + 每空间独立盐值）+ 不可导出 `AES-256-GCM` `CryptoKey`（`extractable === false`）密文信封往返、大小写与符号差异敏感密钥防篡改，以及**完整双设备（设备 A 开启 Vault 级加密推送 → 设备 B 接入被口令门禁拦截、零密文落库且游标不前移 → 输错口令游标仍保持 0 → 输对口令无损解密恢复 `original.chat`**）全生命周期集成测试；
-        - `workspace.test.ts`（3 项）：挂载真实 `Workspace.vue` 组件，验证多轮工具交互渲染、本地二次子串校验拦截与合成案例切换隔离。
+        - `e2ee.test.js`（3 项）：验证客户端 PBKDF2（310,000 次迭代 + 每空间独立盐值）+ 不可导出 `AES-256-GCM` `CryptoKey`（`extractable === false`）密文信封往返、大小写与符号差异敏感密钥防篡改，以及**完整双设备 Vault E2EE 全生命周期集成测试**；
+        - `workspace.test.ts`（4 项）：挂载真实 `Workspace.vue` 组件，验证多轮工具交互渲染、本地二次子串校验拦截、合成案例切换隔离，以及 **4 阶段 AI 实时思考状态进度条与端侧 ONNX 语义开关**往返。
     - 产物冒烟校验（`test-built.mjs`）：每次 `npm run build` 自动检验编译后的前端生产包能否在浏览器环境中无报错完成挂载。
 2. **100 条日记 / 60 问量化评测 + 20 问词表外 OOV 对照 + 跨层级复核对照（`backend/eval/` 完整开源可复现）**：
     - **评测基准设计（`Lumina-Recall-Bench-100x60` & `Lumina-Recall-OOV-20`）**：基准一构造了跨越 2024–2026 年的 **100 条高仿真中文图文/对话日记**与 **60 道黄金标注查询**（116 项原子三态黄金判定 + 12 项拒答题，均匀覆盖 6 类场景）；为检验 28 组手工同义词簇的词表外（Out-Of-Vocabulary, OOV）泛化边界，另构建独立 **20 问严格 OOV 基准（`dataset-oov-20.json`）**（涵盖拔智齿、科二驾考、通下水道、吉他换弦等 20 个零词表覆盖与极低字面重叠的日常事件）。拆分开展四项独立实测：
@@ -521,10 +524,10 @@ sequenceDiagram
     | :--- | :-: | :--- |
     | **自主召回 Top-1 / 任意相关命中率（48 相关题）** | **93.8% (45/48)** | 精确/冲突/时间三类均 10/10 (100%)，口语改写 8/10、否定对抗 7/8 |
     | **跨记录冲突/歧义检出与澄清率（10 冲突题）** | **100.0% (10/10)** | 全部如实返回 `uncertain` 并标出原文冲突或澄清按钮，无一例强行误判 `matched` |
-    | **严格字段级非法/伪造引文率（全量 60 问）** | **0.0% (0/203)** | 三重防线全链路拦截 **85 项**未过审断言，放行的 203 条引文 100% 命中声明字段原文 |
+    | **严格字段级非法/伪造引文率（全量 60 问）** | **0.0% (0/173)** | 事件主干锚定剪枝 + 三重防线全链路拦截 **124 项**未过审断言，放行的 173 条引文 100% 命中声明字段原文 |
     | **拒答题零误判 `matched` 率（`abstentionNeverFalselyMatchedRate`）** | **100.0% (12/12)** | 全部 12 道无记载/AI 污染/注入题无一例被误判为最终 `matched` |
-    | **拒答题严苛零支持/零冲突率（`strictZeroConflictAbstentionRate`）** | **66.7% (8/12)** | 8/12 返回纯 `no_evidence`；`q43 / q46 / q48 / q59` 因真实时间或人物子线索命中旧日记返回 `uncertain`（与底层 JSON 完全一致） |
-    | **端到端交互轮次与耗时（均值 / P95）** | **2.95 轮 · 4.78 s / P95 7.28 s** | 平均 1.07 次本地搜索 + 2.13 次原文精读，与真实浏览器实机体验高度一致 |
+    | **拒答题严苛零支持/零冲突率（`strictZeroConflictAbstentionRate`）** | **100.0% (12/12)** | `pruneUnanchoredContextualClaims` 剪枝无关旧日记的孤立时间/同行人局部命中后，全部 12 道拒答题（含 `q43 / q46 / q48 / q59`）均以纯零支持/零冲突返回 `no_evidence`（由优化前 `66.7%` 跃升至 **`100.0%`**） |
+    | **端到端交互轮次与耗时（均值 / P95）** | **2.93 轮 · 4.14 s / P95 6.33 s** | 平均 1.05 次本地搜索 + 2.08 次原文精读，与真实浏览器实机体验高度一致 |
 
     ![图 6-2 光影志核验层消融、跨层级复核对照（实验A）与真·自然语言全链路评测（实验B）](assets/eval_ablation_5groups.png)
 
@@ -537,7 +540,7 @@ sequenceDiagram
         4. **零模型与端侧 ONNX 的真实能力边界**：在 28 组词表覆盖的高频日常域（1,000 条库）下，零模型 `R2` 即达 Hit@1 97.9% / Recall@6 100.0%；但在完全脱离 28 组词表的严苛 OOV 20 问上，`R2` 暴露出 Recall@6 仅 5.0%（自动分词 50.0%）的边界。启用 `setLocalEmbedder()` 接入 24.0 MB `Xenova/bge-small-zh-v1.5` int8 ONNX 模型后，`R3` 立即将 OOV Recall@6 拉升至 **85.0%（自动分词 80.0%）**、Recall@12 达 **90.0%**，配合缓存均时仅 **2.82–4.42 ms**。
 3. **阿里云生产环境实机验证与安全加固落地**：
     - **全站 HTTPS 强制 API 与 HTTP 迁移边界收敛**：已完成 `shiyulab.xyz` 的 Let's Encrypt TLS 证书签发（Nginx 监听 `:443 ssl http2` 并启用 HSTS）；**80 端口全面禁止明文 `/api/` 转发**（域名与 IP 请求 HTTP `/api/*` 均返回 `426 Upgrade Required` 拒绝明文），仅保留静态页面及顶部迁移提示供旧 HTTP 源用户导出本地 IndexedDB 备份。
-    - **轻量 Service Worker 离线应用壳与可见发布标识**：已上线 `frontend/sw.js` 缓存静态壳资源（严禁缓存 `/api/*`），支持首次加载后断网刷新进入本地工作区；健康检查 `GET /api/health` 返回可见发布版本 `{"ok":true,"version":"1.2.0","build":"v1.2.0-20261202","syncConfigured":true,"aiConfigured":true}`。
+    - **轻量 Service Worker 离线应用壳与可见发布标识**：已上线 `frontend/sw.js`（`v1.2.0-20261206-v2`）缓存静态壳资源（严禁缓存 `/api/*`），支持首次加载后断网刷新进入本地工作区；健康检查 `GET /api/health` 返回可见发布版本 `{"ok":true,"version":"1.2.0","build":"v1.2.0-20261206","syncConfigured":true,"aiConfigured":true}`，`GET /api/mcp/tools` 返回 3 项标准 MCP 工具元数据。
 
 ### 6.2 生产部署拓扑与低配主机调优
 
@@ -602,9 +605,10 @@ flowchart LR
 | **已落地** | **全站 HTTPS 强制 API 与安全响应头加固** | 已通过 Certbot 签发 `shiyulab.xyz` TLS 证书（开启 HTTP/2 与 HSTS），**80 端口全面拒绝明文 `/api/` 请求（返回 `426`）**，仅保留静态页面及迁移提示供旧 HTTP 源导出本地备份。 |
 | **已落地** | **前端静态资源模块化拆分、持久化主存与离线刷新壳** | 已将 6.3 MB 单文件拆分为轻量 `index.html` + `/assets/` 强缓存包，主存迁入 IndexedDB `records` 唯一事实源，并上线 `sw.js` 离线应用壳支持断网刷新进入本地工作区。 |
 | **已落地** | **跨端同步完整原始对话与抽取式流式成文** | 已扩展 `originalRecordSchema` 同步完整 `note / extra / chat` 原始证据链，并上线 `grounded-writing.ts` 抽取式原句选择与 SSE 流式端点。 |
-| **已落地** | **端侧零模型混合召回 + 实测 ONNX 神经向量插件与跨模型对照** | 已在 `recall-workspace` 落地向量缓存 + `setLocalEmbedder()` 真实异步融合链路（`searchMemoriesAsync`），完成 1,000 条近邻基准、OOV 20 问真实 `Xenova/bge-small-zh-v1.5` ONNX 对照及跨层级 `deepseek-v4-pro` 复核对照实验。 |
+| **已落地** | **端侧零模型混合召回 + 浏览器一键 ONNX 语义开关与跨模型对照** | 已在 `Workspace.vue` 上线 `onnx-embedder.ts` 一键加载按钮，支持在浏览器内按需加载同源托管 24 MB `Xenova/bge-small-zh-v1.5` ONNX 模型接入 `searchMemoriesAsync()`，并完成 1,000 条近邻、OOV 20 问与 `G4-Cross` 对照，以及事件主干锚定将实验 B 严苛拒答率提升至 **100.0% (12/12)**。 |
+| **已落地** | **标准 MCP Server、语音口述三模态与档案页宣纸雾面优化** | 已基于 `@modelcontextprotocol/sdk` 实现 Stdio + `/api/mcp` 3 工具标准接入，在记录窗集成语音听写直连原句抽取（图+文+语音三模态），并完成档案页高对比宣纸雾面改版与工作台 4 阶段 AI 思考状态可视化。 |
 | **已落地** | **Vault 级零知识端到端加密同步（E2EE）** | 已基于 `sync_vaults.e2ee_enabled` + Web Crypto `PBKDF2`（310,000 次 + 每空间独立盐值）+ 不可导出 `AES-256-GCM CryptoKey` 实现服务端防明文降级、新设备口令门禁、错钥不推游标与历史 `sync_events` 明文快照清理。 |
-| **后续规划** | **端侧 WebGPU 一键加载开关与桌面/移动端容器** | 将实验验证过的 ONNX 向量模型（如 `bge-small-zh-v1.5` int8）封装为前端可选离线下载开关，并推进 Tauri 跨平台打包与真实多用户盲测。 |
+| **后续规划** | **E2EE 口令在线轮换与桌面/移动端容器打包** | 推进增量端到端加密口令在线重加密升级协议（`LUMINA_E2EE_V2:`），以及 Tauri 跨平台桌面/移动端容器封装与多用户长期盲测。 |
 
 ---
 
@@ -616,26 +620,26 @@ flowchart LR
 
 - **团队名称**：光影志
 - **团队成员**：**BlueBlueblues、ncuyuan（taokenailong）、yeapower19**
-- **开源仓库**：<https://github.com/BlueBlueblues/Lumina>（public，保留完整 Git 提交历史，含 MIT `LICENSE` 与逐文件 `THIRD_PARTY_NOTICES.md` 台账，已增补 `shuding/liquid-glass` 与 `mo · js` MIT 署名）
-- **同步范围**：后端证据回忆接口与确定性时间/多维语义核验、抽取式流式成文、Vault 级不可导出密钥 E2EE 云同步、模块化前端（含台北故宫 `故帖 000013` 宋拓《圣教序》集字封面、液态玻璃折射、`sw.js` 离线壳）、`recall-workspace/`（Vue 3 + TypeScript 双页对照视图与向量缓存源码）、`backend/eval/`（实验 A/B、1,000 条近邻、OOV 20 问与跨模型对照基准）、部署配置及本技术文档。
+- **开源仓库**：<https://github.com/BlueBlueblues/Lumina>（public，保留完整 Git 提交历史，含 MIT `LICENSE` 与逐文件 `THIRD_PARTY_NOTICES.md` 台账，已增补 `@modelcontextprotocol/sdk`、`@huggingface/transformers`、`shuding/liquid-glass` 与 `mo · js` 署名）
+- **同步范围**：后端证据回忆接口与事件主干锚定/确定性时间/多维语义核验、抽取式流式成文、标准 MCP 服务（Stdio + `/api/mcp`）、Vault 级不可导出密钥 E2EE 云同步、模块化前端（含台北故宫 `故帖 000013` 宋拓《圣教序》集字封面、档案宣纸雾面改版、`voice-input.js` 语音输入、`sw.js` 离线壳）、`recall-workspace/`（Vue 3 + TypeScript 双页对照视图、4 阶段思考进度条、浏览器端可选 ONNX 开关与向量缓存源码）、`backend/eval/`（实验 A/B、1,000 条近邻、OOV 20 问与跨模型对照基准）、部署配置及本技术文档。
 
 ### A.2 HTTPS 强制边界与版本标识
 
-- 已为 `shiyulab.xyz` / `www.shiyulab.xyz` 签发 Let's Encrypt 证书（有效期至 **2027-02-16**），Nginx 443 端口启用 TLS 1.2/1.3、HTTP/2 与 HSTS；80 端口 `/api/*` 统一返回 `426 Upgrade Required` 拒绝明文转发，仅保留静态页面供旧 HTTP 源用户导出本地 IndexedDB 备份（注：公网域名当前正在等待中国大陆 ICP 备案审批，ECS 本机 `:443` / `:80` 反代与本地工作区均正常运行）。
-- `GET /api/health` 暴露可见发布标识 `version: "1.2.0"`、`build: "v1.2.0-20261202"`。
+- 已为 `shiyulab.xyz` / `www.shiyulab.xyz` 签发 Let's Encrypt 证书（有效期至 **2027-02-16**），Nginx 443 端口启用 TLS 1.2/1.3、HTTP/2 与 HSTS；80 端口 `/api/*` 统一返回 `426 Upgrade Required` 拒绝明文转发，仅保留静态页面供旧 HTTP 源用户导出本地 IndexedDB 备份（注：公网域名当前正在等待中国大陆 ICP 备案审批，ECS 本机 `:443` / `:80` 反代、`/models/` 与 `/api/mcp` 均正常运行）。
+- `GET /api/health` 暴露可见发布标识 `version: "1.2.0"`、`build: "v1.2.0-20261206"`。
 
 ### A.3 前端交付形态与 Vault 级零知识加密同步
 
-- 当前生产版本为模块化构建：`frontend/index.html` + `frontend/sw.js`（离线应用壳）+ `frontend/assets/`（哈希静态资源包，已彻底移除商业字体并替换为台北故宫宋拓《圣教序》集字题记）+ `frontend/src/`（含液态玻璃折射、`button-ui`、`mo.animocons`、`e2ee.js`）+ `frontend/recall-assets/workspace.js`（含双页对照视图与端侧 BM25F + 96 维/可选 ONNX 混合检索引擎）。
+- 当前生产版本为模块化构建：`frontend/index.html` + `frontend/sw.js`（`v1.2.0-20261206-v2` 离线应用壳）+ `frontend/assets/`（哈希静态资源包，已彻底移除商业字体并替换为台北故宫宋拓《圣教序》集字题记）+ `frontend/src/`（含 `archive-polish.css`、`voice-input.js`、液态玻璃折射、`button-ui`、`mo.animocons`、`e2ee.js`）+ `frontend/recall-assets/workspace.js`（约 130.4 KB，含双页对照视图、4 阶段思考进度与端侧 BM25F + 96 维 / 浏览器端可选 ONNX 混合检索引擎）。
 - 云同步采用 Vault 级端到端加密（`sync_vaults.e2ee_enabled` + `frontend/src/sync/e2ee.js`，基于 Web Crypto `PBKDF2-HMAC-SHA256` 310,000 次迭代 + 每空间独立盐值 + 不可导出 `AES-256-GCM` `CryptoKey`），完整保留口令大小写与符号熵，强制拒绝明文降级写入，新设备接入需先输入独立口令解锁且错钥不推进拉取游标。
 
 ### A.4 自动化测试与多口径量化基准统计
 
-- **后端（`backend/test/`）**：4 个测试文件、**43 项测试全部通过**（`repair.test.ts` 18 项、`schemas.test.ts` 10 项、`evidence.test.ts` 10 项、`tokens.test.ts` 5 项）。
-- **前端与证据回忆工作台（`recall-workspace/test/`）**：5 个测试文件、**25 项测试全部通过**（`repository.test.ts` 11 项、`records.test.js` 5 项、`workspace.test.ts` 3 项、`codec.test.js` 3 项、`e2ee.test.js` 3 项含不可导出 `CryptoKey` 与双设备全生命周期集成测试）。
-- **全栈单元与组件测试合计**：**9 个测试套件、68 项自动化测试全部通过**。
+- **后端（`backend/test/`）**：5 个测试文件、**48 项测试全部通过**（`repair.test.ts` 20 项、`schemas.test.ts` 10 项、`evidence.test.ts` 10 项、`tokens.test.ts` 5 项、`mcp.test.ts` 3 项）。
+- **前端与证据回忆工作台（`recall-workspace/test/`）**：5 个测试文件、**26 项测试全部通过**（`repository.test.ts` 11 项、`records.test.js` 5 项、`workspace.test.ts` 4 项、`codec.test.js` 3 项、`e2ee.test.js` 3 项含不可导出 `CryptoKey` 与双设备全生命周期集成测试）。
+- **全栈单元与组件测试合计**：**10 个测试套件、74 项自动化测试全部通过**。
 - **多口径端到端量化基准（`backend/eval/`）**：
     - **高频域端侧检索（1,000 条近邻干扰 · 原始自然语言）**：`R2` 全量 Hit@1 **97.9%**、Recall@6 **100.0%**，口语改写 Recall@6 **100.0%**（均时 23.6 ms / P95 25.9 ms）；
     - **词表外 OOV 20 问检索（520 条近邻干扰 · `Xenova/bge-small-zh-v1.5` int8 ONNX）**：`R2` Recall@6 仅 5.0%（自动分词 50.0%），通过 `setLocalEmbedder()` 接入 24 MB ONNX 模型后 `R3` 跃升至 Recall@6 **85.0%**（自动分词 **80.0%**）、Recall@12 **90.0%**（缓存后均时 **2.82–4.42 ms**）；
     - **实验 A（隔离消融 + 跨模型复核对照）**：G4 黄金 FSR **0.0% (0/33)**、FCR **0.0% (0/98)**、严格非法引文 **0.0% (0/100)**、严格拒答 **100.0% (12/12)**；配对 `G4-Cross (deepseek-v4-pro)` 宏平均 F1 降至 **66.5%** 且时延增至 **10.84 s（3.23×）**；
-    - **实验 B（真实自然语言全链路端到端，60 问）**：自主 Top-1 命中 **93.8% (45/48)**、冲突检出 **100.0% (10/10)**、严格非法引文 **0.0% (0/203)**、零误判 `matched` 拒答 **100.0% (12/12)**、严苛零支持/零冲突拒答 **66.7% (8/12)**、均时 **4.78 s**（P95 **7.28 s**）。
+    - **实验 B（真实自然语言全链路端到端，60 问）**：自主 Top-1 命中 **93.8% (45/48)**、冲突检出 **100.0% (10/10)**、严格非法引文 **0.0% (0/173)**（拦截 124 项断言）、零误判 `matched` 与严苛双零拒答（`strictZeroConflictAbstentionRate`）双双达到 **100.0% (12/12)**、均时 **4.14 s**（P95 **6.33 s**）。

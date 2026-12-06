@@ -9,6 +9,7 @@ import { aiRoutes } from "./routes/ai.routes.js";
 import { luminaRoutes } from "./routes/lumina.routes.js";
 import { syncRoutes } from "./routes/sync.routes.js";
 import { evidenceRoutes } from "./routes/evidence.routes.js";
+import { mcpRoutes } from "./routes/mcp.routes.js";
 
 const app = Fastify({
   logger: {
@@ -69,7 +70,7 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   });
 });
 
-const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v1.2.0-20261202";
+const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v1.2.0-20261206";
 
 app.get("/api/health", async () => ({
   ok: true,
@@ -87,6 +88,7 @@ if (config.ENABLE_LEGACY_AI_ROUTES) {
 await app.register(luminaRoutes, { prefix: "/api/lumina" });
 await app.register(syncRoutes, { prefix: "/api/sync" });
 await app.register(evidenceRoutes, { prefix: "/api/recall" });
+await app.register(mcpRoutes, { prefix: "/api/mcp" });
 
 app.addHook("onClose", async () => {
   await closePool();

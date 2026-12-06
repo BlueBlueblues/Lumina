@@ -8,3 +8,4 @@ dist/
 coverage/
 *.onnx
 __pycache__/
+frontend/models/

@@ -165,3 +165,46 @@ export function buildClarification(result: EvidenceResult, status: string) {
     })),
   };
 }
+
+const HOLIDAY_DATE_ONLY = /^(?:记录时间：)?(?:去年|前年|今年|\d{4}年)?(?:春节|元旦|清明|端午|五一|中秋|国庆|重阳|七夕|圣诞)(?:节|假期|前后|左右|期间)?$/;
+const COMPANION_ONLY = /^(?:当时|那天|昨天|前天|去年|今年)?(?:和|跟|与|同)[A-Za-z0-9\u4e00-\u9fa5]{1,5}(?:一起|在一起|同行|结伴)?(?:去的)?$/;
+
+export function isContextualClue(text: string, today = new Date().toISOString().slice(0, 10)): boolean {
+  const t = text.trim();
+  if (!t) return false;
+  if (t.startsWith("记录时间：") || HOLIDAY_DATE_ONLY.test(t) || dateSupport(t, "2000-01-01", today) !== null) {
+    return true;
+  }
+  return COMPANION_ONLY.test(t);
+}
+
+/**
+ * 若某条查询包含至少 1 条核心事件/地点/动作线索，而候选记录上所有核心线索均为 unknown，
+ * 则该记录上的纯时间/纯同行人局部命中不构成有效事件关联，需降级为 unknown。
+ */
+export function pruneUnanchoredContextualClaims(
+  clues: EvidenceResult["clues"],
+  comparisons: EvidenceResult["comparisons"],
+  today = new Date().toISOString().slice(0, 10),
+): number {
+  const contextualIds = new Set(clues.filter((c) => isContextualClue(c.text, today)).map((c) => c.id));
+  const coreIds = new Set(clues.filter((c) => !contextualIds.has(c.id)).map((c) => c.id));
+  if (!coreIds.size || !contextualIds.size) return 0;
+
+  const anchoredMemories = new Set<string>();
+  for (const item of comparisons) {
+    if (coreIds.has(item.clueId) && (item.status === "supported" || item.status === "conflict")) {
+      anchoredMemories.add(item.memoryId);
+    }
+  }
+
+  let pruned = 0;
+  for (const item of comparisons) {
+    if (!anchoredMemories.has(item.memoryId) && contextualIds.has(item.clueId) && item.status !== "unknown") {
+      item.status = "unknown";
+      item.sources = [];
+      pruned++;
+    }
+  }
+  return pruned;
+}

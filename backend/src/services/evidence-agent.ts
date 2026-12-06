@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AppError } from "../lib/errors.js";
 import { deepSeek } from "../providers/deepseek.provider.js";
 import { recallMemorySchema, resultSchema, searchArgsSchema, type EvidenceMemory } from "../schemas/evidence.schema.js";
-import { validateEvidence, buildClarification, dateSupport } from "./evidence-validation.js";
+import {validateEvidence, buildClarification, dateSupport, pruneUnanchoredContextualClaims } from "./evidence-validation.js";
 
 const tools: ChatCompletionTool[] = [
   { type: "function", function: { name: "search_memories", description: "在浏览器本地查找真实日记候选。terms 使用人物、场景、物品等独立短词，以 OR 召回，不要把全部线索当作必须满足，防止漏掉互相矛盾的记忆。日期模糊或可能记错时可不限制日期。", parameters: {
@@ -154,6 +154,7 @@ async function finish(sessionId: string, session: Session) {
       if (!sources.length) item.status = "unknown";
     }
   }
+  const contextualPruned = pruneUnanchoredContextualClaims(checked.clues, checked.comparisons, request.today);
   const candidates = memories.map((memory) => {
     const comparisons = checked.comparisons.filter((c) => c.memoryId === memory.id);
     const supported = comparisons.filter((c) => c.status === "supported").length;
@@ -165,5 +166,5 @@ async function finish(sessionId: string, session: Session) {
   // 澄清问题只能来自当前对勘，用户的选择触发一次新的真实搜索。
   const clarification = buildClarification(checked, status);
   sessions.delete(sessionId);
-  return { phase: "done", result: { clues: checked.clues, comparisons: checked.comparisons, candidates, status, clarification, checkedQuotes: claims.reduce((n,c) => n + c.sources.length, 0), rejected: checked.rejected + semanticRejected } };
+  return { phase: "done", result: { clues: checked.clues, comparisons: checked.comparisons, candidates, status, clarification, checkedQuotes: claims.reduce((n,c) => n + c.sources.length, 0), rejected: checked.rejected + semanticRejected + contextualPruned } };
 }

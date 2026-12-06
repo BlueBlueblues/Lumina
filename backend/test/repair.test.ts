@@ -1,5 +1,5 @@
 import { describe,it,expect,vi } from 'vitest';
-import { validateEvidence,dateSupport,relationIsPossible } from '../src/services/evidence-validation.js';
+import { validateEvidence,dateSupport,relationIsPossible,pruneUnanchoredContextualClaims } from '../src/services/evidence-validation.js';
 import { sentenceSources,renderSelection,streamGroundedText } from '../src/services/grounded-writing.js';
 import { deepSeek } from '../src/providers/deepseek.provider.js';
 import { memorySyncSchema } from '../src/schemas/memory.schema.js';
@@ -73,5 +73,32 @@ describe('expanded temporal and semantic opposition verification', () => {
     }
     expect(events.at(-1)).toMatchObject({ type: 'done', text: '第一句。\n第二句。', sourceMode: 'extractive' });
     spy.mockRestore();
+  });
+
+  it('prunes unanchored contextual date/companion matches when all core clues are unknown', () => {
+    const clues = [{ id: 'c1', text: '记录时间：今年4月' }, { id: 'c2', text: '和小林一起' }, { id: 'c3', text: '去巴黎埃菲尔铁塔' }];
+    const comps = [
+      { memoryId: 'unrelated', clueId: 'c1', status: 'supported' as const, sources: [{ field: 'record_date', quote: '2026-04-27' }] },
+      { memoryId: 'unrelated', clueId: 'c2', status: 'supported' as const, sources: [{ field: 'user_note', quote: '和小林去植物园' }] },
+      { memoryId: 'unrelated', clueId: 'c3', status: 'unknown' as const, sources: [] },
+    ];
+    const pruned = pruneUnanchoredContextualClaims(clues, comps, '2026-12-06');
+    expect(pruned).toBe(2);
+    expect(comps.every((c) => c.status === 'unknown' && c.sources.length === 0)).toBe(true);
+  });
+
+  it('keeps contextual matches when at least one core clue has conflict or support, and leaves pure date/companion queries intact', () => {
+    const clues = [{ id: 'c1', text: '和小林在一起' }, { id: 'c2', text: '在河边看晚霞' }];
+    const conflictComps = [
+      { memoryId: 'm_conf', clueId: 'c1', status: 'supported' as const, sources: [{ field: 'user_note', quote: '和小林聊天' }] },
+      { memoryId: 'm_conf', clueId: 'c2', status: 'conflict' as const, sources: [{ field: 'user_note', quote: '没有去河边' }] },
+    ];
+    expect(pruneUnanchoredContextualClaims(clues, conflictComps, '2026-12-06')).toBe(0);
+    expect(conflictComps[0]?.status).toBe('supported');
+
+    const pureContextual = [{ id: 'd1', text: '记录时间：今年5月' }];
+    const pureComps = [{ memoryId: 'm1', clueId: 'd1', status: 'supported' as const, sources: [{ field: 'record_date', quote: '2026-05-11' }] }];
+    expect(pruneUnanchoredContextualClaims(pureContextual, pureComps, '2026-12-06')).toBe(0);
+    expect(pureComps[0]?.status).toBe('supported');
   });
 });
