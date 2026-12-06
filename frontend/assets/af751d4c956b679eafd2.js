@@ -2978,7 +2978,7 @@
   renderCalendar(filtered(true));
   renderSamples();
   renderDates();
-  setReviewTab('time');
+  setReviewTab('chat');
   $$('.screen').forEach((s) => { s.hidden = s.id !== 'screen-cover'; });
   document.body.dataset.screen = 'cover';
 
