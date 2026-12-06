@@ -411,10 +411,11 @@
     cands: [], picked: -1, iso: null,
     filter: 'all', period: '30',
     cal: null,           // 日历当前月份 {y, m}
-    day: null,           // 只看某一天（YYYY-MM-DD）
+    day: null,
+    scene: null,           // 只看某一天（YYYY-MM-DD）
     keepFilter: false,
     view: 'cover',
-    reviewTab: 'time',
+    reviewTab: 'chat',
     archiveTab: 'analysis',
     arc: 'timeline',
     rp: 'month',         // 回看：上周 / 上月 / 今年 / 全部
@@ -424,7 +425,7 @@
   let recordGeneration = 0;
   let textIntegrationController = null;
   const T = {
-    mood: null, t: null, note: '', chat: [], busy: false,
+    mood: null, t: null, phi: null, note: '', chat: [], busy: false,
     integrated: '', pick: 'integrated', iso: null,
   };
 
@@ -714,7 +715,7 @@
     opts = opts || {};
     if (name === 'cover') { backToCover(); return; }
     pauseCoverVideo();
-    if (name === 'archive' && !S.keepFilter) S.day = null;
+    if (name === 'archive' && !S.keepFilter) { S.day = null; S.scene = null; }
     S.keepFilter = false;
 
     const run = function () {
@@ -932,7 +933,16 @@
   let lastOpener = null;
 
   /* 统一的关层：重置两张纸的状态，并把焦点还给打开它的那个按钮 */
-  function closeRecordOverlay() {
+  function closeRecordOverlay(force) {
+    if (!force && S.mode === 'text' && !$('#sheetText').hidden && $('#tFinalPane').hidden) {
+      const draftNote = ($('#tNote')?.value || '').trim();
+      const draftAns = ($('#tAnswer')?.value || '').trim();
+      if ((draftNote.length > 3 || draftAns.length > 2 || T.chat.length > 0) && !T.busy) {
+        if (typeof window.confirm === 'function' && !window.confirm('这段记录还没保存，确定关闭吗？')) {
+          return true;
+        }
+      }
+    }
     recordGeneration++; textIntegrationController?.abort(); Providers.cancel();
     const rec = $('#record');
     if (!rec || rec.hidden) return false;
@@ -950,7 +960,7 @@
   function openTextSheet() {
     recordGeneration++; textIntegrationController?.abort();
     S.mode = 'text';
-    T.mood = null; T.t = null; T.note = ''; T.chat = [];
+    T.mood = null; T.t = null; T.phi = null; T.note = ''; T.chat = []; $$('#tMoodQuads .tQuad').forEach((q) => { q.classList.remove('active'); q.setAttribute('aria-pressed', 'false'); });
     T.integrated = ''; T.pick = 'original'; T.busy = false;
     T.iso = new Date().toISOString();
 
@@ -993,10 +1003,17 @@
   function setTextMood(t) {
     t = Math.max(0, Math.min(1, t));
     T.t = t;
-    const phi = t < 0.5 ? 225 : 45;
-    const r = Math.abs(t - 0.5) * 2 * 0.9;
+    const hasQuad = T.phi !== null && T.phi !== undefined;
+    const phi = hasQuad ? T.phi : (t < 0.5 ? 225 : 45);
+    const r = hasQuad ? (0.18 + t * 0.77) : (Math.abs(t - 0.5) * 2 * 0.9);
     const m = moodFrom(phi, r);
     T.mood = m;
+
+    $$('#tMoodQuads .tQuad').forEach((q) => {
+      const match = Number(q.dataset.phi) === phi;
+      q.classList.toggle('active', match);
+      q.setAttribute('aria-pressed', match ? 'true' : 'false');
+    });
 
     const h = $('#tLineHandle');
     if (h) {
@@ -1005,7 +1022,7 @@
       h.style.background = m.color;
     }
     $('#moodClear').hidden = false;
-    $('#tMoodRead').innerHTML = '<b>' + m.label + '</b>';
+    $('#tMoodRead').innerHTML = '<b>' + m.label + '</b>' + (hasQuad ? ' · ' + Math.round(r * 100) + '% 强度' : '');
     document.documentElement.style.setProperty('--mood-col', m.color);
     const line = $('#tLine');
     if (line) {
@@ -1017,6 +1034,8 @@
   function clearTextMood() {
     T.mood = null;
     T.t = null;
+    T.phi = null;
+    $$('#tMoodQuads .tQuad').forEach((q) => { q.classList.remove('active'); q.setAttribute('aria-pressed', 'false'); });
     $('#tLineHandle').hidden = true;
     $('#moodClear').hidden = true;
     $('#tMoodRead').textContent = '未标注';
@@ -1500,6 +1519,7 @@
     let list = store.read();
     const now = new Date();
     if (S.day && !ignoreDay) return list.filter((r) => fmt(r.ts).key === S.day);
+    if (S.scene && !ignoreDay) return list.filter((r) => { const f = recFacts(r); return f && f.scene === S.scene; });
     if (S.filter === 'all') return list;
     if (S.filter === 'month') {
       return list.filter((r) => { const f = fmt(r.ts); return f.y === now.getFullYear() && f.m === now.getMonth() + 1; });
@@ -1525,6 +1545,11 @@
         '<button class="dayClear" type="button">看全部</button>';
       const b = fc.querySelector('.dayClear');
       if (b) b.onclick = () => { S.day = null; renderRecordsPane(); };
+    } else if (S.scene) {
+      fc.innerHTML = '只看「' + escapeHtml(S.scene) + '」 · 共 ' + list.length + ' 条' +
+        '<button class="dayClear" type="button">看全部</button>';
+      const b = fc.querySelector('.dayClear');
+      if (b) b.onclick = () => { S.scene = null; renderRecordsPane(); };
     } else {
       fc.textContent = '共 ' + list.length + ' 条';
     }
@@ -1685,8 +1710,50 @@
 
     renderMap(list);
     renderScenes(list);
+    renderRhythm(list);
     renderContrast(list);
     renderLetters(list, range.label);
+  }
+
+  function bindChartTooltip(container, list) {
+    let tipEl = container.querySelector('.moodTooltip');
+    if (!tipEl) {
+      tipEl = document.createElement('div');
+      tipEl.className = 'moodTooltip';
+      tipEl.hidden = true;
+      container.appendChild(tipEl);
+    }
+    const show = (id, anchorEl) => {
+      const rec = list.find((item) => item.id === id);
+      if (!rec) return;
+      const f = fmt(rec.ts);
+      const m = moodOf(rec);
+      const preview = (recText(rec) || '').slice(0, 34);
+      tipEl.innerHTML =
+        (rec.thumb ? '<img src="' + rec.thumb + '" alt="">' : '') +
+        '<div><strong>' + f.m + '月' + f.d + '日 · ' + escapeHtml(m.label || '未标注') + '</strong>' +
+        '<span>' + escapeHtml(preview || '（无文字内容）') + '</span>' +
+        '<em>点击查看原文 →</em></div>';
+      tipEl.hidden = false;
+      const rect = container.getBoundingClientRect();
+      const targetRect = anchorEl.getBoundingClientRect();
+      const cx = Math.min(Math.max(12, targetRect.left - rect.left - 24), Math.max(12, rect.width - 220));
+      const cy = Math.max(6, targetRect.top - rect.top - 64);
+      tipEl.style.left = cx + 'px';
+      tipEl.style.top = cy + 'px';
+    };
+    const hide = () => { tipEl.hidden = true; };
+    container.querySelectorAll('[data-rec-id]').forEach((el) => {
+      const id = el.getAttribute('data-rec-id');
+      el.addEventListener('mouseenter', () => show(id, el));
+      el.addEventListener('focus', () => show(id, el));
+      el.addEventListener('mouseleave', hide);
+      el.addEventListener('blur', hide);
+      el.addEventListener('click', (ev) => { ev.stopPropagation(); hide(); openDetail(id); });
+      el.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); hide(); openDetail(id); }
+      });
+    });
   }
 
   function renderMap(list) {
@@ -1703,7 +1770,7 @@
       const x = C + Math.cos(rad) * r.mood.r * R;
       const y = C - Math.sin(rad) * r.mood.r * R;
       const tip = fmt(r.ts).m + '/' + fmt(r.ts).d + ' · ' + (r.mood.label || '') + (r.note ? '：' + r.note.slice(0, 24) : '');
-      dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6.5" fill="' +
+      dots += '<circle class="moodDot" tabindex="0" role="button" data-rec-id="' + escapeHtml(r.id) + '" aria-label="' + escapeHtml(tip) + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6.8" fill="' +
         r.mood.color + '" opacity=".96" stroke="#ffffff" stroke-width="1.6"><title>' + escapeHtml(tip) + '</title></circle>';
     });
     const anchors = ANCHORS.map((a) => {
@@ -1717,6 +1784,53 @@
       '<line x1="' + (C - R) + '" y1="' + C + '" x2="' + (C + R) + '" y2="' + C + '" stroke="rgba(30,41,59,.15)"/>' +
       '<line x1="' + C + '" y1="' + (C - R) + '" x2="' + C + '" y2="' + (C + R) + '" stroke="rgba(30,41,59,.15)"/>' +
       anchors + dots + '</svg>';
+    bindChartTooltip(box, list);
+  }
+
+  function renderRhythm(list) {
+    const box = $('#rhythmChart');
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = '<span class="snote">记下几条日记后，这里会串联成时间情绪节律线</span>';
+      return;
+    }
+    const items = list.slice().sort((a, b) => new Date(a.ts) - new Date(b.ts)).slice(-20);
+    const W = 680, H = 132, PL = 42, PR = 22, PT = 16, PB = 26;
+    const iw = W - PL - PR, ih = H - PT - PB;
+    const valOf = (r) => {
+      if (!r.mood) return 0;
+      const rad = (r.mood.phi * Math.PI) / 180;
+      return Math.max(-1, Math.min(1, r.mood.r * Math.cos(rad)));
+    };
+    const pts = items.map((r, i) => {
+      const x = items.length === 1 ? PL + iw / 2 : PL + (i / (items.length - 1)) * iw;
+      const v = valOf(r);
+      const y = PT + ih / 2 - v * (ih / 2 - 6);
+      return { r, x, y, v };
+    });
+    const pathD = pts.length > 1
+      ? pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ')
+      : '';
+    const midY = (PT + ih / 2).toFixed(1);
+    const labels = [pts[0], pts.length > 2 ? pts[Math.floor(pts.length / 2)] : null, pts.length > 1 ? pts[pts.length - 1] : null].filter(Boolean);
+    const xTicks = labels.map((p) => {
+      const f = fmt(p.r.ts);
+      return '<text x="' + p.x.toFixed(1) + '" y="' + (H - 6) + '" fill="#64748b" font-size="10" text-anchor="middle">' + f.m + '/' + f.d + '</text>';
+    }).join('');
+    const dots = pts.map((p) => {
+      const m = moodOf(p.r);
+      const f = fmt(p.r.ts);
+      const tip = f.m + '/' + f.d + ' · ' + m.label;
+      return '<circle class="moodDot" tabindex="0" role="button" data-rec-id="' + escapeHtml(p.r.id) + '" aria-label="' + escapeHtml(tip) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="5.5" fill="' + m.color + '" stroke="#ffffff" stroke-width="1.5"><title>' + escapeHtml(tip) + '</title></circle>';
+    }).join('');
+    box.innerHTML = '<svg class="rhythmSvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="情绪时间节律">' +
+      '<line x1="' + PL + '" y1="' + midY + '" x2="' + (W - PR) + '" y2="' + midY + '" stroke="rgba(30,41,59,.16)" stroke-dasharray="3 3"/>' +
+      '<text x="8" y="' + (PT + 10) + '" fill="#64748b" font-size="10">偏喜乐</text>' +
+      '<text x="8" y="' + (Number(midY) + 3) + '" fill="#64748b" font-size="10">平和</text>' +
+      '<text x="8" y="' + (H - PB) + '" fill="#64748b" font-size="10">偏低落</text>' +
+      (pathD ? '<path d="' + pathD + '" fill="none" stroke="rgba(44,74,46,0.52)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' : '') +
+      xTicks + dots + '</svg>';
+    bindChartTooltip(box, list);
   }
 
   function renderScenes(list) {
@@ -1733,10 +1847,19 @@
     Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 6).forEach((k) => {
       const share = Math.round((cnt[k] / totalPhotos) * 100);
       const barWidth = Math.max(12, share);
-      const row = document.createElement('div');
-      row.className = 'srow';
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'srow srow--btn';
+      row.title = '查看所有发生在「' + k + '」的记录';
       row.innerHTML = '<span>' + escapeHtml(k) + '</span><span class="sbar"><i style="width:' +
-        barWidth + '%"></i></span><span>' + cnt[k] + ' 次 (' + share + '%)</span>';
+        barWidth + '%"></i></span><span>' + cnt[k] + ' 次 (' + share + '%) →</span>';
+      row.onclick = () => {
+        S.scene = k;
+        S.day = null;
+        S.filter = 'all';
+        $$('.fchip').forEach((x) => x.classList.toggle('active', x.dataset.f === 'all'));
+        setArchiveTab('records');
+      };
       box.appendChild(row);
     });
   }
@@ -2515,6 +2638,7 @@
           if (S.view !== 'archive') S.archiveTab = 'analysis';
           S.filter = 'all';
           S.day = null;
+          S.scene = null;
           $$('.fchip').forEach((x) => x.classList.toggle('active', x.dataset.f === 'all'));
         }
         showView(t.dataset.go);
@@ -2524,11 +2648,12 @@
       el.onclick = () => {
         const at = el.getAttribute('data-archive-tab');
         if (at) S.archiveTab = at;
+        if (el.dataset.goto === 'review') S.reviewTab = 'chat';
         showView(el.dataset.goto);
       };
     });
     const brands = {
-      brandHome: () => backToCover(),
+      brandHome: () => showView('home'),
       brandRecord: () => showView('home'),
       brandReview: () => showView('home'),
       brandArchive: () => showView('home'),
@@ -2550,19 +2675,25 @@
 
     /* 菜单 */
     const menu = $('#menu');
+    const menuBackdrop = $('#menuBackdrop');
+    const setMenuOpen = (open) => {
+      if (menu) menu.hidden = !open;
+      if (menuBackdrop) menuBackdrop.hidden = !open;
+    };
     $$('[data-menu]').forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation();
-        menu.hidden = !menu.hidden;
+        setMenuOpen(menu ? menu.hidden : false);
       };
     });
-    document.addEventListener('click', () => { if (menu) menu.hidden = true; });
+    document.addEventListener('click', () => setMenuOpen(false));
+    if (menuBackdrop) menuBackdrop.onclick = () => setMenuOpen(false);
     if (menu) menu.onclick = (e) => e.stopPropagation();
 
     $$('#menu button').forEach((b) => {
       b.onclick = () => {
         const act = b.dataset.act;
-        menu.hidden = true;
+        setMenuOpen(false);
         if (act === 'cover') backToCover();
         if (act === 'seed') {
           if (window.LuminaSyncState && window.LuminaSyncState.enabled
@@ -2611,6 +2742,7 @@
         f.classList.add('active');
         S.filter = f.dataset.f;
         S.day = null;
+        S.scene = null;
         renderRecordsPane();
       };
     });
@@ -2628,8 +2760,8 @@
     };
 
     /* 记录弹层 */
-    $('#closeRecord').onclick = closeRecordOverlay;
-    $('#closeText').onclick = closeRecordOverlay;
+    $('#closeRecord').onclick = () => closeRecordOverlay(false);
+    $('#closeText').onclick = () => closeRecordOverlay(false);
     $('#record').onclick = (e) => { if (e.target.id === 'record') closeRecordOverlay(); };
 
     $('#file').onchange = (e) => onFile(e.target.files[0]);
@@ -2651,6 +2783,12 @@
       else { $('#tWritePane').hidden = false; $('#tNote').focus(); }
     };
     $('#tSave').onclick = saveTextRecord;
+    $('#tNote')?.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#tSend').click(); }
+    });
+    $('#tAnswer')?.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#tSendAnswer').click(); }
+    });
     $('#tAnswer').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); textContinue(); }
     });
@@ -2662,6 +2800,12 @@
       };
     });
     const tLine = $('#tLine');
+    $$('#tMoodQuads .tQuad').forEach((q) => {
+      q.onclick = () => {
+        T.phi = Number(q.dataset.phi);
+        setTextMood(T.t == null ? 0.62 : T.t);
+      };
+    });
     tLine.addEventListener('pointerdown', (e) => {
       tLine.setPointerCapture(e.pointerId);
       textLineFromEvent(e);
@@ -2777,7 +2921,7 @@
       if (closeRecordOverlay()) return;
       if (!$('#detail').hidden) { $('#detail').hidden = true; return; }
       if (!$('#statusSheet').hidden) { closeStatus(); return; }
-      if (!$('#menu').hidden) $('#menu').hidden = true;
+      if (!$('#menu').hidden) { $('#menu').hidden = true; if ($('#menuBackdrop')) $('#menuBackdrop').hidden = true; }
     });
 
     /* 弹层里 Tab 不跑到背景：把焦点圈在当前打开的那一层 */

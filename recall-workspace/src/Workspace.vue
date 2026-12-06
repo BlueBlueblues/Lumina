@@ -68,6 +68,70 @@ const statusLabel: Record<Status, string> = { supported: "原文支持", conflic
 const fieldName = (field: string) => ({ user_note: "用户原话", user_supplement: "用户补充", user_mood: "自选心情", record_date: "记录日期", image_scene: "图像分析·场景", image_light: "图像分析·光线", image_subjects: "图像分析·主体", image_text: "图像分析·文字" }[field] ?? (field.startsWith("user_turn_") ? "用户对话原话" : field));
 const verdict = computed(() => !result.value ? "" : result.value.status === "matched" ? "一条记录与当前线索吻合" : result.value.status === "uncertain" ? "有相关记录，暂时无法确认是哪一次" : "现有记录无法确认这段经历");
 const evidence = computed(() => (result.value?.comparisons ?? []).filter((c) => c.memoryId === selected.value && (!selectedClue.value || c.clueId === selectedClue.value)));
+const highlightedQuote = ref<{ memoryId: string; field: string; quote: string } | null>(null);
+const quickClues = computed(() => demo.value ? [
+  { tag: "精准命中", text: "去年9月和小林在河边看晚霞，全程晴天", switchDemo: false },
+  { tag: "冲突核验", text: "我记得去年有次和小林在河边看晚霞，好像还下雨了", switchDemo: false },
+  { tag: "诚实拒答", text: "上周和小林去海边看日出吃烧烤", switchDemo: false },
+] : [
+  { tag: "场景回想", text: "最近一次在窗边发呆是什么时候", switchDemo: false },
+  { tag: "情绪线索", text: "前阵子有点累的那个晚上写了什么", switchDemo: false },
+  { tag: "试用冲突演示", text: "我记得去年有次和小林在河边看晚霞，好像还下雨了", switchDemo: true },
+]);
+const shouldSuggestOnnx = computed(() => Boolean(
+  result.value && !onnxEnabled.value && !onnxLoading.value && !busy.value
+  && (cards.value.length === 0 || cards.value.every((c) => c.supported === 0))
+));
+
+function applyQuickClue(item: { text: string; switchDemo?: boolean }) {
+  if (busy.value) return;
+  if (item.switchDemo && !demo.value) setDemo(true);
+  query.value = item.text;
+  error.value = "";
+  void nextTick(() => {
+    document.getElementById("er-query")?.focus();
+  });
+}
+
+function splitHighlight(text: string, field: string): Array<{ text: string; hit: boolean }> {
+  const target = highlightedQuote.value;
+  if (!target || target.memoryId !== selected.value || target.field !== field || !target.quote) {
+    return [{ text, hit: false }];
+  }
+  const idx = text.indexOf(target.quote);
+  if (idx === -1) return [{ text, hit: false }];
+  const parts: Array<{ text: string; hit: boolean }> = [];
+  if (idx > 0) parts.push({ text: text.slice(0, idx), hit: false });
+  parts.push({ text: text.slice(idx, idx + target.quote.length), hit: true });
+  const rest = idx + target.quote.length;
+  if (rest < text.length) parts.push({ text: text.slice(rest), hit: false });
+  return parts;
+}
+
+async function jumpToQuote(memoryId: string, field: string, quote: string) {
+  pickMemory(memoryId);
+  highlightedQuote.value = { memoryId, field, quote };
+  await nextTick();
+  if (originalDetails.value) originalDetails.value.open = true;
+  await nextTick();
+  const mark = originalPanel.value?.querySelector<HTMLElement>(".er-quote-hl");
+  if (mark && typeof mark.scrollIntoView === "function") {
+    mark.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    originalPanel.value?.focus();
+    originalPanel.value?.scrollIntoView({ block: "start" });
+  }
+}
+
+async function enableOnnxAndRerun() {
+  if (busy.value || onnxLoading.value) return;
+  if (!onnxEnabled.value) {
+    await toggleOnnx();
+  }
+  if (onnxEnabled.value && query.value.trim()) {
+    void run(Boolean(corrections.value.length));
+  }
+}
 
 async function toggleOnnx() {
   if (busy.value || onnxLoading.value) return;
@@ -110,7 +174,7 @@ async function post(path: string, body: unknown, signal: AbortSignal): Promise<S
 }
 function stop() { runId++; controller.value?.abort(); controller.value = null; busy.value = false; statusText.value = "已停止。可以调整线索后重新查找。"; }
 function comparisonFor(memoryId: string, clueId: string) { return result.value?.comparisons.find((c) => c.memoryId === memoryId && c.clueId === clueId); }
-function pickMemory(id: string) { selected.value = id; }
+function pickMemory(id: string) { if (selected.value !== id) highlightedQuote.value = null; selected.value = id; }
 function pickClue(id: string) { selectedClue.value = selectedClue.value === id ? "" : id; }
 function toggleCompare() {
   if (comparing.value) { comparing.value = null; return; }
@@ -144,7 +208,7 @@ async function run(keepCorrections = false) {
   if (currentRun !== runId) return;
   if (!rows.length) { busy.value = false; error.value = "这台设备还没有记录。先记一条，或试用合成案例。"; return; }
   snapshot.value = rows;
-  busy.value = true; error.value = ""; result.value = null; trace.value = []; selected.value = ""; selectedClue.value = ""; readIds.clear(); comparing.value = null;
+  busy.value = true; error.value = ""; result.value = null; trace.value = []; selected.value = ""; selectedClue.value = ""; highlightedQuote.value = null; readIds.clear(); comparing.value = null;
   activeQuery.value = text;
   resetThinkingSteps();
   setThinkingState("parse", "active", "正在拆解人物/地点/时间线索");
@@ -223,7 +287,7 @@ function refine(text: string) {
 }
 function setDemo(nextDemo: boolean) {
   if (demo.value === nextDemo) return;
-  stop(); demo.value = nextDemo; result.value = null; trace.value = []; corrections.value = []; snapshot.value = []; selected.value = ""; selectedClue.value = ""; error.value = ""; comparing.value = null; activeQuery.value = ""; correction.value = ""; thinkingSteps.value = [];
+  stop(); demo.value = nextDemo; result.value = null; trace.value = []; corrections.value = []; snapshot.value = []; selected.value = ""; selectedClue.value = ""; highlightedQuote.value = null; error.value = ""; comparing.value = null; activeQuery.value = ""; correction.value = ""; thinkingSteps.value = [];
   query.value = demo.value ? "我记得去年有次和小林在河边看晚霞，好像还下雨了。" : "";
   statusText.value = demo.value ? "当前使用三条合成日记；点击查找后将真实执行模型和本地工具。" : "已切回这台设备的记录。";
 }
@@ -239,7 +303,7 @@ defineExpose({ openDemo: () => setDemo(true) });
         <p>线索可以不完整，也可以改。没写下来的事，先留作未知。</p>
       </div>
       <div class="er-intro-actions">
-        <button class="er-link er-onnx-btn" :class="{ active: onnxEnabled }" type="button" :disabled="busy || onnxLoading" :aria-pressed="onnxEnabled" @click="toggleOnnx">
+        <button class="er-link er-onnx-btn" :class="{ active: onnxEnabled }" type="button" :disabled="busy || onnxLoading" :aria-pressed="onnxEnabled" title="本地 bge-small-zh ONNX 向量检索，零数据上传，适合换词表述回想" @click="toggleOnnx">
           {{ onnxLoading ? `加载 ONNX 向量 ${onnxProgress}%…` : onnxEnabled ? '已启用 ONNX 语义 · 关闭' : '端侧 ONNX 语义增强 (~24MB)' }}
         </button>
         <button class="er-link" type="button" :disabled="busy" @click="setDemo(!demo)">{{ demo ? '返回我的记录' : '试用合成案例' }}</button>
@@ -247,7 +311,7 @@ defineExpose({ openDemo: () => setDemo(true) });
     </div>
     <p v-if="onnxNote" class="er-onnx-note" role="status">{{ onnxNote }}</p>
     <p v-if="demo" class="er-demo" role="note">合成案例 · 仅在此工作台临时使用，不会写入、覆盖或同步你的日记。模型输出不预设。</p>
-    <form class="er-search" @submit.prevent="run(false)"><label for="er-query">你记得什么？</label><div class="er-search-row"><textarea id="er-query" v-model="query" :disabled="busy" maxlength="1000" rows="2" placeholder="记得和谁、在哪儿，或者那时的心情…"></textarea><button class="er-primary" type="submit" :disabled="busy">{{ busy ? '正在核对…' : '查找并核对' }}</button><button v-if="busy" class="er-link" type="button" @click="stop">停止</button></div><small>检索在本机执行；匹配摘要和选中候选的文字会发送给 AI 服务核对，照片不会随本次查询上传。这里的纠正只改变线索。</small></form>
+    <form class="er-search" @submit.prevent="run(false)"><label for="er-query">你记得什么？ <span class="er-kbd-tip">Ctrl / ⌘ + Enter 快速核对</span></label><div class="er-search-row"><textarea id="er-query" v-model="query" :disabled="busy" maxlength="1000" rows="2" placeholder="记得和谁、在哪儿，或者那时的心情…" @keydown.ctrl.enter.prevent="run(false)" @keydown.meta.enter.prevent="run(false)"></textarea><button class="er-primary" type="submit" :disabled="busy">{{ busy ? '正在核对…' : '查找并核对' }}</button><button v-if="busy" class="er-link" type="button" @click="stop">停止</button></div><div class="er-quick-clues" aria-label="快捷示例线索"><span class="er-quick-label">试试问：</span><button v-for="(item, idx) in quickClues" :key="idx" class="er-quick-pill" type="button" :disabled="busy" @click="applyQuickClue(item)"><b>{{ item.tag }}</b> {{ item.text }}</button></div><small>检索在本机执行；匹配摘要和选中候选的文字会发送给 AI 服务核对，照片不会随本次查询上传。这里的纠正只改变线索。</small></form>
     <p class="er-stage" role="status" aria-live="polite">{{ statusText }}</p>
     <div v-if="(busy || result) && thinkingSteps.length" class="er-thinking" aria-label="AI 思考与核验状态">
       <div class="er-thinking-head">
@@ -265,6 +329,10 @@ defineExpose({ openDemo: () => setDemo(true) });
       </ol>
     </div>
     <p v-if="error" class="er-error" role="alert">{{ error }}</p>
+    <div v-if="shouldSuggestOnnx" class="er-onnx-suggest" role="status">
+      <div><strong>没找到完全对上的原词？</strong><span>如果当时换了说法（比如把“拔智齿”记成了“阻生齿”），可开启本机 ONNX 语义向量重检。</span></div>
+      <button class="er-link" type="button" @click="enableOnnxAndRerun">开启端侧语义并重检</button>
+    </div>
     <div v-if="result" class="er-verdict"><div><h3>{{ verdict }}</h3><p>这是记录与线索的吻合情况，不能证明当时实际发生了什么。{{ result.rejected ? `有 ${result.rejected} 项判断未通过核验，已按未知处理。` : '' }}</p></div><button v-if="canCompare" class="er-link" type="button" aria-controls="er-compare" :aria-expanded="Boolean(comparing)" @click="toggleCompare">{{ comparing ? '收起对照' : '对照两条记录' }}</button></div>
     <section v-if="result && canCompare" v-show="comparing" id="er-compare" class="er-compare er-panel" aria-labelledby="er-compare-title">
       <h3 id="er-compare-title">两条记录对照</h3>
@@ -286,9 +354,9 @@ defineExpose({ openDemo: () => setDemo(true) });
             <span class="er-date">{{ memory.date }}</span>
             <span class="er-tag" :data-status="comparisonFor(memory.id, clue.id)?.status ?? 'unknown'">{{ statusLabel[comparisonFor(memory.id, clue.id)?.status ?? 'unknown'] }}</span>
           </div>
-          <blockquote v-for="(source, i) in (comparisonFor(memory.id, clue.id)?.sources ?? [])" :key="i">
+          <blockquote v-for="(source, i) in (comparisonFor(memory.id, clue.id)?.sources ?? [])" :key="i" class="er-quote-clickable" @click="jumpToQuote(memory.id, source.field, source.quote)">
             <span class="er-ink-quote" :data-status="comparisonFor(memory.id, clue.id)?.status">{{ source.quote }}</span>
-            <cite>{{ fieldName(source.field) }} · 已核对逐字引用</cite>
+            <cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(memory.id, source.field, source.quote)">定位原文 ↗</button></cite>
           </blockquote>
           <p v-if="!comparisonFor(memory.id, clue.id)?.sources.length" class="er-hint">这条记录没有可引用的原文依据。</p>
           <button class="er-source-link" type="button" :aria-label="`查看 ${memory.date} ${memory.title} 的原文`" @click="showSource(memory.id)">查看原文 <span aria-hidden="true">→</span></button>
@@ -298,7 +366,7 @@ defineExpose({ openDemo: () => setDemo(true) });
     <div v-if="result" class="er-grid">
       <aside class="er-panel er-clues"><h3>你的线索</h3><p class="er-hint">点选一条，查看候选与原文如何对应。</p><button v-for="clue in result.clues" :key="clue.id" class="er-clue" :class="{active:selectedClue===clue.id}" :aria-pressed="selectedClue===clue.id" @click="pickClue(clue.id)">{{ clue.text }}</button><div v-if="corrections.length" class="er-corrections"><h4>本轮纠正</h4><p v-for="(item,i) in corrections" :key="i">{{ item }}</p></div></aside>
       <section class="er-panel er-candidates"><h3>候选记忆 <span>{{ cards.length }}</span></h3><p v-if="!cards.length" class="er-hint">没有读到可用候选。可以删除不确定的日期或换一个场景词。</p><button v-for="card in cards" :key="card.memoryId" class="er-memory" :class="{active:selected===card.memoryId}" :aria-pressed="selected===card.memoryId" @click="pickMemory(card.memoryId)"><span class="er-date">{{ card.memory.date }}</span><strong>{{ card.memory.title }}</strong><span class="er-hint">{{ card.supported }} 条线索有支持 · {{ card.conflicts }} 条明确冲突</span><span v-for="clue in result.clues.filter(c=>!selectedClue||c.id===selectedClue)" :key="clue.id" class="er-matrix"><span>{{ clue.text }}</span><span class="er-tag" :data-status="comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'">{{ statusLabel[comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'] }}</span></span></button></section>
-      <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><h3>原始证据</h3><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="item.clueId" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}</h4><span class="er-tag" :data-status="item.status">{{ statusLabel[item.status] }}</span><p v-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用</cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p>{{ source.text }}</p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
+      <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><h3>原始证据</h3><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="item.clueId" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}</h4><span class="er-tag" :data-status="item.status">{{ statusLabel[item.status] }}</span><p v-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i" class="er-quote-clickable" @click="jumpToQuote(chosen.id, source.field, source.quote)"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(chosen.id, source.field, source.quote)">定位原文 ↗</button></cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p><template v-for="(part, pi) in splitHighlight(source.text, source.field)" :key="pi"><mark v-if="part.hit" class="er-quote-hl">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
     </div>
     <section v-if="result" class="er-refine"><h3>{{ result.clarification?.question || '有什么线索需要调整？' }}</h3><div class="er-options"><button v-for="(option,i) in result.clarification?.options ?? []" :key="i" class="er-option" :disabled="busy" @click="refine(option.text)">{{ option.label }}</button></div><form @submit.prevent="correction.trim()&&refine(correction.trim())"><label for="er-correction">补充或纠正线索</label><div class="er-search-row"><input id="er-correction" v-model="correction" :disabled="busy" maxlength="500" placeholder="例如：更确定是小林，下雨这条先不算"><button class="er-primary" :disabled="busy||!correction.trim()">调整后重新查找</button></div></form><p class="er-hint">每次调整都会重新执行检索；原始日记不会改变。</p></section>
     <details v-if="trace.length" class="er-trace"><summary>为什么这样判断 · 查看真实工具执行（{{ trace.length }} 次）</summary><ol><li v-for="(entry,i) in trace" :key="i"><strong>{{ entry.name }}</strong><span>{{ entry.result }} · {{ entry.time }}ms</span><code>{{ entry.args }}</code></li></ol><p>轨迹来自本次模型请求及浏览器实际执行，不是预设步骤。逐字引用校验与语义核验在结论展示前执行。</p></details>

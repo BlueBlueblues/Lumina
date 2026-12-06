@@ -70,4 +70,59 @@ describe("evidence workspace interaction",()=>{
     expect(document.body.textContent).toContain("端侧 ONNX 语义增强");
     delete (globalThis as Record<string, unknown>).__LUMINA_TRANSFORMERS_LOADER__;
   });
+
+  it("fills quick clue pills, jumps & highlights exact quote in full source, and suggests ONNX on zero hits", async () => {
+    window.LuminaRecords = {
+      list: () => [{ id: "hl-1", ts: "2025-10-03T19:00:00+08:00", note: "晚上在阳台吹风，听到楼下有人弹吉他。" }],
+    };
+    let callNum = 0;
+    const fetcher = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      callNum += 1;
+      if (callNum === 1 && body.query) {
+        return new Response(JSON.stringify({ sessionId: "s-hl", phase: "tools", calls: [{ id: "t1", name: "get_memory", args: { id: "hl-1" } }] }), { status: 200 });
+      }
+      if (callNum === 2) {
+        return new Response(JSON.stringify({
+          phase: "done",
+          result: {
+            clues: [{ id: "q1", text: "阳台弹吉他" }],
+            comparisons: [{ memoryId: "hl-1", clueId: "q1", status: "supported", sources: [{ field: "user_note", quote: "听到楼下有人弹吉他" }] }],
+            candidates: [{ memoryId: "hl-1", supported: 1, conflicts: 0, complete: true }],
+            status: "matched",
+            clarification: null,
+            rejected: 0,
+            checkedQuotes: 1,
+          },
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        phase: "done",
+        result: { clues: [{ id: "q2", text: "滑雪" }], comparisons: [], candidates: [], status: "no_match", clarification: null, rejected: 0, checkedQuotes: 0 },
+      }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    mount();
+
+    const pill = document.querySelector<HTMLButtonElement>(".er-quick-pill")!;
+    pill.click();
+    await nextTick();
+    expect(document.querySelector<HTMLTextAreaElement>("#er-query")!.value.length).toBeGreaterThan(3);
+
+    input("#er-query", "阳台弹吉他");
+    await nextTick();
+    document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    await vi.waitFor(() => expect(document.querySelector(".er-quote-jump")).not.toBeNull());
+
+    document.querySelector<HTMLButtonElement>(".er-quote-jump")!.click();
+    await nextTick();
+    expect(document.querySelector<HTMLDetailsElement>(".er-original")!.open).toBe(true);
+    expect(document.querySelector(".er-quote-hl")?.textContent).toBe("听到楼下有人弹吉他");
+
+    input("#er-query", "去滑雪");
+    await nextTick();
+    document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    await vi.waitFor(() => expect(document.querySelector(".er-onnx-suggest")).not.toBeNull());
+  });
+
 });

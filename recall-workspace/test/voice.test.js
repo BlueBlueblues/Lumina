@@ -4,6 +4,7 @@ import {
   WHISPER_MODEL_ID,
   appendSentence,
   downsampleBufferTo16k,
+  normalizeToSimplified,
   resetWhisperCacheForTest,
   transcribePcmWithWhisper,
 } from "../../frontend/src/voice-input.js";
@@ -40,7 +41,7 @@ describe("offline browser Whisper-Tiny voice dictation", () => {
     const asrCalls = [];
     const pipeSpy = vi.fn(async (_task, _model, _opts) => async (pcm, cfg) => {
       asrCalls.push({ len: pcm.length, cfg });
-      return { text: " 和小林在河边看晚霞 " };
+      return { text: " 和小林在河邊看晚霞，風很溫柔 " };
     });
     globalThis.__LUMINA_ASR_LOADER__ = async () => ({
       env: {},
@@ -49,11 +50,15 @@ describe("offline browser Whisper-Tiny voice dictation", () => {
 
     const pcm = new Float32Array(3200).fill(0.1);
     const text = await transcribePcmWithWhisper(pcm);
-    expect(text).toBe("和小林在河边看晚霞");
+    expect(text).toBe("和小林在河边看晚霞，风很温柔");
     expect(pipeSpy).toHaveBeenCalledWith("automatic-speech-recognition", WHISPER_MODEL_ID, expect.objectContaining({ dtype: "q8" }));
     expect(asrCalls[0]).toEqual({
       len: 3200,
       cfg: { language: "chinese", task: "transcribe", chunk_length_s: 30, stride_length_s: 5 },
     });
+  });
+
+  it("normalizes common Traditional Chinese Whisper outputs to Simplified Chinese", () => {
+    expect(normalizeToSimplified("這張圖畫記錄了昨晚在公園散步的聲音")).toBe("这张图画记录了昨晚在公园散步的声音");
   });
 });

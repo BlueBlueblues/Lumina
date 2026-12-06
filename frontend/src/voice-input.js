@@ -7,6 +7,73 @@ const VENDOR_RUNTIME_URL = "/vendor/transformers/transformers.min.js";
 const CDN_RUNTIME_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js";
 
 let pipelinePromise = null;
+let modelReady = false;
+
+const TRAD_TO_SIMP_PAIRS = [
+  ["這裡處個時後邊點說話覺聽見寫過還對開關門燈風雲雨雪電飛機車站園書館裡頭", "这里处个时后边点说话觉听见写过还对开关门灯风云雨雪电飞机车站园书馆里头"],
+  ["為學問實錄經記憶與給總結嗎呢吧啊嗎麼樣歡樂憂傷驚恐憤怒煩躁靜輕鬆暖涼暗亮", "为学问实录经记忆与给总结吗呢吧啊吗么样欢乐忧伤惊恐愤怒烦躁静轻松暖凉暗亮"],
+  ["幾張圖畫照相紙筆墨畫樓窗桌椅床杯茶飯麵菜湯魚肉果花草樹葉鳥貓狗朋友爸媽爺奶", "几张图画照相纸笔墨画楼窗桌椅床杯茶饭面菜汤鱼肉果花草树叶鸟猫狗朋友爸妈爷奶"],
+  ["早晚晨昏夜午週歲號錢買賣東西南北遠近長短高低冷熱紅藍綠黃白黑灰紫銀金鐵石", "早晚晨昏夜午周岁号钱买卖东西南北远近长短高低冷热红蓝绿黄白黑灰紫银金铁石"],
+  ["準備結束繼續停止開始嘗試改變選擇確定應該可能或許其實雖然因為所以但是如果", "准备结束继续停止开始尝试改变选择确定应该可能或许其实虽然因为所以但是如果"],
+  ["體會感覺發現經歷記錄整理核對搜尋查詢證明根據來源細節情況問題答案想法願望", "体会感觉发现经历记录整理核对搜寻查询证明根据来源细节情况问题答案想法愿望"],
+  ["剛才昨天明天今天現在將來曾經一直常常偶爾突然慢慢快點安靜熱鬧孤單溫暖感動", "刚才昨天明天今天现在将来曾经一直常常偶尔突然慢慢快点安静热闹孤单温暖感动"],
+  ["遊泳散步跑步爬山騎車開車坐船吃飯喝水睡覺起床工作學習讀書寫字拍照錄音聊天", "游泳散步跑步爬山骑车开车坐船吃饭喝水睡觉起床工作学习读书写字拍照录音聊天"],
+  ["該項條類組雙單萬億塊顆雙輪帶廣產設標區轉運裝達進退讓請謝別離歸來去往留", "该项条类组双单万亿块颗双轮带广产设标区转运装达进退让请谢别离归来去往留"],
+  ["裏裡麵這那誰哪什麼怎麼為什麼嗎呢吧", "里里面这那谁哪什么怎么为什么吗呢吧"]
+];
+
+const T2S_MAP = (() => {
+  const m = new Map([
+    ["這", "这"], ["裡", "里"], ["裏", "里"], ["個", "个"], ["時", "时"], ["後", "后"], ["邊", "边"],
+    ["點", "点"], ["說", "说"], ["話", "话"], ["覺", "觉"], ["聽", "听"], ["見", "见"], ["寫", "写"],
+    ["過", "过"], ["還", "还"], ["對", "对"], ["開", "开"], ["關", "关"], ["門", "门"], ["燈", "灯"],
+    ["風", "风"], ["雲", "云"], ["電", "电"], ["飛", "飞"], ["機", "机"], ["車", "车"], ["園", "园"],
+    ["書", "书"], ["館", "馆"], ["頭", "头"], ["為", "为"], ["學", "学"], ["問", "问"], ["實", "实"],
+    ["錄", "录"], ["經", "经"], ["記", "记"], ["憶", "忆"], ["與", "与"], ["給", "给"], ["總", "总"],
+    ["結", "结"], ["嗎", "吗"], ["麼", "么"], ["樣", "样"], ["歡", "欢"], ["樂", "乐"], ["憂", "忧"],
+    ["傷", "伤"], ["驚", "惊"], ["憤", "愤"], ["煩", "烦"], ["靜", "静"], ["輕", "轻"], ["鬆", "松"],
+    ["涼", "凉"], ["幾", "几"], ["張", "张"], ["圖", "图"], ["畫", "画"], ["紙", "纸"], ["筆", "笔"],
+    ["樓", "楼"], ["麵", "面"], ["湯", "汤"], ["魚", "鱼"], ["樹", "树"], ["葉", "叶"], ["鳥", "鸟"],
+    ["貓", "猫"], ["爺", "爷"], ["媽", "妈"], ["週", "周"], ["歲", "岁"], ["號", "号"], ["錢", "钱"],
+    ["買", "买"], ["賣", "卖"], ["東", "东"], ["遠", "远"], ["長", "长"], ["熱", "热"], ["紅", "红"],
+    ["藍", "蓝"], ["綠", "绿"], ["黃", "黄"], ["銀", "银"], ["鐵", "铁"], ["準", "准"], ["備", "备"],
+    ["續", "续"], ["開", "开"], ["始", "始"], ["嘗", "尝"], ["試", "试"], ["變", "变"], ["選", "选"],
+    ["擇", "择"], ["確", "确"], ["應", "应"], ["該", "该"], ["許", "许"], ["雖", "虽"], ["因", "因"],
+    ["體", "体"], ["會", "会"], ["發", "发"], ["歷", "历"], ["核", "核"], ["對", "对"], ["搜", "搜"],
+    ["尋", "寻"], ["查", "查"], ["證", "证"], ["據", "据"], ["來", "来"], ["細", "细"], ["節", "节"],
+    ["況", "况"], ["題", "题"], ["願", "愿"], ["剛", "刚"], ["現", "现"], ["將", "将"], ["來", "来"],
+    ["曾", "曾"], ["常", "常"], ["爾", "尔"], ["突", "突"], ["點", "点"], ["安", "安"], ["鬧", "闹"],
+    ["單", "单"], ["溫", "温"], ["動", "动"], ["遊", "游"], ["跑", "跑"], ["騎", "骑"], ["吃", "吃"],
+    ["飯", "饭"], ["睡", "睡"], ["作", "作"], ["讀", "读"], ["Chat", "Chat"], ["該", "该"], ["條", "条"],
+    ["類", "类"], ["組", "组"], ["雙", "双"], ["萬", "万"], ["億", "亿"], ["塊", "块"], ["顆", "颗"],
+    ["輪", "轮"], ["帶", "带"], ["廣", "广"], ["產", "产"], ["設", "设"], ["標", "标"], ["區", "区"],
+    ["轉", "转"], ["運", "运"], ["裝", "装"], ["達", "达"], ["進", "进"], ["退", "退"], ["讓", "让"],
+    ["請", "请"], ["謝", "谢"], ["離", "离"], ["歸", "归"], ["雲", "云"], ["邊", "边"], ["晚", "晚"],
+    ["林", "林"], ["河", "河"], ["陽", "阳"], ["光", "光"], ["氣", "气"], ["晴", "晴"], ["陰", "阴"],
+    ["雨", "雨"], ["霧", "雾"], ["處", "处"], ["錯", "错"], ["沒", "没"], ["有", "有"], ["無", "无"],
+    ["線", "线"], ["網", "网"], ["機", "机"], ["聽", "听"], ["聲", "声"], ["音", "音"], ["話", "话"],
+    ["誰", "谁"], ["哪", "哪"], ["什", "什"], ["從", "从"], ["當", "当"], ["著", "着"], ["並", "并"],
+    ["兩", "两"], ["個", "个"], ["們", "们"], ["得", "得"], ["師", "师"], ["醫", "医"], ["院", "院"],
+    ["齒", "齿"], ["顆", "颗"], ["廳", "厅"], ["館", "馆"], ["咖啡", "咖啡"], ["店", "店"]
+  ]);
+  for (const [trad, simp] of TRAD_TO_SIMP_PAIRS) {
+    if (trad.length === simp.length) {
+      for (let i = 0; i < trad.length; i += 1) m.set(trad[i], simp[i]);
+    }
+  }
+  return m;
+})();
+
+export function normalizeToSimplified(text) {
+  const s = String(text || "");
+  if (!s) return "";
+  let out = "";
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    out += T2S_MAP.get(ch) || ch;
+  }
+  return out;
+}
 
 export function appendSentence(target, addition) {
   const clean = String(addition || "").trim();
@@ -89,7 +156,7 @@ export async function loadWhisperPipeline(onProgress) {
       }
     }
 
-    return pipeline("automatic-speech-recognition", WHISPER_MODEL_ID, {
+    const pipe = await pipeline("automatic-speech-recognition", WHISPER_MODEL_ID, {
       dtype: "q8",
       progress_callback: (info) => {
         if (typeof info?.progress === "number") {
@@ -98,8 +165,12 @@ export async function loadWhisperPipeline(onProgress) {
         }
       },
     });
+    modelReady = true;
+    onProgress?.(100, "本机 Whisper 已就绪 · 断网可用");
+    return pipe;
   })().catch((err) => {
     pipelinePromise = null;
+    modelReady = false;
     throw err;
   });
   return pipelinePromise;
@@ -107,6 +178,7 @@ export async function loadWhisperPipeline(onProgress) {
 
 export function resetWhisperCacheForTest() {
   pipelinePromise = null;
+  modelReady = false;
 }
 
 export async function transcribePcmWithWhisper(pcm16k, onProgress) {
@@ -119,7 +191,7 @@ export async function transcribePcmWithWhisper(pcm16k, onProgress) {
     chunk_length_s: 30,
     stride_length_s: 5,
   });
-  return String(out?.text || "").trim();
+  return normalizeToSimplified(String(out?.text || "").trim());
 }
 
 async function decodeBlobTo16kPcm(blob) {
@@ -161,15 +233,88 @@ function createController({ button, target, statusEl, defaultLabel }) {
   let recording = false;
   let transcribing = false;
   let cancelled = false;
+  let waveCanvas = null;
+  let meterCtx = null;
+  let meterRaf = null;
 
-  const setStatus = (msg) => {
-    if (statusEl) {
-      statusEl.textContent = msg || "";
-      statusEl.hidden = !msg;
+  const ensureStatusStruct = () => {
+    if (!statusEl) return null;
+    if (!waveCanvas) {
+      waveCanvas = document.createElement("canvas");
+      waveCanvas.className = "voiceWave";
+      waveCanvas.width = 88;
+      waveCanvas.height = 20;
+      waveCanvas.hidden = true;
+    }
+    return waveCanvas;
+  };
+
+  const setStatus = (msg, showWave = false) => {
+    if (!statusEl) return;
+    const canvas = ensureStatusStruct();
+    statusEl.innerHTML = "";
+    if (!msg) {
+      statusEl.hidden = true;
+      return;
+    }
+    statusEl.hidden = false;
+    if (canvas) {
+      canvas.hidden = !showWave;
+      if (showWave) statusEl.appendChild(canvas);
+    }
+    const span = document.createElement("span");
+    span.textContent = msg;
+    statusEl.appendChild(span);
+  };
+
+  const stopMeter = () => {
+    if (meterRaf) {
+      window.cancelAnimationFrame?.(meterRaf);
+      meterRaf = null;
+    }
+    if (meterCtx) {
+      meterCtx.close().catch(() => {});
+      meterCtx = null;
+    }
+    if (waveCanvas) waveCanvas.hidden = true;
+  };
+
+  const startMeter = (stream) => {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const canvas = ensureStatusStruct();
+    if (!AudioCtx || !canvas || !canvas.getContext) return;
+    try {
+      meterCtx = new AudioCtx();
+      const src = meterCtx.createMediaStreamSource(stream);
+      const analyser = meterCtx.createAnalyser();
+      analyser.fftSize = 64;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const g = canvas.getContext("2d");
+      const draw = () => {
+        if (!recording || !g) return;
+        analyser.getByteFrequencyData(data);
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        const bars = 14;
+        const step = Math.max(1, Math.floor(data.length / bars));
+        for (let i = 0; i < bars; i += 1) {
+          const val = data[i * step] / 255;
+          const h = Math.max(3, Math.round(val * 16));
+          const x = i * 6 + 2;
+          const y = Math.round((canvas.height - h) / 2);
+          g.fillStyle = val > 0.35 ? "#3c5b3c" : "#8b7b65";
+          g.fillRect(x, y, 4, h);
+        }
+        meterRaf = window.requestAnimationFrame?.(draw);
+      };
+      draw();
+    } catch {
+      stopMeter();
     }
   };
 
   const cleanupMedia = () => {
+    stopMeter();
     if (timerId) {
       window.clearInterval(timerId);
       timerId = null;
@@ -200,6 +345,7 @@ function createController({ button, target, statusEl, defaultLabel }) {
 
     if (recording && mediaRecorder) {
       cancelled = false;
+      stopMeter();
       button.disabled = true;
       button.classList.remove("recording");
       button.textContent = "本地转写中…";
@@ -224,7 +370,7 @@ function createController({ button, target, statusEl, defaultLabel }) {
         button.textContent = "转写中…";
         setStatus("正在通过自定义转写钩子录入…");
         const text = await window.LUMINA_VOICE_TRANSCRIBER();
-        if (text) appendSentence(target, text);
+        if (text) appendSentence(target, normalizeToSimplified(text));
         setStatus("已完成语音转写。");
       } catch (err) {
         setStatus(err instanceof Error ? err.message : "语音转写失败。");
@@ -270,7 +416,7 @@ function createController({ button, target, statusEl, defaultLabel }) {
           const text = await transcribePcmWithWhisper(pcm16k, (_pct, msg) => setStatus(msg));
           if (text) {
             appendSentence(target, text);
-            setStatus("离线 Whisper-Tiny 识别完成（音频未上传），可点击「整理成一段」原句抽取。");
+            setStatus("本机 Whisper-Tiny 识别完成（音频未离端 · 断网可用）。");
           } else {
             setStatus("未识别到清晰人声，请再说一遍。");
           }
@@ -288,15 +434,16 @@ function createController({ button, target, statusEl, defaultLabel }) {
       button.classList.add("recording");
       button.setAttribute("aria-pressed", "true");
       button.textContent = "停止并识别 00:00";
-      setStatus("正在本机录音（离线 Whisper-Tiny 仅在本地识别）… 说完再点一次按钮。");
+      const readyNote = modelReady ? "本机语音模型已就绪 · 断网可用" : "正在同步预热本机 Whisper 模型…";
+      setStatus(`正在录音 (${readyNote})… 说完再点一次按钮`, true);
+      startMeter(micStream);
       timerId = window.setInterval(() => {
         seconds += 1;
         if (recording) button.textContent = `停止并识别 ${formatSeconds(seconds)}`;
       }, 1000);
 
-      // Background warm-up of local Whisper-Tiny ONNX while user speaks
       loadWhisperPipeline((_pct, msg) => {
-        if (recording) setStatus(`录音中 (${formatSeconds(seconds)}) · ${msg}`);
+        if (recording) setStatus(`录音中 (${formatSeconds(seconds)}) · ${msg}`, true);
       }).catch(() => {});
     } catch (err) {
       cleanupMedia();
@@ -314,33 +461,27 @@ function createController({ button, target, statusEl, defaultLabel }) {
 
 export function initVoiceInput() {
   if (typeof document === "undefined") return;
-  const writeCtrl = createController({
-    button: document.getElementById("tVoiceBtn"),
-    target: document.getElementById("tNote"),
-    statusEl: document.getElementById("tVoiceStatus"),
-    defaultLabel: "离线语音口述",
-  });
-  const talkCtrl = createController({
-    button: document.getElementById("tTalkVoiceBtn"),
-    target: document.getElementById("tAnswer"),
-    statusEl: document.getElementById("tTalkVoiceStatus"),
-    defaultLabel: "离线语音接着说",
-  });
+  const ctrls = [
+    createController({ button: document.getElementById("tVoiceBtn"), target: document.getElementById("tNote"), statusEl: document.getElementById("tVoiceStatus"), defaultLabel: "离线语音口述" }),
+    createController({ button: document.getElementById("tTalkVoiceBtn"), target: document.getElementById("tAnswer"), statusEl: document.getElementById("tTalkVoiceStatus"), defaultLabel: "离线语音接着说" }),
+    createController({ button: document.getElementById("pNoteVoiceBtn"), target: document.getElementById("note"), statusEl: document.getElementById("pNoteVoiceStatus"), defaultLabel: "🎙 离线语音说一句" }),
+    createController({ button: document.getElementById("pAnswerVoiceBtn"), target: document.getElementById("photoAnswer"), statusEl: document.getElementById("pAnswerVoiceStatus"), defaultLabel: "🎙 语音答一句" }),
+    createController({ button: document.getElementById("pExtraVoiceBtn"), target: document.getElementById("extra"), statusEl: document.getElementById("pExtraVoiceStatus"), defaultLabel: "🎙 语音补充" }),
+  ];
 
   const stopAll = () => {
-    writeCtrl.stop();
-    talkCtrl.stop();
+    for (const c of ctrls) c.stop();
   };
 
-  for (const id of ["closeText", "tSend", "tSendAnswer", "tIntegrate"]) {
+  for (const id of ["closeText", "closeRecord", "tSend", "tSendAnswer", "tIntegrate", "btnNext", "btnBack", "photoAnswerGo", "extraGo"]) {
     document.getElementById(id)?.addEventListener("click", stopAll);
   }
 
-  const sheet = document.getElementById("sheetText");
-  if (sheet && typeof MutationObserver === "function") {
+  const recordOverlay = document.getElementById("record");
+  if (recordOverlay && typeof MutationObserver === "function") {
     new MutationObserver(() => {
-      if (sheet.hidden) stopAll();
-    }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+      if (recordOverlay.hidden) stopAll();
+    }).observe(recordOverlay, { attributes: true, attributeFilter: ["hidden"] });
   }
 }
 

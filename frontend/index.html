@@ -2483,13 +2483,28 @@
     <div class="topIn">
 
 
-      <button class="brand" id="brandHome" type="button" title="回到封面" aria-label="回到封面">
+      <button class="brand" id="brandHome" type="button" title="回到首页" aria-label="回到首页">
 
 
         <b>光影志</b>
 
 
       </button>
+
+
+      <nav class="tabs tabs--right" aria-label="主导航">
+
+
+        <button class="tab" type="button" data-go="record">记录</button>
+
+
+        <button class="tab" type="button" data-go="review">回看</button>
+
+
+        <button class="tab" type="button" data-go="archive">档案</button>
+
+
+      </nav>
 
 
       <button class="menuBtn" type="button" aria-label="更多" data-menu>⋯</button>
@@ -2509,7 +2524,7 @@
 
     <div class="koiHomeHeader"><div class="date" id="homeDate">—</div>
 
-    <div class="koiMoodBar" id="koiMoodBar" role="group" aria-label="池景心情">
+    <div class="koiMoodBar" id="koiMoodBar" role="group" aria-label="池景氛围切换（仅调视觉，不作记录保存）"><span class="koiMoodLabel">池景氛围</span>
 
       <button type="button" data-mood="happy" aria-pressed="false"><span aria-hidden="true">☀</span> 愉快</button>
 
@@ -2683,16 +2698,19 @@
       <button class="entry entry--text" type="button" data-start="text">
 
 
-        <h2>只想说几句</h2>
+        <h2>说几句或写几句</h2>
 
 
-        <p>写几句，它会接着问</p>
+        <p>支持本机离线语音口述，或打字聊几句</p>
+
+
+        <span class="voiceEntryTag">🎙 离线 Whisper 语音 · 音频不上传</span>
 
 
         <span class="letterPad" aria-hidden="true"><span class="hintLine">今天怎么样？想到哪儿说到哪儿</span></span>
 
 
-        <span class="go">进去写几句</span>
+        <span class="go">进去说几句 / 写几句</span>
 
 
       </button>
@@ -2782,10 +2800,10 @@
       <div class="viewTabs" role="tablist" aria-label="回看方式">
 
 
-        <button class="viewTab active" type="button" data-review="time">按时间</button>
+        <button class="viewTab active" type="button" data-review="chat">聊着找 · 证据核验</button>
 
 
-        <button class="viewTab" type="button" data-review="chat">聊着找</button>
+        <button class="viewTab" type="button" data-review="time">按时间浏览</button>
 
 
       </div>
@@ -2797,7 +2815,7 @@
 
 
 
-    <div id="reviewTime" class="reviewPane">
+    <div id="reviewTime" class="reviewPane" hidden>
 
 
       <div class="periodRow">
@@ -2860,7 +2878,7 @@
 
 
 
-    <div id="reviewChat" class="reviewPane" hidden>
+    <div id="reviewChat" class="reviewPane">
 
 
       <div id="evidenceWorkspace"><p role="status">证据回忆工作台正在加载…</p></div>
@@ -3065,30 +3083,20 @@
 
 
         <section class="panel chartPanel">
-
-
-          <div class="panelHead"><h2>心情落在哪儿</h2><span class="panelNote">越靠外，心情越强</span></div>
-
-
+          <div class="panelHead"><h2>心情落在哪儿</h2><span class="panelNote">越靠外越强烈 · 点圆点看原文</span></div>
           <div class="moodMap" id="map"></div>
-
-
         </section>
 
 
         <section class="panel">
-
-
-          <div class="panelHead"><h2>常出现的地方</h2><span class="panelNote">按次数，前 6 个</span></div>
-
-
+          <div class="panelHead"><h2>常出现的地方</h2><span class="panelNote">点击地点筛选对应记录</span></div>
           <div class="scenes" id="scenes"></div>
-
-
         </section>
-
-
       </div>
+      <section class="panel rhythmPanel" id="rhythmPanel">
+        <div class="panelHead"><h2>情绪与记录节律</h2><span class="panelNote">按时间看起伏 · 点圆点看原文</span></div>
+        <div class="rhythmChart" id="rhythmChart"></div>
+      </section>
 
 
 
@@ -3239,41 +3247,21 @@
 
 
 <link rel="stylesheet" href="/assets/8edcdaed3278abeff9f3.css">
-
-
-<div class="menu" id="menu" role="menu" hidden>
-
-
+<div class="menuBackdrop" id="menuBackdrop" hidden></div>
+<div class="menu" id="menu" role="menu" aria-label="系统与数据菜单" hidden>
+  <div class="menuGroupTitle">视图与体验</div>
   <button type="button" role="menuitem" data-act="cover">回到封面</button>
-
-
   <button type="button" role="menuitem" data-act="seed" title="写入 12 条示例记录，仅供体验">载入示例</button>
-
-
   <div class="menuRule" role="separator"></div>
-
-
+  <div class="menuGroupTitle">本地数据</div>
   <button type="button" role="menuitem" data-act="export">备份到文件</button>
-
-
   <button type="button" role="menuitem" data-act="import">从备份恢复</button>
-
-
   <div class="menuNote">备份含缩略图，不含原图</div>
-
-
   <div class="menuRule" role="separator"></div>
-
-
+  <div class="menuGroupTitle">同步与系统</div>
   <button type="button" role="menuitem" data-act="sync" id="menuSync">云同步<span class="menuState" id="menuSyncState" aria-hidden="true"></span></button>
-
-
   <button type="button" role="menuitem" data-act="motion" aria-pressed="false">减少动效</button>
-
-
   <button type="button" role="menuitem" data-act="status">运行状态</button>
-
-
 </div>
 
 
@@ -3485,6 +3473,7 @@
 
 
           <textarea id="note" rows="2" placeholder="比如：今天有点累，但还好"></textarea>
+          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pNoteVoiceBtn" type="button" aria-pressed="false">🎙 离线语音说一句</button><span class="voiceStatus" id="pNoteVoiceStatus" hidden></span></div>
 
 
         </details>
@@ -3524,6 +3513,7 @@
 
 
           <textarea id="photoAnswer" rows="2" placeholder="想答就答，不答也可以"></textarea>
+          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pAnswerVoiceBtn" type="button" aria-pressed="false">🎙 语音答一句</button><span class="voiceStatus" id="pAnswerVoiceStatus" hidden></span></div>
 
 
           <div class="cardActions">
@@ -3548,6 +3538,7 @@
 
 
           <textarea id="extra" rows="2" placeholder="真实感受、想说的话，都可以"></textarea>
+          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pExtraVoiceBtn" type="button" aria-pressed="false">🎙 语音补充</button><span class="voiceStatus" id="pExtraVoiceStatus" hidden></span></div>
 
 
           <button class="link" id="extraGo" type="button">用这句再写一遍</button>
@@ -3635,38 +3626,22 @@
 
 
     <div class="tMood">
-
-
       <div class="tMoodHead">
-
-
         <span>此刻心情</span>
-
-
-        <em>可以不选</em>
-
-
+        <em>可选象限 + 拖动强弱</em>
         <button class="link" id="moodClear" type="button" hidden>不标了</button>
-
-
       </div>
-
-
+      <div class="tMoodQuads" id="tMoodQuads" role="group" aria-label="心情象限">
+        <button type="button" class="tQuad" data-phi="45" aria-pressed="false">☀ 喜 · 雀跃</button>
+        <button type="button" class="tQuad" data-phi="135" aria-pressed="false">⚡ 怒 · 烦躁</button>
+        <button type="button" class="tQuad" data-phi="225" aria-pressed="false">☔ 哀 · 低落</button>
+        <button type="button" class="tQuad" data-phi="315" aria-pressed="false">♧ 乐 · 满足</button>
+      </div>
       <div class="tLine" id="tLine" role="slider" tabindex="0"
-
-
-           aria-label="此刻心情，可不选" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-
-
+           aria-label="心情强弱或左右倾向，可不选" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
         <div class="handle" id="tLineHandle" hidden></div>
-
-
       </div>
-
-
       <div class="tMoodRead" id="tMoodRead">未标注</div>
-
-
     </div>
 
 
