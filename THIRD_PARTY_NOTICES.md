@@ -16,6 +16,8 @@
 | **OpenAI Node SDK (`openai`)** | Apache-2.0 License | https://github.com/openai/openai-node |
 | **node-postgres (`pg`)** | MIT License | https://github.com/brianc/node-postgres |
 | **Vitest / happy-dom / fake-indexeddb** | MIT / Apache-2.0 | https://github.com/vitest-dev/vitest |
+| **shuding/liquid-glass** (SVG SDF 折射引擎) | MIT License | https://github.com/shuding/liquid-glass |
+| **mo · js (`mo.animocons-0.265.6.min.js`)** | MIT License | https://github.com/mojs/mojs |
 
 ---
 

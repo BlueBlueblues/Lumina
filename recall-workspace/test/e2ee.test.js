@@ -114,8 +114,9 @@ describe("client-side zero-knowledge E2EE sync envelope & multi-device lifecycle
     await resetLocalDb();
   });
 
-  it("encrypts sensitive diary fields with AES-256-GCM and round-trips cleanly", async () => {
+  it("encrypts sensitive diary fields with non-extractable AES-256-GCM CryptoKey and round-trips cleanly", async () => {
     const key = await deriveVaultKey("Independent-Pass-2026!", "vault-uuid-1");
+    expect(key.extractable).toBe(false);
     const plain = {
       id: "r1",
       title: "河边晚霞",
@@ -149,14 +150,16 @@ describe("client-side zero-knowledge E2EE sync envelope & multi-device lifecycle
     expect(decrypted.original).toEqual(plain.original);
   });
 
-  it("rejects decryption when using a different vault key", async () => {
-    const keyA = await deriveVaultKey("PASS-AAAA-1111-2222", "vault-1");
-    const keyB = await deriveVaultKey("PASS-BBBB-3333-4444", "vault-1");
+  it("rejects decryption when using a different vault key or different casing/symbols", async () => {
+    const keyA = await deriveVaultKey("Pass-Alpha-1111!", "vault-1");
+    const keyB = await deriveVaultKey("PASS-ALPHA-1111!", "vault-1");
+    const keyC = await deriveVaultKey("PassAlpha1111!", "vault-1");
     const encrypted = await encryptMemoryPayload(
       { id: "r2", title: "秘密", content: "只有我知道", tags: [], aiFacts: [], hasPhoto: false },
       keyA,
     );
     await expect(decryptMemoryPayload(encrypted, keyB)).rejects.toThrow();
+    await expect(decryptMemoryPayload(encrypted, keyC)).rejects.toThrow();
   });
 
   it("enforces Vault-level E2EE across Device A -> Device B without leaking ciphertext or advancing cursor on wrong passphrase", async () => {

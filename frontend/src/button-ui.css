@@ -1,0 +1,1003 @@
+/* ─────────────────────────────────────────────────────────────
+   光影志 · 「随心情自适应明暗琉璃」iOS 26 Liquid Glass 全局视觉体系
+   配合 shuding/liquid-glass SVG 位移折射引擎（liquid-glass-refract.js）
+   与胶囊滑动控制脚本（button-ui.js）
+   - 完整保留 koi_interactive.css 四态池景环境光影（晴日金光/翠池/烟雨/暮雨）
+   - 晴朗/平静/稍低落：高透晶莹白玉琉璃（清晰透出背景色彩与光影 + 深墨高对比文字）
+   - 很低落（暮雨）：玻璃与顶栏自动过渡为「烟黛墨玉暗琉璃 + 象牙白字」
+   - 主按钮（.coverEnter / .primary）：恒定保持「烟黛墨玉琉璃 + 白金鎏金棱边」视觉焦点
+   ───────────────────────────────────────────────────────────── */
+
+/* ---------- 1. 默认明亮光学底色与高对比深墨字阶 ---------- */
+html.koi-live body {
+  --ink: #162028;
+  --ink-2: #2d3842;
+  --muted: #4b5864;
+  --dim: #5d6a76;
+  --green-deep: #141d24;
+  --green: #26413b;
+}
+
+/* 回看 / 档案页：轻薄通透的亮雾底，既不闷暗也能衬托清晰深字 */
+html.koi-live body[data-screen="review"] .koiVeil {
+  background:
+    radial-gradient(60% 50% at 18% 12%, rgba(246, 243, 236, .66), rgba(246, 243, 236, .28) 62%, rgba(246, 243, 236, .38)),
+    linear-gradient(180deg, rgba(246, 243, 236, .34), rgba(246, 243, 236, .20) 50%, rgba(246, 243, 236, .34));
+}
+
+html.koi-live body[data-screen="archive"] .koiVeil {
+  background:
+    radial-gradient(60% 50% at 18% 12%, rgba(246, 243, 236, .58), rgba(246, 243, 236, .20) 62%, rgba(246, 243, 236, .28)),
+    linear-gradient(180deg, rgba(246, 243, 236, .26), rgba(246, 243, 236, .14) 50%, rgba(246, 243, 236, .26));
+}
+
+/* 压在池水上的标题/辅助文案保持高对比（在亮水面下清晰可读） */
+html.koi-live body[data-screen="home"] .overviewMain .date,
+html.koi-live body[data-screen="home"] .overviewCta .link {
+  color: #202a33;
+  text-shadow: 0 1px 10px rgba(255, 253, 246, 0.92), 0 0 2px rgba(255, 253, 246, 0.95);
+}
+
+html.koi-live body[data-screen="record"] .recordMain .date,
+html.koi-live body[data-screen="record"] .recordMain .sub,
+html.koi-live body[data-screen="record"] .recordMain h1,
+html.koi-live body[data-screen="review"] .reviewHead h1,
+html.koi-live body[data-screen="review"] .reviewHead p,
+html.koi-live body[data-screen="review"] .sumLead,
+html.koi-live body[data-screen="archive"] .archiveHead h1,
+html.koi-live body[data-screen="archive"] .archiveHead p {
+  text-shadow: 0 1px 12px rgba(255, 253, 246, 0.82);
+}
+
+/* ---------- 2. 悬浮晶莹琉璃顶栏（.top） ---------- */
+html.koi-live .top {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 254, 250, 0.72) 0%,
+    rgba(250, 248, 242, 0.48) 100%
+  );
+  backdrop-filter: blur(22px) saturate(195%) brightness(1.06);
+  -webkit-backdrop-filter: blur(22px) saturate(195%) brightness(1.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.74);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 26px rgba(14, 38, 42, 0.08);
+  transition: background 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease;
+}
+
+/* ---------- 3. 明亮晶透琉璃卡片与面板 ---------- */
+html.koi-live .panel,
+html.koi-live #screen-record .entry,
+html.koi-live body[data-screen="record"] .entry,
+html.koi-live #screen-record .entry--text,
+html.koi-live body[data-screen="record"] .entry--text,
+html.koi-live body[data-screen="archive"] #archiveAnalysis .contrastBox,
+html.koi-live body[data-screen="archive"] #archiveAnalysis .archiveNote,
+html.koi-live .er-workspace .er-search,
+html.koi-live .er-workspace .er-verdict,
+html.koi-live .er-workspace .er-panel,
+html.koi-live .er-workspace .er-refine,
+html.koi-live .er-workspace .er-compare,
+html.koi-live .er-workspace .er-trace {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 254, 250, 0.50) 0%,
+    rgba(252, 250, 244, 0.30) 54%,
+    rgba(255, 253, 248, 0.44) 100%
+  ) !important;
+  backdrop-filter: blur(18px) saturate(195%) brightness(1.08);
+  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.94),
+    inset 1px 0 1px rgba(255, 255, 255, 0.58),
+    inset 0 -1.5px 2px rgba(22, 48, 54, 0.08),
+    0 16px 38px rgba(14, 36, 40, 0.14),
+    0 2px 6px rgba(14, 36, 40, 0.08) !important;
+  transition:
+    transform 0.32s cubic-bezier(.22, .61, .36, 1),
+    background 0.8s ease,
+    border-color 0.6s ease,
+    box-shadow 0.4s ease,
+    color 0.6s ease;
+}
+
+/* 跟随指针的亮晶透表面镜面光晕 */
+html.koi-live .panel::after,
+html.koi-live #screen-record .entry::after,
+html.koi-live .er-workspace .er-search::after,
+html.koi-live .er-workspace .er-verdict::after,
+html.koi-live .er-workspace .er-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    360px circle at var(--lg-mx, 28%) var(--lg-my, 10%),
+    rgba(255, 255, 255, 0.36),
+    rgba(255, 248, 224, 0.12) 38%,
+    transparent 65%
+  );
+  opacity: 0.75;
+  transition: opacity 0.25s ease;
+}
+
+html.koi-live .panel > *,
+html.koi-live #screen-record .entry > *,
+html.koi-live .er-workspace .er-search > *,
+html.koi-live .er-workspace .er-verdict > *,
+html.koi-live .er-workspace .er-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+html.koi-live #screen-record .entry:hover,
+html.koi-live #screen-record .entry:focus-visible {
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 2px rgba(201, 162, 94, 0.18),
+    0 22px 46px rgba(14, 36, 40, 0.18),
+    0 0 18px rgba(255, 252, 240, 0.30) !important;
+}
+
+/* 菜单与弹窗：晶莹高透亮琉璃 */
+html.koi-live .menu {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 254, 251, 0.86) 0%,
+    rgba(248, 245, 238, 0.82) 100%
+  );
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    0 20px 48px rgba(14, 34, 40, 0.18);
+}
+
+html.koi-live .sheet1,
+html.koi-live .sheet2,
+html.koi-live .sheet3 {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 254, 251, 0.88) 0%,
+    rgba(249, 246, 239, 0.84) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    0 26px 64px rgba(12, 30, 36, 0.24);
+}
+
+/* 回忆工作台（.er-workspace）覆盖 recall-assets/style.css，保持通透亮琉璃 + 高对比深墨字 */
+html.koi-live .er-workspace {
+  --er-ink: #162028;
+  --er-dim: #4b5864;
+  --er-line: rgba(26, 36, 44, 0.14);
+  color: #162028;
+}
+
+html.koi-live .er-workspace h2,
+html.koi-live .er-workspace h3,
+html.koi-live .er-workspace h4 {
+  color: #141d24 !important;
+  text-shadow: 0 1px 12px rgba(255, 253, 246, 0.84);
+}
+
+html.koi-live .er-workspace .er-eyebrow,
+html.koi-live .er-workspace .er-intro p:not(.er-eyebrow),
+html.koi-live .er-workspace .er-hint,
+html.koi-live .er-workspace .er-stage,
+html.koi-live .er-workspace .er-search small,
+html.koi-live .er-workspace .er-verdict p {
+  color: #3a4752 !important;
+  text-shadow: 0 1px 8px rgba(255, 253, 246, 0.78);
+}
+
+html.koi-live .er-workspace .er-clue,
+html.koi-live .er-workspace .er-memory,
+html.koi-live .er-workspace .er-compare-side {
+  background: rgba(255, 254, 250, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 14px;
+}
+
+html.koi-live .er-workspace .er-clue.active,
+html.koi-live .er-workspace .er-memory.active {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(43, 86, 76, 0.52);
+  box-shadow: 0 4px 14px rgba(14, 36, 40, 0.10);
+}
+
+html.koi-live .er-workspace textarea,
+html.koi-live .er-workspace input,
+html.koi-live .er-workspace select {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(43, 53, 64, 0.16);
+  border-radius: 12px;
+  color: #162028;
+}
+
+/* ---------- 4. 心情环境联动：琉璃卡片与氛围随 4 种心情同步呼吸 ---------- */
+/* ☀ 愉快：暖阳流金透光琉璃 */
+body[data-screen="home"] #koiScene[data-weather="happy"] ~ #screen-home .panel {
+  border-color: rgba(255, 244, 206, 0.84) !important;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 253, 242, 0.52) 0%,
+    rgba(255, 248, 224, 0.28) 55%,
+    rgba(255, 251, 234, 0.44) 100%
+  ) !important;
+}
+
+/* ☂ 稍低落：微凉烟雨冷青琉璃 */
+body[data-screen="home"] #koiScene[data-weather="low"] ~ #screen-home .panel {
+  border-color: rgba(226, 242, 252, 0.72) !important;
+  background: linear-gradient(
+    155deg,
+    rgba(242, 249, 254, 0.48) 0%,
+    rgba(222, 238, 248, 0.28) 55%,
+    rgba(234, 245, 252, 0.42) 100%
+  ) !important;
+}
+
+/* ☔ 很低落（暮雨）：自动切换为「烟黛墨玉暗琉璃 + 象牙白字」 */
+body[data-screen="home"]:has(#koiScene[data-weather="sad"]) .top {
+  background: linear-gradient(
+    180deg,
+    rgba(11, 26, 36, 0.62) 0%,
+    rgba(8, 20, 29, 0.44) 100%
+  );
+  border-bottom-color: rgba(255, 250, 238, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 26px rgba(3, 12, 18, 0.28);
+}
+
+body[data-screen="home"]:has(#koiScene[data-weather="sad"]) .top .brand b {
+  color: #fcfaf4;
+}
+
+body[data-screen="home"]:has(#koiScene[data-weather="sad"]) .menuBtn {
+  background: rgba(255, 252, 246, 0.16);
+  border-color: rgba(255, 250, 238, 0.30);
+  color: #f8f5ee;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panel {
+  background: linear-gradient(
+    155deg,
+    rgba(16, 38, 52, 0.50) 0%,
+    rgba(9, 24, 34, 0.36) 54%,
+    rgba(14, 34, 46, 0.46) 100%
+  ) !important;
+  border-color: rgba(206, 228, 244, 0.30) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 253, 248, 0.36),
+    inset 0 -1.5px 2px rgba(138, 192, 224, 0.16),
+    0 20px 48px rgba(3, 12, 18, 0.42) !important;
+  color: #f6f3ec;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panel::after {
+  background: radial-gradient(
+    360px circle at var(--lg-mx, 28%) var(--lg-my, 10%),
+    rgba(220, 240, 255, 0.14),
+    transparent 65%
+  );
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panelHead {
+  border-bottom-color: rgba(255, 250, 238, 0.14);
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panelHead h2,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .hdate b,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .htxt,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .rdate b,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .rtext,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .rtxt {
+  color: #f8f5ee !important;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .hdate span,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .rdate span,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panelRange,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .weekTop span,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .weekSub,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .weekFoot,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panelFoot,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .day .label,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .barNum,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .empty {
+  color: #c8dae6 !important;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .hrow {
+  border-top-color: rgba(255, 250, 238, 0.12);
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .hrow:hover,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .hrow:focus-visible {
+  background: linear-gradient(90deg, rgba(255, 252, 244, 0.10), transparent 76%);
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .more,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .weekTop b,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .day.today .label {
+  color: #9ae0cf;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .row,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panelFoot {
+  border-color: rgba(255, 250, 238, 0.12);
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .bar--empty {
+  background: rgba(255, 252, 244, 0.24);
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .emptyAct {
+  background: rgba(255, 252, 246, 0.14);
+  border-color: rgba(255, 250, 238, 0.28);
+  color: #f8f5ee;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home #koiMoodBar {
+  background: linear-gradient(180deg, rgba(12, 28, 40, 0.56) 0%, rgba(8, 20, 30, 0.44) 100%) !important;
+  border-color: rgba(206, 228, 244, 0.28) !important;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home #koiMoodBar button[data-mood]:not([aria-pressed="true"]) {
+  color: rgba(226, 238, 248, 0.78);
+}
+
+/* ---------- 5. 按钮体系：主按钮（烟黛墨玉焦点琉璃） + 次按钮（明透晶莹琉璃） ---------- */
+.coverEnter,
+.primary,
+.btn.primary,
+html.koi-live .er-workspace .er-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 999px !important;
+  background: linear-gradient(
+    155deg,
+    rgba(24, 56, 64, 0.74) 0%,
+    rgba(11, 27, 34, 0.64) 55%,
+    rgba(19, 46, 54, 0.76) 100%
+  ) !important;
+  backdrop-filter: blur(20px) saturate(210%) brightness(1.08);
+  -webkit-backdrop-filter: blur(20px) saturate(210%) brightness(1.08);
+  color: #fcfaf4 !important;
+  border: 1px solid rgba(244, 224, 178, 0.66) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 253, 246, 0.72),
+    inset 0 -1.5px 2px rgba(201, 162, 94, 0.32),
+    0 12px 28px rgba(8, 24, 30, 0.26),
+    0 2px 6px rgba(8, 24, 30, 0.16),
+    0 0 0 1px rgba(201, 162, 94, 0.18) !important;
+  text-shadow: 0 1px 6px rgba(4, 14, 18, 0.42);
+  transition:
+    transform 0.32s cubic-bezier(0.32, 1.30, 0.50, 1),
+    box-shadow 0.30s ease,
+    border-color 0.26s ease,
+    background 0.26s ease;
+}
+
+.coverEnter {
+  padding: 13px 34px;
+  font-size: 13.5px;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+}
+
+.primary {
+  padding: 13px 30px;
+}
+
+.coverEnter::after,
+.primary::after,
+.btn.primary::after,
+html.koi-live .er-workspace .er-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    140px circle at var(--lg-mx, 50%) var(--lg-my, 15%),
+    rgba(255, 248, 222, 0.34),
+    rgba(154, 224, 207, 0.12) 45%,
+    transparent 74%
+  );
+  opacity: 0.55;
+  transition: opacity 0.24s ease;
+}
+
+.coverEnter::before,
+.primary::before,
+.btn.primary::before,
+html.koi-live .er-workspace .er-primary::before {
+  content: "";
+  position: absolute;
+  inset: -45% auto -45% -70%;
+  width: 56%;
+  background: linear-gradient(
+    112deg,
+    transparent 0%,
+    rgba(255, 252, 240, 0.08) 26%,
+    rgba(255, 244, 210, 0.44) 49%,
+    rgba(255, 255, 255, 0.54) 50%,
+    rgba(231, 197, 128, 0.32) 53%,
+    transparent 78%
+  );
+  transform: translateX(-40%) skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.72s cubic-bezier(.22, .61, .36, 1), opacity 0.24s ease;
+}
+
+@keyframes luminaGlassSweep {
+  0%, 60% { transform: translateX(-60%) skewX(-18deg); opacity: 0; }
+  68% { opacity: 0.9; }
+  90% { transform: translateX(330%) skewX(-18deg); opacity: 0.9; }
+  100% { transform: translateX(330%) skewX(-18deg); opacity: 0; }
+}
+
+.coverEnter::before {
+  animation: luminaGlassSweep 5.2s cubic-bezier(.22, .61, .36, 1) 1.1s infinite;
+}
+
+.coverEnter:hover:not(:disabled)::before,
+.coverEnter:focus-visible:not(:disabled)::before,
+.primary:hover:not(:disabled)::before,
+.primary:focus-visible:not(:disabled)::before,
+.btn.primary:hover:not(:disabled)::before,
+.btn.primary:focus-visible:not(:disabled)::before,
+html.koi-live .er-workspace .er-primary:hover:not(:disabled)::before,
+html.koi-live .er-workspace .er-primary:focus-visible:not(:disabled)::before {
+  animation: none;
+  opacity: 1;
+  transform: translateX(330%) skewX(-18deg);
+}
+
+.coverEnter:hover:not(:disabled),
+.primary:hover:not(:disabled),
+.btn.primary:hover:not(:disabled),
+html.koi-live .er-workspace .er-primary:hover:not(:disabled) {
+  background: linear-gradient(
+    155deg,
+    rgba(30, 68, 78, 0.82) 0%,
+    rgba(13, 33, 41, 0.74) 55%,
+    rgba(24, 56, 66, 0.84) 100%
+  ) !important;
+  border-color: rgba(255, 240, 200, 0.90) !important;
+  transform: translateY(-2px) scale(1.015);
+  box-shadow:
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.88),
+    inset 0 -1.5px 2px rgba(231, 197, 128, 0.42),
+    0 16px 34px rgba(8, 24, 30, 0.34),
+    0 0 24px rgba(231, 197, 128, 0.24) !important;
+}
+
+.coverEnter:hover:not(:disabled)::after,
+.primary:hover:not(:disabled)::after,
+.btn.primary:hover:not(:disabled)::after,
+html.koi-live .er-workspace .er-primary:hover:not(:disabled)::after {
+  opacity: 1;
+}
+
+.coverEnter:active:not(:disabled),
+.primary:active:not(:disabled),
+.btn.primary:active:not(:disabled),
+html.koi-live .er-workspace .er-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.955);
+  transition-duration: 0.10s;
+}
+
+.coverEnter > *,
+.primary > *,
+.btn.primary > *,
+html.koi-live .er-workspace .er-primary > * {
+  position: relative;
+  z-index: 1;
+}
+
+.coverEnter span,
+.primary span {
+  display: inline-block;
+  margin-left: 8px;
+  transition: transform 0.28s cubic-bezier(.22, .61, .36, 1);
+}
+
+.coverEnter:hover:not(:disabled) span,
+.primary:hover:not(:disabled) span {
+  transform: translateX(4px);
+}
+
+.primary:disabled,
+.primary[disabled],
+.btn.primary:disabled,
+.btn.primary[disabled],
+html.koi-live .er-workspace .er-primary:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 次按钮：明透白玉琉璃胶囊 */
+.btn:not(.primary):not(.ghost),
+.menuBtn,
+.calNav,
+.emptyAct,
+html.koi-live .er-workspace .er-link,
+html.koi-live .er-workspace .er-option,
+.reviewMore,
+.fchip {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 254, 250, 0.66) 0%,
+    rgba(246, 244, 238, 0.44) 100%
+  );
+  backdrop-filter: blur(16px) saturate(185%) brightness(1.05);
+  -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.05);
+  color: #1c262f;
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 1px rgba(20, 40, 46, 0.06),
+    0 4px 14px rgba(14, 34, 40, 0.08);
+  transition:
+    transform 0.26s cubic-bezier(0.32, 1.25, 0.50, 1),
+    background 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    color 0.22s ease;
+}
+
+.skip {
+  position: absolute !important;
+  right: 22px;
+  bottom: 54px;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: rgba(15, 32, 39, 0.48);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 250, 238, 0.42);
+  color: #faf7f0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 18px rgba(0, 0, 0, 0.18);
+  transition: transform 0.24s ease, background 0.22s ease;
+}
+
+.skip:hover:not(:disabled) {
+  background: rgba(18, 40, 48, 0.68);
+  transform: translateY(-1px);
+}
+
+.skip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.menuBtn {
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calNav {
+  border-radius: 9px;
+}
+
+.reviewMore {
+  padding: 7px 16px;
+  font-size: 11.5px;
+}
+
+.fchip {
+  padding: 5px 13px;
+}
+
+.fchip.active {
+  background: linear-gradient(
+    155deg,
+    rgba(24, 56, 64, 0.80) 0%,
+    rgba(11, 26, 33, 0.72) 100%
+  );
+  border-color: rgba(244, 224, 178, 0.68);
+  color: #fcfaf4;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 253, 246, 0.68),
+    0 6px 16px rgba(10, 26, 32, 0.22);
+}
+
+.btn:not(.primary):not(.ghost):hover:not(:disabled),
+.menuBtn:hover:not(:disabled),
+.calNav:hover:not(:disabled),
+.emptyAct:hover:not(:disabled),
+html.koi-live .er-workspace .er-link:hover:not(:disabled),
+html.koi-live .er-workspace .er-option:hover:not(:disabled),
+.reviewMore:hover:not(:disabled),
+.fchip:hover:not(.active) {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(250, 248, 242, 0.70) 100%
+  );
+  color: #111920;
+  border-color: rgba(201, 162, 94, 0.64);
+  transform: translateY(-1px) scale(1.01);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    0 8px 20px rgba(14, 34, 40, 0.12);
+}
+
+.btn:not(.primary):not(.ghost):active:not(:disabled),
+.menuBtn:active:not(:disabled),
+.calNav:active:not(:disabled),
+.emptyAct:active:not(:disabled),
+html.koi-live .er-workspace .er-link:active:not(:disabled),
+html.koi-live .er-workspace .er-option:active:not(:disabled),
+.reviewMore:active:not(:disabled),
+.fchip:active {
+  transform: scale(0.96);
+  transition-duration: 0.09s;
+}
+
+.cloudInline .btn {
+  flex: none;
+  padding: 7px 14px;
+  font-size: 11.5px;
+}
+
+.btn.ghost,
+.link,
+.more,
+.close {
+  border-radius: 999px;
+  transition: transform 0.18s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.btn.ghost:hover:not(:disabled) {
+  background: rgba(26, 36, 44, 0.07);
+  color: #141d24;
+}
+
+.btn.ghost:active:not(:disabled),
+.link:active:not(:disabled),
+.more:active:not(:disabled),
+.close:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* ---------- 6. 悬浮明透琉璃胶囊分段控件（.tabs / .viewTabs / .periodChips / #koiMoodBar） ---------- */
+.tabs,
+.viewTabs,
+.periodChips,
+#koiMoodBar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 254, 250, 0.56) 0%,
+    rgba(244, 240, 232, 0.42) 100%
+  ) !important;
+  backdrop-filter: blur(22px) saturate(200%) brightness(1.06);
+  -webkit-backdrop-filter: blur(22px) saturate(200%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.76) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.90),
+    inset 0 -1px 2px rgba(18, 42, 48, 0.06),
+    0 8px 22px rgba(14, 38, 42, 0.12) !important;
+  isolation: isolate;
+  transition: background 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease;
+}
+
+.viewTabs.small {
+  gap: 2px;
+  padding: 3px;
+}
+
+.tabs .tab,
+.viewTabs .viewTab,
+.periodChips .period,
+#koiMoodBar button[data-mood] {
+  position: relative;
+  z-index: 1;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  margin: 0;
+  white-space: nowrap;
+  color: #46535f;
+  transition:
+    color 0.24s ease,
+    transform 0.20s cubic-bezier(0.32, 1.25, 0.50, 1);
+}
+
+.tabs .tab {
+  padding: 7px 19px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.viewTabs .viewTab {
+  padding: 6px 16px;
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
+}
+
+.viewTabs.small .viewTab {
+  padding: 4px 12px;
+  font-size: 11.5px;
+}
+
+.periodChips .period {
+  padding: 5px 14px;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+}
+
+#koiMoodBar button[data-mood] {
+  min-height: 39px;
+  padding: 5px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.tabs .tab:hover,
+.viewTabs .viewTab:hover,
+.periodChips .period:hover,
+#koiMoodBar button[data-mood]:hover {
+  color: #141d24;
+}
+
+.tabs .tab:active,
+.viewTabs .viewTab:active,
+.periodChips .period:active,
+#koiMoodBar button[data-mood]:active {
+  transform: scale(0.955) !important;
+}
+
+/* 滑动液滴琉璃胶囊指示器（.lui-pill） */
+.lui-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition:
+    transform 0.36s cubic-bezier(0.32, 1.30, 0.50, 1),
+    width 0.36s cubic-bezier(0.32, 1.30, 0.50, 1),
+    background 0.28s ease,
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    opacity 0.18s ease;
+}
+
+.viewTabs.small > .lui-pill {
+  top: 3px;
+  bottom: 3px;
+}
+
+.lui-ready > .lui-pill {
+  opacity: 1;
+}
+
+.lui-ready.lui-no-anim > .lui-pill {
+  transition: none !important;
+}
+
+/* 导航/子视图：晶莹凸面亮琉璃胶囊 */
+.tabs > .lui-pill,
+.viewTabs > .lui-pill {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(248, 245, 238, 0.72) 100%
+  );
+  border: 1px solid rgba(201, 162, 94, 0.42);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 2px rgba(20, 42, 48, 0.06),
+    0 4px 12px rgba(14, 36, 40, 0.12);
+}
+
+.tabs .tab.active,
+.viewTabs .viewTab.active {
+  color: #141d24 !important;
+  font-weight: 600;
+}
+
+/* 周期切换：保持烟黛墨玉高亮胶囊，和主按钮呼应 */
+.periodChips > .lui-pill {
+  background: linear-gradient(
+    155deg,
+    rgba(24, 56, 64, 0.80) 0%,
+    rgba(11, 27, 34, 0.72) 100%
+  );
+  border: 1px solid rgba(244, 224, 178, 0.58);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 253, 246, 0.65),
+    0 4px 12px rgba(10, 26, 32, 0.22);
+}
+
+.periodChips .period.active {
+  color: #fcfaf4 !important;
+  font-weight: 500;
+}
+
+/* #koiMoodBar 四态琉璃心情胶囊 */
+#koiMoodBar > .lui-pill {
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.94),
+    0 4px 14px rgba(14, 36, 40, 0.16);
+}
+
+#koiMoodBar > .lui-pill[data-mood="happy"] {
+  background: linear-gradient(145deg, rgba(255, 251, 232, 0.90) 0%, rgba(255, 228, 152, 0.82) 100%);
+  border-color: rgba(216, 150, 28, 0.72);
+}
+
+#koiMoodBar > .lui-pill[data-mood="calm"] {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(216, 242, 231, 0.82) 100%);
+  border-color: rgba(47, 122, 99, 0.68);
+}
+
+#koiMoodBar > .lui-pill[data-mood="low"] {
+  background: linear-gradient(145deg, rgba(244, 250, 255, 0.90) 0%, rgba(196, 226, 246, 0.82) 100%);
+  border-color: rgba(63, 120, 158, 0.68);
+}
+
+#koiMoodBar > .lui-pill[data-mood="sad"] {
+  background: linear-gradient(155deg, rgba(28, 56, 76, 0.84) 0%, rgba(14, 30, 44, 0.80) 100%);
+  border-color: rgba(231, 197, 128, 0.68);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.36), 0 5px 16px rgba(6, 18, 28, 0.36);
+}
+
+#koiMoodBar.lui-ready button[data-mood="happy"][aria-pressed="true"] { color: #5a3800 !important; font-weight: 700; }
+#koiMoodBar.lui-ready button[data-mood="calm"][aria-pressed="true"]  { color: #123c2f !important; font-weight: 700; }
+#koiMoodBar.lui-ready button[data-mood="low"][aria-pressed="true"]   { color: #153b54 !important; font-weight: 700; }
+#koiMoodBar.lui-ready button[data-mood="sad"][aria-pressed="true"]   { color: #f6f9fc !important; font-weight: 700; }
+
+/* JS 未就绪兜底 */
+.tabs:not(.lui-ready) .tab.active,
+.viewTabs:not(.lui-ready) .viewTab.active {
+  background: rgba(255, 255, 255, 0.82) !important;
+  color: #141d24;
+}
+
+.periodChips:not(.lui-ready) .period.active {
+  background: rgba(20, 44, 52, 0.78) !important;
+  color: #fcfaf4;
+}
+
+/* ---------- 7. 焦点环、移动端与无障碍降动效 ---------- */
+.coverEnter:focus-visible,
+.primary:focus-visible,
+.btn:focus-visible,
+.skip:focus-visible,
+.menuBtn:focus-visible,
+.calNav:focus-visible,
+.tab:focus-visible,
+.viewTab:focus-visible,
+.period:focus-visible,
+.fchip:focus-visible,
+.reviewMore:focus-visible,
+#koiMoodBar button[data-mood]:focus-visible {
+  outline: 2px solid rgba(201, 162, 94, 0.88);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .topIn {
+    padding-bottom: 10px;
+  }
+  .tabs--right {
+    order: 3;
+    width: 100%;
+    margin: 2px 0 0;
+    padding: 4px;
+    gap: 2px;
+    justify-content: stretch;
+  }
+  .tabs--right .tab {
+    flex: 1 1 0;
+    text-align: center;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+  .viewTabs .viewTab {
+    padding: 6px 12px;
+  }
+  .periodChips {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .periodChips::-webkit-scrollbar {
+    display: none;
+  }
+  .periodChips .period {
+    padding: 5px 11px;
+  }
+}
+
+body.no-motion .coverEnter::before,
+body.no-motion .primary::before,
+body.no-motion .btn.primary::before,
+html.koi-live body.no-motion .er-workspace .er-primary::before {
+  animation: none !important;
+  display: none !important;
+}
+
+body.no-motion .coverEnter,
+body.no-motion .coverEnter span,
+body.no-motion .primary,
+body.no-motion .primary span,
+body.no-motion .btn,
+body.no-motion .skip,
+body.no-motion .menuBtn,
+body.no-motion .calNav,
+body.no-motion .fchip,
+body.no-motion .reviewMore,
+body.no-motion .lui-pill,
+body.no-motion #koiMoodBar button[data-mood] {
+  transition: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverEnter::before,
+  .primary::before,
+  .btn.primary::before,
+  html.koi-live .er-workspace .er-primary::before {
+    animation: none !important;
+    display: none !important;
+  }
+  .coverEnter,
+  .coverEnter span,
+  .primary,
+  .primary span,
+  .btn,
+  .skip,
+  .menuBtn,
+  .calNav,
+  .fchip,
+  .reviewMore,
+  .lui-pill,
+  #koiMoodBar button[data-mood] {
+    transition: none !important;
+  }
+}

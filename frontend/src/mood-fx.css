@@ -1,0 +1,226 @@
+/* ─────────────────────────────────────────────────────────────
+   心情按钮「墨池」点击反馈 v2 · 独立外挂样式
+   落墨 → 水纹 → 散墨，只用 transform / opacity，不改动原文件
+   ───────────────────────────────────────────────────────────── */
+
+#koiMoodBar button {
+  position: relative;
+  isolation: isolate;
+  /* 默认（平静）色板 */
+  --mfx-ink: 28, 74, 60;
+  --mfx-ink-a: .30;
+  --mfx-ripple: 44, 116, 94;
+  --mfx-glow: 240, 252, 246;
+  --mfx-mote: 26, 70, 56;
+}
+
+#koiMoodBar button[data-mood="happy"] {
+  --mfx-ink: 92, 62, 18;
+  --mfx-ink-a: .26;
+  --mfx-ripple: 184, 138, 46;
+  --mfx-glow: 255, 246, 214;
+  --mfx-mote: 92, 62, 20;
+}
+
+#koiMoodBar button[data-mood="calm"] {
+  --mfx-ink: 28, 74, 60;
+  --mfx-ink-a: .30;
+  --mfx-ripple: 44, 116, 94;
+  --mfx-glow: 240, 252, 246;
+  --mfx-mote: 26, 70, 56;
+}
+
+#koiMoodBar button[data-mood="low"] {
+  --mfx-ink: 24, 70, 94;
+  --mfx-ink-a: .28;
+  --mfx-ripple: 46, 118, 150;
+  --mfx-glow: 232, 246, 255;
+  --mfx-mote: 24, 72, 96;
+}
+
+/* 很低落：未选中时按钮是浅底，仍用深青墨；选中后在 JS 里改挂青白墨 */
+#koiMoodBar button[data-mood="sad"] {
+  --mfx-ink: 26, 72, 96;
+  --mfx-ink-a: .28;
+  --mfx-ripple: 48, 116, 150;
+  --mfx-glow: 232, 246, 255;
+  --mfx-mote: 26, 72, 96;
+}
+
+/* ── 三层结构：裁切墨晕 / 溢出波纹 / 内容 ── */
+#koiMoodBar button > .mfx-clip,
+#koiMoodBar button > .mfx-field {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  margin: 0;
+  font-size: 0;
+  line-height: 0;
+}
+
+#koiMoodBar button > .mfx-clip { overflow: hidden; }
+#koiMoodBar button > .mfx-field { overflow: visible; }
+
+#koiMoodBar button > .mfx-content {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* 抵消原样式对内容包装层的放大，避免二次缩放 */
+#koiMoodBar button[aria-pressed="true"] > .mfx-content { transform: none; }
+
+/* ── 墨滴：核心 + 外晕，两层叠出“渗进纸里”的软边 ── */
+.mfx-ink,
+.mfx-halo,
+.mfx-ripple,
+.mfx-mote {
+  position: absolute;
+  left: var(--fx, 50%);
+  top: var(--fy, 50%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.mfx-ink {
+  width: 64px;
+  height: 60px;
+  border-radius: 48% 52% 46% 54% / 54% 46% 52% 48%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(var(--mfx-ink), var(--mfx-ink-a)) 0%,
+    rgba(var(--mfx-ink), calc(var(--mfx-ink-a) * .62)) 34%,
+    rgba(var(--mfx-ink), calc(var(--mfx-ink-a) * .24)) 62%,
+    transparent 82%
+  );
+  filter: blur(.6px);
+  animation: mfx-ink 620ms cubic-bezier(.17, .86, .28, 1) forwards;
+}
+
+.mfx-halo {
+  width: 92px;
+  height: 84px;
+  border-radius: 52% 48% 54% 46% / 46% 54% 48% 52%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(var(--mfx-ink), calc(var(--mfx-ink-a) * .42)) 0%,
+    rgba(var(--mfx-ink), calc(var(--mfx-ink-a) * .16)) 46%,
+    transparent 78%
+  );
+  filter: blur(3px);
+  animation: mfx-halo 780ms cubic-bezier(.2, .8, .3, 1) forwards;
+}
+
+/* ── 水纹：两圈细边椭圆，错开 90ms 先后荡开 ── */
+.mfx-ripple {
+  width: 70px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--mfx-ripple), .52);
+  box-shadow:
+    0 0 4px rgba(var(--mfx-glow), .55),
+    inset 0 0 3px rgba(var(--mfx-glow), .32);
+  opacity: 0;
+  animation: mfx-ripple 640ms cubic-bezier(.16, .84, .3, 1) var(--delay, 0ms) forwards;
+}
+
+.mfx-ripple--b {
+  width: 88px;
+  height: 80px;
+  border-color: rgba(var(--mfx-ripple), .34);
+  box-shadow: 0 0 3px rgba(var(--mfx-glow), .42);
+  animation-duration: 720ms;
+}
+
+/* ── 墨星：不规则小颗粒，向外减速散开 ── */
+.mfx-mote {
+  width: var(--sz, 5px);
+  height: var(--sz, 5px);
+  border-radius: 46% 54% 58% 42% / 52% 46% 44% 56%;
+  background: radial-gradient(
+    circle at 42% 40%,
+    rgba(var(--mfx-mote), var(--alpha, .6)) 0%,
+    rgba(var(--mfx-mote), calc(var(--alpha, .6) * .7)) 34%,
+    rgba(var(--mfx-mote), calc(var(--alpha, .6) * .28)) 62%,
+    transparent 84%
+  );
+  filter: blur(.3px);
+  opacity: 0;
+  animation: mfx-mote var(--dur, 560ms) cubic-bezier(.14, .86, .3, 1) var(--delay, 0ms) forwards;
+}
+
+/* 降级：只留一次轻柔亮起 */
+.mfx-glow {
+  width: 74px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--mfx-glow), .5) 0%, transparent 72%);
+  animation: mfx-glow 380ms ease-out forwards;
+}
+
+@keyframes mfx-ink {
+  0%   { transform: translate3d(-50%, -50%, 0) scale(.18); opacity: 0; }
+  10%  { opacity: 1; }
+  38%  { transform: translate3d(-50%, -50%, 0) scale(.72); opacity: .96; }
+  64%  { transform: translate3d(-50%, -50%, 0) scale(1);   opacity: .70; }
+  100% { transform: translate3d(-50%, -50%, 0) scale(1.24); opacity: 0; }
+}
+
+@keyframes mfx-halo {
+  0%   { transform: translate3d(-50%, -50%, 0) scale(.28); opacity: 0; }
+  22%  { opacity: .52; }
+  100% { transform: translate3d(-50%, -50%, 0) scale(1.5); opacity: 0; }
+}
+
+@keyframes mfx-ripple {
+  0%   { transform: translate3d(-50%, -50%, 0) scale(.16); opacity: 0; }
+  12%  { opacity: .95; }
+  46%  { opacity: .5; }
+  100% { transform: translate3d(-50%, -50%, 0) scale(1.05); opacity: 0; }
+}
+
+@keyframes mfx-mote {
+  0% {
+    transform: translate3d(-50%, -50%, 0) rotate(var(--rot, 0deg)) scale(.32);
+    opacity: 0;
+  }
+  14% { opacity: 1; }
+  58% { opacity: .68; }
+  100% {
+    transform:
+      translate3d(-50%, -50%, 0)
+      translate3d(var(--dx, 18px), var(--dy, -10px), 0)
+      rotate(var(--rot, 0deg))
+      scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes mfx-glow {
+  0%   { transform: translate3d(-50%, -50%, 0) scale(.84); opacity: 0; }
+  30%  { opacity: .62; }
+  100% { transform: translate3d(-50%, -50%, 0) scale(.84); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mfx-ripple,
+  .mfx-mote { display: none; }
+  .mfx-ink {
+    animation: mfx-glow 380ms ease-out forwards;
+  }
+  .mfx-halo { display: none; }
+}
+
+body.no-motion .mfx-ripple,
+body.no-motion .mfx-mote { display: none; }
+
+body.no-motion .mfx-ink {
+  animation: mfx-glow 380ms ease-out forwards;
+}
+
+body.no-motion .mfx-halo { display: none; }

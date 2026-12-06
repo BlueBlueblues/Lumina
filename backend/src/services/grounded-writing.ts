@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { deepSeek } from "../providers/deepseek.provider.js";
+import { deepSeek, parseJson } from "../providers/deepseek.provider.js";
 import type { TextMessage } from "../providers/deepseek.provider.js";
 
 export interface Sentence { id: string; text: string; kind: "user" | "observation" | "mood" }
@@ -38,7 +38,7 @@ export async function* streamGroundedText(sources: Sentence[], signal?: AbortSig
       if(source&&!emitted.has(id)){emitted.add(id);yield {type:"sentence" as const,id,text:source.text};}
     }
   }
-  const parsed=selectionSchema.parse(JSON.parse(raw));
+  const parsed=parseJson(raw,selectionSchema);
   const text=renderSelection(bounded,parsed.selected)||bounded.slice(0,8).map(s=>s.text).join("\n");
   yield {type:"done" as const,text,sourceMode:"extractive"};
 }

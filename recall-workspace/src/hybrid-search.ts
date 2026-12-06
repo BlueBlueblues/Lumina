@@ -15,12 +15,23 @@ export interface LocalEmbedder {
   embed(text: string): Promise<Float32Array> | Float32Array;
 }
 
+const MAX_VECTOR_CACHE = 4000;
+const localVectorCache = new Map<string, Float32Array>();
+const customVectorCache = new Map<string, Float32Array>();
+
 let customEmbedder: LocalEmbedder | null = null;
 export function setLocalEmbedder(embedder: LocalEmbedder | null): void {
+  if (customEmbedder !== embedder) {
+    customVectorCache.clear();
+  }
   customEmbedder = embedder;
 }
 export function getLocalEmbedder(): LocalEmbedder | null {
   return customEmbedder;
+}
+export function clearVectorCache(): void {
+  localVectorCache.clear();
+  customVectorCache.clear();
 }
 
 export const SYNONYM_CLUSTERS: string[][] = [
@@ -118,9 +129,32 @@ function fnv1a(str: string): number {
   return h >>> 0;
 }
 
+function normalizeL2(vec: Float32Array): Float32Array {
+  let norm = 0;
+  for (let i = 0; i < vec.length; i++) norm += vec[i]! * vec[i]!;
+  norm = Math.sqrt(norm);
+  if (norm > 0) {
+    const out = new Float32Array(vec.length);
+    for (let i = 0; i < vec.length; i++) out[i] = vec[i]! / norm;
+    return out;
+  }
+  return vec;
+}
+
+function cacheSet(cache: Map<string, Float32Array>, key: string, val: Float32Array): void {
+  if (cache.size >= MAX_VECTOR_CACHE) {
+    const firstKey = cache.keys().next().value;
+    if (firstKey !== undefined) cache.delete(firstKey);
+  }
+  cache.set(key, val);
+}
+
 export function computeLocalSemanticVector(text: string): Float32Array {
-  const vec = new Float32Array(TOTAL_DIMS);
   const lower = text.toLowerCase();
+  const cached = localVectorCache.get(lower);
+  if (cached) return cached;
+
+  const vec = new Float32Array(TOTAL_DIMS);
 
   // 1. Semantic concept projection (affirmative-aware)
   for (let c = 0; c < CONCEPT_DIMS; c++) {
@@ -152,13 +186,18 @@ export function computeLocalSemanticVector(text: string): Float32Array {
     vec[dim] += sign * 0.9;
   }
 
-  // L2 normalize
-  let norm = 0;
-  for (let i = 0; i < TOTAL_DIMS; i++) norm += vec[i]! * vec[i]!;
-  norm = Math.sqrt(norm);
-  if (norm > 0) {
-    for (let i = 0; i < TOTAL_DIMS; i++) vec[i] = vec[i]! / norm;
-  }
+  const normalized = normalizeL2(vec);
+  cacheSet(localVectorCache, lower, normalized);
+  return normalized;
+}
+
+async function computeCustomEmbedding(text: string): Promise<Float32Array> {
+  const cached = customVectorCache.get(text);
+  if (cached) return cached;
+  if (!customEmbedder) return computeLocalSemanticVector(text);
+  const raw = await customEmbedder.embed(text);
+  const vec = normalizeL2(raw instanceof Float32Array ? raw : new Float32Array(raw));
+  cacheSet(customVectorCache, text, vec);
   return vec;
 }
 
@@ -178,18 +217,16 @@ export interface ScoredMemory {
   semanticScore: number;
 }
 
-/**
- * 端侧混合检索核心实现（支持 keyword / synonym / hybrid 三种模式便于消融评测）
- */
-export function rankMemoriesHybrid(
-  memories: Memory[],
-  rawTerms: string[],
-  mode: RetrievalMode = "hybrid",
-): ScoredMemory[] {
-  const { exact, expanded } = expandQueryTerms(rawTerms);
-  if (!exact.length || !memories.length) return [];
+interface PreparedDoc {
+  memory: Memory;
+  original: string;
+  image: string;
+  generated: string;
+  len: number;
+}
 
-  const docs = memories.map((memory) => {
+function prepareDocs(memories: Memory[]): PreparedDoc[] {
+  return memories.map((memory) => {
     const original = memory.sources
       .filter((s) => s.origin !== "image_model")
       .map((s) => s.text)
@@ -204,46 +241,43 @@ export function rankMemoriesHybrid(
     const len = Math.max(1, original.length + image.length * 0.5 + generated.length * 0.25);
     return { memory, original, image, generated, len };
   });
+}
 
-  if (mode === "keyword") {
-    return docs
-      .flatMap(({ memory, original, image, generated }) => {
-        const s = exact.reduce((n, t) => {
-          if (original.includes(t)) return n + 4;
-          if (image.includes(t)) return n + 2;
-          if (generated.includes(t)) return n + 1;
-          return n;
-        }, 0);
-        return s > 0 ? [{ memory, score: s, bm25Score: s, semanticScore: 0 }] : [];
-      })
-      .sort((a, b) => b.score - a.score || b.memory.date.localeCompare(a.memory.date));
-  }
-
-  if (mode === "synonym") {
-    return docs
-      .flatMap(({ memory, original, image, generated }) => {
-        const s = exact.reduce((n, t) => {
-          if (original.includes(t)) return n + 4;
-          if (image.includes(t)) return n + 2;
-          if (generated.includes(t)) return n + 1;
+function scoreKeywordOrSynonym(
+  docs: PreparedDoc[],
+  exact: string[],
+  expanded: Map<string, string[]>,
+  mode: "keyword" | "synonym",
+): ScoredMemory[] {
+  return docs
+    .flatMap(({ memory, original, image, generated }) => {
+      const s = exact.reduce((n, t) => {
+        if (original.includes(t)) return n + 4;
+        if (image.includes(t)) return n + 2;
+        if (generated.includes(t)) return n + 1;
+        if (mode === "synonym") {
           const syns = expanded.get(t) ?? [];
           if (syns.some((syn) => includesAffirmative(original, syn))) return n + 2.5;
           if (syns.some((syn) => includesAffirmative(image, syn))) return n + 1.2;
           if (syns.some((syn) => includesAffirmative(generated, syn))) return n + 0.5;
-          return n;
-        }, 0);
-        return s > 0 ? [{ memory, score: s, bm25Score: s, semanticScore: 0 }] : [];
-      })
-      .sort((a, b) => b.score - a.score || b.memory.date.localeCompare(a.memory.date));
-  }
+        }
+        return n;
+      }, 0);
+      return s > 0 ? [{ memory, score: s, bm25Score: s, semanticScore: 0 }] : [];
+    })
+    .sort((a, b) => b.score - a.score || b.memory.date.localeCompare(a.memory.date));
+}
 
-  // Hybrid Mode: BM25F + Dense Concept/Char-Bigram Semantic Vector + RRF Fusion
+function computeBm25Scores(
+  docs: PreparedDoc[],
+  exact: string[],
+  expanded: Map<string, string[]>,
+): number[] {
   const N = docs.length;
   const avgLen = docs.reduce((acc, d) => acc + d.len, 0) / N;
   const k1 = 1.5;
   const b = 0.75;
 
-  // Compute corpus document frequency (df) for exact terms and their expanded synonyms
   const dfExact = new Map<string, number>();
   for (const t of exact) {
     let df = 0;
@@ -261,9 +295,7 @@ export function rankMemoriesHybrid(
     dfExact.set(t, df);
   }
 
-  // Stage 1: BM25F sparse scoring
-  const queryVec = computeLocalSemanticVector(exact.join(" "));
-  const scored = docs.map((d) => {
+  return docs.map((d) => {
     let bm25 = 0;
     const dlNorm = 1 - b + b * (d.len / avgLen);
 
@@ -271,7 +303,6 @@ export function rankMemoriesHybrid(
       const df = dfExact.get(t) ?? 0;
       const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
 
-      // Weighted term frequency across trust tiers: user(4.0) > image_model(1.8) > generated(0.8)
       const tfOrigExact = d.original.includes(t) ? Math.max(1, countAffirmative(d.original, t)) : 0;
       const tfImgExact = d.image.includes(t) ? 1 : 0;
       const tfGenExact = d.generated.includes(t) ? 1 : 0;
@@ -288,7 +319,6 @@ export function rankMemoriesHybrid(
           else if (includesAffirmative(d.image, syn)) synImg++;
           else if (includesAffirmative(d.generated, syn)) synGen++;
         }
-        // Cap synonym contribution so exact match always dominates
         tfWeighted += Math.min(2, synOrig) * 2.4 + Math.min(1, synImg) * 1.1 + Math.min(1, synGen) * 0.4;
       }
 
@@ -296,18 +326,21 @@ export function rankMemoriesHybrid(
         bm25 += idf * ((tfWeighted * (k1 + 1)) / (tfWeighted + k1 * dlNorm));
       }
     }
-
-    // Stage 2: Client-side semantic vector cosine similarity (user original text prioritized)
-    const docVecText = d.original || d.image || d.generated;
-    const sem = cosineSimilarity(queryVec, computeLocalSemanticVector(docVecText));
-    return { memory: d.memory, bm25Score: bm25, semanticScore: sem };
+    return bm25;
   });
+}
 
-  // Keep candidates that have either BM25 hit or strong semantic similarity (>= 0.22)
-  const active = scored.filter((item) => item.bm25Score > 0 || item.semanticScore >= 0.22);
+function fuseRrf(
+  scored: Array<{ memory: Memory; bm25Score: number; semanticScore: number }>,
+  semActiveThreshold: number,
+  bm25Weight: number,
+  semWeight: number,
+): ScoredMemory[] {
+  const active = scored.filter(
+    (item) => item.bm25Score > 0 || item.semanticScore >= semActiveThreshold,
+  );
   if (!active.length) return [];
 
-  // Reciprocal Rank Fusion (RRF, k = 60) combining BM25F rank + Semantic Vector rank
   const RRF_K = 60;
   const byBm25 = [...active].sort((a, b) => b.bm25Score - a.bm25Score || b.semanticScore - a.semanticScore);
   const bySem = [...active].sort((a, b) => b.semanticScore - a.semanticScore || b.bm25Score - a.bm25Score);
@@ -321,9 +354,8 @@ export function rankMemoriesHybrid(
     .map((item) => {
       const rB = bm25Rank.get(item.memory.id) ?? active.length;
       const rS = semRank.get(item.memory.id) ?? active.length;
-      // Sparse BM25F weighted 0.68, Dense Semantic Rerank weighted 0.32 + raw BM25 tie-breaker
-      const bm25Rrf = item.bm25Score > 0 ? 0.68 / (RRF_K + rB) : 0;
-      const semRrf = item.semanticScore > 0.08 ? 0.32 / (RRF_K + rS) : 0;
+      const bm25Rrf = item.bm25Score > 0 ? bm25Weight / (RRF_K + rB) : 0;
+      const semRrf = item.semanticScore > 0.08 ? semWeight / (RRF_K + rS) : 0;
       const fused = bm25Rrf + semRrf + item.bm25Score * 0.0005 + Math.max(0, item.semanticScore) * 0.001;
       return {
         memory: item.memory,
@@ -333,4 +365,64 @@ export function rankMemoriesHybrid(
       };
     })
     .sort((a, b) => b.score - a.score || b.memory.date.localeCompare(a.memory.date));
+}
+
+/**
+ * 端侧混合检索核心实现（支持 keyword / synonym / hybrid 三种模式便于消融评测）
+ */
+export function rankMemoriesHybrid(
+  memories: Memory[],
+  rawTerms: string[],
+  mode: RetrievalMode = "hybrid",
+): ScoredMemory[] {
+  const { exact, expanded } = expandQueryTerms(rawTerms);
+  if (!exact.length || !memories.length) return [];
+
+  const docs = prepareDocs(memories);
+  if (mode === "keyword" || mode === "synonym") {
+    return scoreKeywordOrSynonym(docs, exact, expanded, mode);
+  }
+
+  const bm25Scores = computeBm25Scores(docs, exact, expanded);
+  const queryVec = computeLocalSemanticVector(exact.join(" "));
+  const scored = docs.map((d, idx) => {
+    const docVecText = d.original || d.image || d.generated;
+    const sem = cosineSimilarity(queryVec, computeLocalSemanticVector(docVecText));
+    return { memory: d.memory, bm25Score: bm25Scores[idx]!, semanticScore: sem };
+  });
+
+  return fuseRrf(scored, 0.22, 0.68, 0.32);
+}
+
+/**
+ * 异步端侧混合检索：若通过 setLocalEmbedder() 注册了 WebGPU/ONNX 神经向量模型，
+ * 则真实调用 customEmbedder 进行查询与文档编码并执行 BM25F + Neural RRF 融合；
+ * 未注册时自动回退至同步 96 维概念轴/子词哈希混合检索。
+ */
+export async function rankMemoriesHybridAsync(
+  memories: Memory[],
+  rawTerms: string[],
+  mode: RetrievalMode = "hybrid",
+): Promise<ScoredMemory[]> {
+  if (!customEmbedder || mode !== "hybrid") {
+    return rankMemoriesHybrid(memories, rawTerms, mode);
+  }
+
+  const { exact, expanded } = expandQueryTerms(rawTerms);
+  if (!exact.length || !memories.length) return [];
+
+  const docs = prepareDocs(memories);
+  const bm25Scores = computeBm25Scores(docs, exact, expanded);
+  const queryVec = await computeCustomEmbedding(exact.join(" "));
+  const docVecs = await Promise.all(
+    docs.map((d) => computeCustomEmbedding(d.original || d.image || d.generated)),
+  );
+
+  const scored = docs.map((d, idx) => ({
+    memory: d.memory,
+    bm25Score: bm25Scores[idx]!,
+    semanticScore: cosineSimilarity(queryVec, docVecs[idx]!),
+  }));
+
+  return fuseRrf(scored, 0.25, 0.50, 0.50);
 }

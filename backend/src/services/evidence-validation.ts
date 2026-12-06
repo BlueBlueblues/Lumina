@@ -64,7 +64,7 @@ function hasSemanticOpposite(clue: string, quote: string): boolean {
 export function relationIsPossible(clue: string, quote: string, status: string) {
   const keys = terms(clue);
   const negativeClue = new RegExp(NEGATION.source).test(clue);
-  const negativeChunks = [...quote.matchAll(new RegExp(`([^，,。！？；\n]{0,12})(?:${NEGATION.source})([^。！？；\n]{0,40})`,"g"))];
+  const negativeChunks = [...quote.matchAll(new RegExp(`([^，,。！？；\n]{0,12})(?:${NEGATION.source})([^，,。！？；\n]{0,40})`,"g"))];
   const negativeQuote = negativeChunks.some(m=>keys.some(key=>(m[1]??"").includes(key)||(m[2]??"").includes(key)));
   const semanticOpposite = hasSemanticOpposite(clue, quote);
   if (status === "conflict" && semanticOpposite && !negativeClue) return true;

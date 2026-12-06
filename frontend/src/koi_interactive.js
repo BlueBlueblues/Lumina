@@ -333,19 +333,26 @@
         ctx.fill();
       }
 
-      // 暖阳水面浮光点点
+      ctx.restore();
+    }
+
+    if (sun > .025) {
+      // 短笔触随水面闪动，保持平静天气的光线很淡。
       for (const sp of sparkles) {
         if (!waterAt(sp.x, sp.y) || foregroundAt(sp.x, sp.y)) continue;
-        const pulse = .5 + .5 * Math.sin(clock * sp.speed + sp.phase);
-        const alpha = beamStrength * pulse * .72;
-        if (alpha < .08) continue;
+        const pulse = .5 + .5 * Math.sin(Math.floor(clock * 12) / 12 * sp.speed + sp.phase);
+        const alpha = Math.min(.78, sun * 2.5) * pulse ** 2;
+        if (alpha < .035) continue;
+        const length = sp.r * (1.9 + pulse * 1.6);
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = '#fff6cf';
+        ctx.strokeStyle = '#fff6cf';
+        ctx.lineWidth = 1.1;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.r * (.7 + pulse * .45), 0, tau);
-        ctx.fill();
+        ctx.moveTo(sp.x - length, sp.y + .6);
+        ctx.quadraticCurveTo(sp.x, sp.y - 1.1, sp.x + length, sp.y);
+        ctx.stroke();
       }
-      ctx.restore();
     }
     ctx.restore();
   }
@@ -383,6 +390,7 @@
       radius: fromRain ? (heavy ? rand(22, 42) : rand(16, 28)) : rand(48, 64),
       fromRain,
       heavy: fromRain && heavy,
+      angle: fromRain ? 0 : rand(0, tau),
     });
   }
 
@@ -393,26 +401,64 @@
       const t = item.life / item.duration;
       if (t >= 1) { list.splice(i, 1); continue; }
       const x = item.x, y = item.y;
+      if (!item.fromRain) {
+        drawTouchRipple(item, t);
+        continue;
+      }
       const radius = item.radius * (1 - (1 - t) ** 2);
-      const count = item.fromRain ? (item.heavy ? 2 : 1) : 2;
+      const count = item.heavy ? 2 : 1;
       for (let ring = 0; ring < count; ring++) {
-        const r = radius - ring * (item.fromRain ? 7 : 9);
+        const r = radius - ring * 7;
         if (r <= 0) continue;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, tau);
-        ctx.lineWidth = item.fromRain ? (item.heavy ? 1.45 : 1.15) : 1.75;
-        const baseAlpha = item.fromRain ? (item.heavy ? .76 : .58) : .88;
+        ctx.lineWidth = item.heavy ? 1.45 : 1.15;
+        const baseAlpha = item.heavy ? .76 : .58;
         ctx.strokeStyle = `rgba(218, 246, 252, ${(1 - t) * baseAlpha * (ring ? .56 : 1)})`;
         ctx.stroke();
       }
       // 雨滴刚落水时的中心水珠亮点
-      if (item.fromRain && t < .22) {
+      if (t < .22) {
         ctx.beginPath();
         ctx.arc(x, y, item.heavy ? 2.1 : 1.5, 0, tau);
         ctx.fillStyle = `rgba(235, 250, 255, ${(1 - t / .22) * (item.heavy ? .82 : .55)})`;
         ctx.fill();
       }
     }
+  }
+
+  function drawTouchRipple({ x, y, radius, angle }, t) {
+    const spread = 1 - (1 - t) ** 2;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let ring = 0; ring < 2; ring++) {
+      const r = radius * spread - ring * 11;
+      if (r <= 0) continue;
+      ctx.strokeStyle = ring ? '#e6f1df' : '#fff3cb';
+      ctx.globalAlpha = (1 - t) * (ring ? .61 : .94);
+      ctx.lineWidth = ring ? 1.15 : 2;
+      for (let arc = 0; arc < 3; arc++) {
+        const start = angle + arc * tau / 3 + ring * .28;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * .61, -.12, start, start + (arc === 1 ? 1.16 : 1.67));
+        ctx.stroke();
+      }
+    }
+    if (t < .52) {
+      const travel = Math.min(1, t / .42);
+      ctx.globalAlpha = .83 * (1 - t / .52);
+      ctx.fillStyle = '#fff6d7';
+      for (let i = 0; i < 5; i++) {
+        const ray = angle + i * tau / 5;
+        const offset = (13 + i % 3 * 4) * travel;
+        const px = x + Math.cos(ray) * offset;
+        const py = y + Math.sin(ray) * offset * .62 - Math.sin(travel * Math.PI) * 7;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 2.2 - travel * .8, 1.1, ray, 0, tau);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   function draw(dt) {
@@ -494,10 +540,10 @@
       running = false;
       cancelAnimationFrame(frameId);
       drops.length = rainRipples.length = 0;
+      touchRipples.length = 0;
       rainCredit = 0;
       if (!atHome || document.hidden) {
         pointer = null;
-        touchRipples.length = 0;
         return;
       }
     }
@@ -513,8 +559,10 @@
 
   function isPoolPointer(event) {
     const el = event.target;
+    if (canvas.hidden || !(el instanceof Element)) return false;
     refreshForegroundRect();
-    return !canvas.hidden && home.contains(el) &&
+    // The pond and the transparent homepage backdrop let taps fall through to the document root.
+    return (home.contains(el) || el === document.body || el === document.documentElement) &&
       !el.closest('.panel,.top,#koiMoodBar,button,a,input,select,textarea,label,summary,[role="button"],[role="slider"]') &&
       waterAt(event.clientX, event.clientY) && !foregroundAt(event.clientX, event.clientY);
   }
@@ -532,7 +580,7 @@
     const { clientX: x, clientY: y } = event;
     if (Math.hypot(press.x - x, press.y - y) > 9 || !isPoolPointer(event)) return;
     if (press.fish) react(press.fish);
-    else if (!reduced()) ripple(touchRipples, x, y, false);
+    if (!reduced()) ripple(touchRipples, x, y, false);
   }, { passive: true });
   document.addEventListener('pointercancel', () => { pointer = null; }, { passive: true });
 

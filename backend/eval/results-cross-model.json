@@ -1,0 +1,98 @@
+{
+  "protocol": "Paired Experiment A Control (same candidate pool & validateEvidence output fed to same-model deepseek-chat vs distinct cross-tier deepseek-v4-pro zero-temp auditor)",
+  "meta": {
+    "dataset": "Lumina-Recall-Bench-100x60",
+    "primaryModel": "deepseek-chat",
+    "crossAuditModel": "deepseek-v4-pro",
+    "executedAt": "2026-12-06T08:19:13.116Z",
+    "totalWallSeconds": 171.6
+  },
+  "groups": [
+    {
+      "group": "G4_SameModel_deepseek-chat",
+      "queries": 60,
+      "falseSupportRate": 0,
+      "falseSupportDetail": "0/33",
+      "falseConflictRate": 0,
+      "falseConflictDetail": "0/98",
+      "extraSpuriousClaims": {
+        "supported": 2,
+        "conflict": 1
+      },
+      "macroF1": 0.8891,
+      "perClassF1": {
+        "supported": 0.9816,
+        "conflict": 0.875,
+        "unknown": 0.8108
+      },
+      "strictAbstentionAccuracy": 1,
+      "strictAbstentionDetail": "12/12",
+      "noFalseSupportAbstentionDetail": "12/12",
+      "invalidCitationRate": 0,
+      "invalidCitationDetail": "0/99",
+      "avgLatencyMs": 3353,
+      "avgTotalTokens": 5259,
+      "avgApiCalls": 4.75,
+      "confusionMatrix": {
+        "supported": {
+          "supported": 80,
+          "conflict": 0,
+          "unknown": 3
+        },
+        "conflict": {
+          "supported": 0,
+          "conflict": 14,
+          "unknown": 4
+        },
+        "unknown": {
+          "supported": 0,
+          "conflict": 0,
+          "unknown": 15
+        }
+      }
+    },
+    {
+      "group": "G4_CrossModel_deepseek-v4-pro",
+      "queries": 60,
+      "falseSupportRate": 0,
+      "falseSupportDetail": "0/33",
+      "falseConflictRate": 0,
+      "falseConflictDetail": "0/98",
+      "extraSpuriousClaims": {
+        "supported": 2,
+        "conflict": 1
+      },
+      "macroF1": 0.6649,
+      "perClassF1": {
+        "supported": 0.8707,
+        "conflict": 0.6154,
+        "unknown": 0.5085
+      },
+      "strictAbstentionAccuracy": 1,
+      "strictAbstentionDetail": "12/12",
+      "noFalseSupportAbstentionDetail": "12/12",
+      "invalidCitationRate": 0,
+      "invalidCitationDetail": "0/76",
+      "avgLatencyMs": 10836,
+      "avgTotalTokens": 5897,
+      "avgApiCalls": 4.75,
+      "confusionMatrix": {
+        "supported": {
+          "supported": 64,
+          "conflict": 0,
+          "unknown": 19
+        },
+        "conflict": {
+          "supported": 0,
+          "conflict": 8,
+          "unknown": 10
+        },
+        "unknown": {
+          "supported": 0,
+          "conflict": 0,
+          "unknown": 15
+        }
+      }
+    }
+  ]
+}

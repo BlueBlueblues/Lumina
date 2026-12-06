@@ -1,5 +1,6 @@
 const E2EE_PREFIX = "LUMINA_E2EE_V1:";
-const E2EE_SALT = new TextEncoder().encode("lumina-zero-knowledge-vault-v1");
+const E2EE_SALT_PREFIX = "lumina-zero-knowledge-vault-v2:";
+const PBKDF2_ITERATIONS = 310_000;
 
 function toBase64(bytes) {
   let binary = "";
@@ -19,51 +20,65 @@ function fromBase64(b64) {
   return out;
 }
 
+function isCryptoKeyLike(value) {
+  return Boolean(
+    value &&
+      typeof value === "object" &&
+      "type" in value &&
+      "extractable" in value &&
+      "algorithm" in value,
+  );
+}
+
 export async function deriveVaultKey(passphrase, vaultId = "") {
-  const raw = String(passphrase ?? "").trim().replace(/[-\s]/g, "").toUpperCase();
-  if (!raw) throw new Error("加密口令或恢复码不能为空。");
+  const raw = String(passphrase ?? "").trim();
+  if (!raw) throw new Error("加密口令不能为空。");
   const cryptoSubtle = globalThis.crypto?.subtle;
   if (!cryptoSubtle) throw new Error("当前运行环境不支持 Web Crypto API。");
+  const encoder = new TextEncoder();
   const keyMaterial = await cryptoSubtle.importKey(
     "raw",
-    new TextEncoder().encode(`${raw}:${vaultId}`),
+    encoder.encode(raw),
     { name: "PBKDF2" },
     false,
     ["deriveBits", "deriveKey"],
   );
-  const key = await cryptoSubtle.deriveKey(
+  const salt = encoder.encode(`${E2EE_SALT_PREFIX}${vaultId}`);
+  return cryptoSubtle.deriveKey(
     {
       name: "PBKDF2",
-      salt: E2EE_SALT,
-      iterations: 100_000,
+      salt,
+      iterations: PBKDF2_ITERATIONS,
       hash: "SHA-256",
     },
     keyMaterial,
     { name: "AES-GCM", length: 256 },
-    true,
-    ["encrypt", "decrypt"],
-  );
-  const exported = await cryptoSubtle.exportKey("raw", key);
-  return toBase64(new Uint8Array(exported));
-}
-
-async function importRawKey(base64Key) {
-  return globalThis.crypto.subtle.importKey(
-    "raw",
-    fromBase64(base64Key),
-    { name: "AES-GCM", length: 256 },
     false,
     ["encrypt", "decrypt"],
   );
+}
+
+async function resolveCryptoKey(keyOrBase64) {
+  if (isCryptoKeyLike(keyOrBase64)) return keyOrBase64;
+  if (typeof keyOrBase64 === "string" && keyOrBase64.length > 0) {
+    return globalThis.crypto.subtle.importKey(
+      "raw",
+      fromBase64(keyOrBase64),
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"],
+    );
+  }
+  throw new Error("无效的端到端加密密钥。");
 }
 
 export function isEncryptedMemory(memory) {
   return typeof memory?.content === "string" && memory.content.startsWith(E2EE_PREFIX);
 }
 
-export async function encryptMemoryPayload(payload, base64Key) {
-  if (!base64Key || payload.deletedAt) return payload;
-  const key = await importRawKey(base64Key);
+export async function encryptMemoryPayload(payload, vaultKey) {
+  if (!vaultKey || payload.deletedAt) return payload;
+  const key = await resolveCryptoKey(vaultKey);
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
   const secretBundle = {
     v: 1,
@@ -95,14 +110,14 @@ export async function encryptMemoryPayload(payload, base64Key) {
   return out;
 }
 
-export async function decryptMemoryPayload(remote, base64Key) {
-  if (!isEncryptedMemory(remote) || !base64Key) return remote;
+export async function decryptMemoryPayload(remote, vaultKey) {
+  if (!isEncryptedMemory(remote) || !vaultKey) return remote;
   const body = remote.content.slice(E2EE_PREFIX.length);
   const dotIndex = body.indexOf(".");
   if (dotIndex <= 0) return remote;
   const iv = fromBase64(body.slice(0, dotIndex));
   const ciphertext = fromBase64(body.slice(dotIndex + 1));
-  const key = await importRawKey(base64Key);
+  const key = await resolveCryptoKey(vaultKey);
   const plainBuf = await globalThis.crypto.subtle.decrypt(
     { name: "AES-GCM", iv },
     key,

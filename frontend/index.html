@@ -54,6 +54,8 @@
 
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261120b">
 
+<!-- button-ui start -->
+<link rel="stylesheet" href="./src/button-ui.css?v=20261206f">
 </head>
 
 
@@ -2427,7 +2429,7 @@
 <section id="screen-cover" class="screen screen--cover cover has-video">
 
 
-  <video class="coverVideo" id="introVideo" muted playsinline preload="auto" poster="/assets/633ec9112ae35c051bd7.jpg">
+  <video class="coverVideo" id="introVideo" muted playsinline preload="none" poster="/assets/633ec9112ae35c051bd7.jpg">
 
 
     <source src="/assets/6fb21e6599e1124abc38.mp4" type="video/mp4">
@@ -2577,6 +2579,9 @@
 
 
       <button class="primary" id="startRecord" type="button">今天，从哪里开始 <span aria-hidden="true">→</span></button>
+
+
+      <button class="link" id="openRecallDemo" data-goto="review" type="button">试用可核验回忆 <span aria-hidden="true">→</span></button>
 
 
       <button class="link" id="loadDemo" type="button">或先看看 12 条示例</button>
@@ -4069,19 +4074,22 @@
 <script id="koi-data" type="application/json">{"back":"/assets/0311bec7df5d5eae1450.webp","front":"/assets/fe37fcb84dfebc2fa3a7.webp"}</script>
 
 
-<script id="koi-runtime" src="/assets/62579de87aae16384713.js"></script>
+<script id="koi-runtime" src="/assets/63e1f09fc0b324422bd8.js"></script>
 
 
 <script type="module" src="./src/lumina-bridge.js?v=20261202-e2ee"></script>
 
 
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261117-repair1">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261204-ink1">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261126-fix1"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261204-ink1"></script>
 
 
-<script src="./src/koi_interactive.js?v=20261120c"></script>
+<script src="./src/koi_interactive.js?v=20261204-ink1"></script>
+
+<link rel="stylesheet" href="./src/click-effect.css?v=20261205-perf1">
+<script type="module" src="./src/click-effect.js?v=20261206b"></script>
 
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname))) {
@@ -4090,6 +4098,8 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   });
 }
 </script>
+<script defer src="./src/button-ui.js?v=20261206c"></script>
+<script defer src="./src/liquid-glass-refract.js?v=20261206e"></script>
 </body>
 
 

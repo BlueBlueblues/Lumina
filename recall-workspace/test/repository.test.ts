@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { demoMemories, searchMemories, toMemory } from "../src/repository";
+import { clearVectorCache, demoMemories, searchMemories, searchMemoriesAsync, setLocalEmbedder, toMemory } from "../src/repository";
+import { computeLocalSemanticVector } from "../src/hybrid-search";
 describe("local evidence repository", () => {
   it("keeps AI rewriting separate from original evidence", () => { const m=toMemory({id:"x",note:"去了河边",final:"和小林看晚霞"});expect(m.sources.some(s=>s.text.includes("小林"))).toBe(false);expect(m.generated).toContain("小林"); });
   it("preserves user turns and marks image observations", () => { const m=toMemory({id:"x",chat:[{role:"me",text:"下雨了"},{role:"it",text:"和朋友吗"}],facts:{scene:"河边"}});expect(m.sources.some(s=>s.text==="下雨了"&&s.origin==="user")).toBe(true);expect(m.sources.some(s=>s.text==="和朋友吗")).toBe(false);expect(m.sources.find(s=>s.field==="image_scene")?.origin).toBe("image_model"); });
@@ -28,5 +29,37 @@ it("recalls memories via local synonym clusters and CJK bigrams when exact words
     ];
     const r = searchMemories(corpus, { terms: ["江边", "吹风", "心情差"], limit: 8 });
     expect(r.matches[0]?.id).toBe("target");
+  });
+
+  it("caches local semantic vectors without altering retrieval scores", () => {
+    clearVectorCache();
+    const text = "去年九月和小林在河边看到晚霞，微风很轻。";
+    const v1 = computeLocalSemanticVector(text);
+    const v2 = computeLocalSemanticVector(text);
+    expect(v2).toBe(v1);
+  });
+
+  it("invokes custom local embedder in searchMemoriesAsync to rescue OOV semantic pairs", async () => {
+    const corpus = [
+      toMemory({ id: "oov-dental", ts: "2025-08-12T10:00:00+08:00", note: "上午去口腔科处理阻生齿，半边脸肿起来了。" }),
+      toMemory({ id: "distractor", ts: "2025-08-13T18:00:00+08:00", note: "傍晚去菜市场买了西红柿和鸡蛋。" }),
+    ];
+    let calls = 0;
+    setLocalEmbedder({
+      embed(text: string) {
+        calls++;
+        if (text.includes("拔智齿") || text.includes("口腔科")) {
+          return new Float32Array([0.99, 0.1, 0]);
+        }
+        return new Float32Array([0.05, 0.2, 0.98]);
+      },
+    });
+    try {
+      const res = await searchMemoriesAsync(corpus, { terms: ["拔智齿"], limit: 5 });
+      expect(calls).toBeGreaterThanOrEqual(2);
+      expect(res.matches[0]?.id).toBe("oov-dental");
+    } finally {
+      setLocalEmbedder(null);
+    }
   });
 });

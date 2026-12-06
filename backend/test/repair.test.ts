@@ -56,4 +56,22 @@ describe('expanded temporal and semantic opposition verification', () => {
     expect(dateSupport('去年三月', '2025-07-01', '2026-11-26')).toBe('conflict');
     expect(dateSupport('去年中秋', '2025-11-28', '2026-11-26')).toBeNull();
   });
+
+  it('does not let negation bleed across commas into affirmative clauses', () => {
+    expect(relationIsPossible('和小林看晚霞', '全程没下雨，后来和小林看了晚霞。', 'supported')).toBe(true);
+    expect(relationIsPossible('去了河边', '今天没去河边。', 'supported')).toBe(false);
+  });
+
+  it('parses Markdown-fenced JSON cleanly in streamGroundedText', async () => {
+    const spy = vi.spyOn(deepSeek, 'streamText').mockImplementation(async function* () {
+      yield '```json\n{"selected":["s1"';
+      yield ',"s0"]}\n```';
+    });
+    const events = [];
+    for await (const ev of streamGroundedText(sentenceSources(['第一句。第二句。']))) {
+      events.push(ev);
+    }
+    expect(events.at(-1)).toMatchObject({ type: 'done', text: '第一句。\n第二句。', sourceMode: 'extractive' });
+    spy.mockRestore();
+  });
 });

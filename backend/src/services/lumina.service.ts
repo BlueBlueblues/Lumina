@@ -3,7 +3,6 @@ import { sentenceSources, selectGroundedText, type Sentence } from "./grounded-w
 import {
   LUMINA_OBSERVE_PROMPT,
   LUMINA_PHOTO_QUESTION_PROMPT,
-  LUMINA_TEXT_INTEGRATE_PROMPT,
   LUMINA_TEXT_REPLY_PROMPT,
   LUMINA_WRITE_PROMPT,
 } from "../prompts/lumina.prompts.js";

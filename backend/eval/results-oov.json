@@ -1,0 +1,112 @@
+{
+  "protocol": "P1-A OOV 20-Query Paraphrase Benchmark on 520-Entry Hard Corpus (100 base + 20 OOV + 400 near-duplicate distractors, ZERO SYNONYM_CLUSTERS coverage)",
+  "onnxModel": "Xenova/bge-small-zh-v1.5 (int8 quantized ONNX, 24.0 MB, 512-dim CLS normalized)",
+  "givenSearchTerms": [
+    {
+      "label": "R0_Keyword_Exact",
+      "corpusSize": 520,
+      "queryMode": "given_search_terms",
+      "queries": 20,
+      "hitAt1": 0,
+      "recallAt6": 0,
+      "recallAt12": 0,
+      "mrrAt12": 0,
+      "coldAvgMs": 2.02,
+      "warmAvgMs": 0.47,
+      "warmP95Ms": 0.831
+    },
+    {
+      "label": "R1_Legacy_13Cluster_OR",
+      "corpusSize": 520,
+      "queryMode": "given_search_terms",
+      "queries": 20,
+      "hitAt1": 0,
+      "recallAt6": 0.05,
+      "recallAt12": 0.05,
+      "mrrAt12": 0.025,
+      "coldAvgMs": 0.67,
+      "warmAvgMs": 0.45,
+      "warmP95Ms": 0.664
+    },
+    {
+      "label": "R2_BM25F_96dHash_RRF_Cached",
+      "corpusSize": 520,
+      "queryMode": "given_search_terms",
+      "queries": 20,
+      "hitAt1": 0,
+      "recallAt6": 0.05,
+      "recallAt12": 0.1,
+      "mrrAt12": 0.0295,
+      "coldAvgMs": 2.04,
+      "warmAvgMs": 0.84,
+      "warmP95Ms": 1.323
+    },
+    {
+      "label": "R3_BM25F_ONNX_BGE_RRF",
+      "corpusSize": 520,
+      "queryMode": "given_search_terms",
+      "queries": 20,
+      "hitAt1": 0.35,
+      "recallAt6": 0.85,
+      "recallAt12": 0.9,
+      "mrrAt12": 0.5571,
+      "coldAvgMs": 148.71,
+      "warmAvgMs": 2.82,
+      "warmP95Ms": 5.907
+    }
+  ],
+  "rawNaturalLanguageAutoTerms": [
+    {
+      "label": "R0_Keyword_Exact",
+      "corpusSize": 520,
+      "queryMode": "raw_nl_auto_terms",
+      "queries": 20,
+      "hitAt1": 0.3,
+      "recallAt6": 0.4,
+      "recallAt12": 0.4,
+      "mrrAt12": 0.35,
+      "coldAvgMs": 1.35,
+      "warmAvgMs": 0.95,
+      "warmP95Ms": 1.643
+    },
+    {
+      "label": "R1_Legacy_13Cluster_OR",
+      "corpusSize": 520,
+      "queryMode": "raw_nl_auto_terms",
+      "queries": 20,
+      "hitAt1": 0.3,
+      "recallAt6": 0.4,
+      "recallAt12": 0.4,
+      "mrrAt12": 0.35,
+      "coldAvgMs": 1.38,
+      "warmAvgMs": 1.17,
+      "warmP95Ms": 1.758
+    },
+    {
+      "label": "R2_BM25F_96dHash_RRF_Cached",
+      "corpusSize": 520,
+      "queryMode": "raw_nl_auto_terms",
+      "queries": 20,
+      "hitAt1": 0.3,
+      "recallAt6": 0.5,
+      "recallAt12": 0.5,
+      "mrrAt12": 0.3833,
+      "coldAvgMs": 2.74,
+      "warmAvgMs": 1.91,
+      "warmP95Ms": 2.614
+    },
+    {
+      "label": "R3_BM25F_ONNX_BGE_RRF",
+      "corpusSize": 520,
+      "queryMode": "raw_nl_auto_terms",
+      "queries": 20,
+      "hitAt1": 0.35,
+      "recallAt6": 0.8,
+      "recallAt12": 0.9,
+      "mrrAt12": 0.5367,
+      "coldAvgMs": 197,
+      "warmAvgMs": 4.42,
+      "warmP95Ms": 8.437
+    }
+  ]
+}

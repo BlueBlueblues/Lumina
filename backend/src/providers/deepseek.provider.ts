@@ -147,7 +147,7 @@ export class DeepSeekProvider {
   }
 }
 
-function parseJson<S extends ZodTypeAny>(raw: string, schema: S): z.infer<S> {
+export function parseJson<S extends ZodTypeAny>(raw: string, schema: S): z.infer<S> {
   const text = raw.trim();
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenced?.[1]?.trim() ?? text;
