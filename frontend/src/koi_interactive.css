@@ -105,8 +105,8 @@
 }
 
 /* ── 池景四态整体氛围联动（平滑过渡，显著拉开四档视觉差异） ── */
-body[data-screen="home"] #koiBack {
-  background-image: url("/assets/52072ecacfb54f79a84e.webp") !important;
+body[data-screen] #koiBack {
+  background-image: none !important;
   transition: filter 1s cubic-bezier(.22, .61, .36, 1);
 }
 body[data-screen="home"] #koiSway {
@@ -119,65 +119,65 @@ body[data-screen="home"] .koiFlies {
 }
 
 /* 1. 愉快：晴朗暖阳，左上角金色光晕与斜射暖光穿透荷叶照进池面 */
-body[data-screen="home"] #koiScene[data-weather="happy"] #koiBack,
-body[data-screen="home"] #koiScene[data-weather="happy"] #koiSway {
+body[data-screen] #koiScene[data-weather="happy"] #koiBack,
+body[data-screen] #koiScene[data-weather="happy"] #koiSway {
   filter: brightness(1.12) saturate(1.20) sepia(.09);
 }
-body[data-screen="home"] #koiScene[data-weather="happy"] .koiVeil {
+body[data-screen] #koiScene[data-weather="happy"] .koiVeil {
   background:
     radial-gradient(62% 52% at 8% 6%, rgba(255, 226, 126, .66), rgba(255, 204, 92, .26) 52%, transparent 82%),
     linear-gradient(124deg, rgba(255, 236, 160, .42) 0%, rgba(255, 218, 116, .18) 32%, transparent 64%);
 }
-body[data-screen="home"] #koiScene[data-weather="happy"] .koiRays {
+body[data-screen] #koiScene[data-weather="happy"] .koiRays {
   opacity: 1 !important;
 }
 
 /* 2. 平静：柔和清透的默认翠色池景 */
-body[data-screen="home"] #koiScene[data-weather="calm"] #koiBack,
-body[data-screen="home"] #koiScene[data-weather="calm"] #koiSway {
+body[data-screen] #koiScene[data-weather="calm"] #koiBack,
+body[data-screen] #koiScene[data-weather="calm"] #koiSway {
   filter: brightness(1) saturate(1);
 }
-body[data-screen="home"] #koiScene[data-weather="calm"] .koiVeil {
+body[data-screen] #koiScene[data-weather="calm"] .koiVeil {
   background:
     radial-gradient(45% 35% at 15% 11%, rgba(247, 242, 231, .36), rgba(247, 242, 231, .06) 58%, transparent 76%),
     linear-gradient(180deg, rgba(247, 242, 231, .06), rgba(247, 242, 231, .02) 40%, rgba(247, 242, 231, .06));
 }
 
 /* 3. 稍低落：微凉烟雨，池色转冷青，薄雾笼罩 */
-body[data-screen="home"] #koiScene[data-weather="low"] #koiBack,
-body[data-screen="home"] #koiScene[data-weather="low"] #koiSway {
+body[data-screen] #koiScene[data-weather="low"] #koiBack,
+body[data-screen] #koiScene[data-weather="low"] #koiSway {
   filter: brightness(.85) saturate(.80) hue-rotate(10deg);
 }
-body[data-screen="home"] #koiScene[data-weather="low"] .koiVeil {
+body[data-screen] #koiScene[data-weather="low"] .koiVeil {
   background:
     radial-gradient(54% 44% at 16% 12%, rgba(196, 222, 236, .34), rgba(140, 182, 204, .14) 62%, transparent 84%),
     linear-gradient(180deg, rgba(22, 54, 74, .22), rgba(18, 46, 64, .12) 48%, rgba(14, 38, 54, .22));
 }
-body[data-screen="home"] #koiScene[data-weather="low"] .koiRays,
-body[data-screen="home"] #koiScene[data-weather="low"] .koiFlies {
+body[data-screen] #koiScene[data-weather="low"] .koiRays,
+body[data-screen] #koiScene[data-weather="low"] .koiFlies {
   opacity: .12 !important;
 }
 
 /* 4. 很低落：深沉暮雨，池景明显压暗为深青黛蓝色 */
-body[data-screen="home"] #koiScene[data-weather="sad"] #koiBack,
-body[data-screen="home"] #koiScene[data-weather="sad"] #koiSway {
+body[data-screen] #koiScene[data-weather="sad"] #koiBack,
+body[data-screen] #koiScene[data-weather="sad"] #koiSway {
   filter: brightness(.65) saturate(.68) contrast(1.08) hue-rotate(18deg);
 }
-body[data-screen="home"] #koiScene[data-weather="sad"] .koiVeil {
+body[data-screen] #koiScene[data-weather="sad"] .koiVeil {
   background:
     radial-gradient(64% 54% at 18% 12%, rgba(132, 168, 192, .22), rgba(16, 40, 58, .32) 60%, rgba(8, 22, 36, .46)),
     linear-gradient(180deg, rgba(10, 28, 44, .44), rgba(8, 24, 38, .30) 50%, rgba(6, 18, 30, .48));
 }
-body[data-screen="home"] #koiScene[data-weather="sad"] .koiRays,
-body[data-screen="home"] #koiScene[data-weather="sad"] .koiFlies {
+body[data-screen] #koiScene[data-weather="sad"] .koiRays,
+body[data-screen] #koiScene[data-weather="sad"] .koiFlies {
   opacity: 0 !important;
 }
 
 /* 雨天（稍低落/很低落）下首页日期与底部辅助链接自动切换为浅色高对比文字 */
-body[data-screen="home"] #koiScene[data-weather="low"] ~ #screen-home .overviewMain .date,
-body[data-screen="home"] #koiScene[data-weather="low"] ~ #screen-home .overviewCta .link,
-body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .overviewMain .date,
-body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .overviewCta .link {
+body[data-screen] #koiScene[data-weather="low"] ~ #screen-home .overviewMain .date,
+body[data-screen] #koiScene[data-weather="low"] ~ #screen-home .overviewCta .link,
+body[data-screen] #koiScene[data-weather="sad"] ~ #screen-home .overviewMain .date,
+body[data-screen] #koiScene[data-weather="sad"] ~ #screen-home .overviewCta .link {
   color: rgba(242, 248, 252, .92) !important;
   text-shadow: 0 1px 3px rgba(8, 24, 38, .75), 0 2px 10px rgba(8, 24, 38, .55) !important;
 }

@@ -1,0 +1,93 @@
+/* Lumina Unified Rice-Paper Frosted Design System (Phase 2)
+ * Unifies topbar palette, cross-browser glass surface, card borders, and WCAG AA ink contrast.
+ */
+
+/* 1. Unified Warm Rice-Paper Topbar (eliminates bright yellow/mint gradient clash) */
+html.koi-live .top,
+body[data-screen] .top {
+  background: rgba(250, 248, 242, 0.86) !important;
+  backdrop-filter: blur(18px) saturate(112%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(112%) !important;
+  border-bottom: 1px solid rgba(48, 44, 40, 0.11) !important;
+  box-shadow: 0 4px 18px rgba(23, 27, 33, 0.05) !important;
+}
+
+body[data-screen] .top .brand b {
+  color: #171b21 !important;
+  font-family: var(--serif, serif) !important;
+  letter-spacing: 0.08em;
+}
+
+body[data-screen] #koiScene[data-weather="sad"] ~ .screen .top {
+  background: rgba(24, 38, 50, 0.78) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* 2. Unified Frosted Rice-Paper Card Surface across Home / Record / Recall / Archive */
+html.koi-live .panel,
+html.koi-live #screen-record .entry,
+html.koi-live #screen-record .entry--text,
+html.koi-live body[data-screen="archive"] #archiveAnalysis .panel,
+html.koi-live body[data-screen="archive"] #archiveAnalysis .contrastBox,
+html.koi-live body[data-screen="archive"] #archiveAnalysis .archiveNote,
+html.koi-live .er-workspace .er-search,
+html.koi-live .er-workspace .er-verdict,
+html.koi-live .er-workspace .er-panel,
+html.koi-live .er-workspace .er-refine,
+html.koi-live .er-workspace .er-compare,
+html.koi-live .er-workspace .er-trace,
+html.koi-live .er-workspace .er-thinking,
+html.koi-live .er-workspace .er-onnx-suggest {
+  background: rgba(251, 249, 243, 0.87) !important;
+  backdrop-filter: blur(18px) saturate(112%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(112%) !important;
+  border: 1px solid rgba(48, 44, 40, 0.13) !important;
+  border-radius: 14px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 28px rgba(23, 27, 33, 0.07) !important;
+}
+
+html.koi-live .panelHead h2,
+html.koi-live #screen-record .entry h2,
+html.koi-live .er-workspace h2,
+html.koi-live .er-workspace h3 {
+  color: #171b21 !important;
+}
+
+html.koi-live #screen-record .entry p,
+html.koi-live #screen-record .entry .go,
+html.koi-live .panelNote,
+html.koi-live .recentRows,
+html.koi-live .overviewMain .date,
+html.koi-live .recordMain .date,
+html.koi-live .recordMain h1,
+html.koi-live .reviewHead h1,
+html.koi-live .archiveHead h1,
+html.koi-live .riverHead h2 {
+  color: #1e293b !important;
+}
+
+html.koi-live .overviewCta .link {
+  color: #2f4234 !important;
+  background: rgba(251, 249, 243, 0.78);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(48, 44, 40, 0.12);
+}
+
+/* 3. Unified Pills & Nav Tabs */
+html.koi-live .top .tabs,
+html.koi-live .viewTabs,
+html.koi-live .periodChips,
+html.koi-live #koiMoodBar {
+  background: rgba(251, 249, 243, 0.84) !important;
+  border: 1px solid rgba(48, 44, 40, 0.13) !important;
+  box-shadow: 0 4px 14px rgba(23, 27, 33, 0.06) !important;
+}
+
+/* Tone down old bright koiRays/koiFlies overlays so procedural ink pond stays serene */
+.koiRays,
+.koiFlies {
+  opacity: 0.28 !important;
+}

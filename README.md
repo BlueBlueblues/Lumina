@@ -45,7 +45,7 @@ Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health 可见发布版本）
    - **实验 B（60 问真·自然语言全链路端到端，直接调用生产接口，零预设线索与搜索词）**：自主 Top-1 命中 **93.8% (45/48)**、跨记录冲突/澄清检出 **100.0% (10/10)**、严格字段级非法引文 **0.0% (0/173)**、拒答题零误判 `matched` 与严苛双零拒答均达 **100.0% (12/12)**（`pruneUnanchoredContextualClaims` 事件主干锚定剪枝后拦截 **124 项**断言），均时 **4.14 s**（P95 **6.33 s**）。
 3. **Vault 级零知识端到端加密（E2EE）**：基于 Web Crypto `PBKDF2`（310,000 次 + 每空间独立盐值 + 口令完整熵）+ 不可导出 `AES-256-GCM CryptoKey`；`sync_vaults.e2ee_enabled` 服务端强制校验（返回 `409 e2ee_required` 并清理历史明文快照），新设备错钥绝不推进拉取游标 `cursor`。
 4. **标准 MCP 服务、语音口述三模态与宣纸雾面档案优化**：基于 `@modelcontextprotocol/sdk` 提供 Stdio（`backend/src/mcp/server.ts`）与 `/api/mcp` 接入（暴露 `lumina_search_memories`、`lumina_get_memory`、`lumina_verify_claim` 并严守 E2EE 零知识隔离）；`frontend/src/voice-input.js` 基于 `@huggingface/transformers` + `Xenova/whisper-tiny` int8 ONNX 实现浏览器端侧离线中文口述直连抽取式成文（零音频离端、图+文+语音三模态）；`archive-polish.css` 与 `Workspace.vue` 完善宣纸雾面档案与 4 阶段 AI 思考进度条。
-5. **全栈自动化测试**：后端 `48` 项（含事件主干剪枝与 MCP 服务测试）+ 前端与回忆工作台 `29` 项（含 4 阶段 AI 思考状态、端侧 ONNX 开关、离线 Whisper 语音听写与双设备不可导出 Key Vault E2EE 全生命周期测试）= **11 个测试套件、77 项测试全部通过**。
+5. **全栈自动化测试**：后端 `48` 项（含事件主干剪枝与 MCP 服务测试）+ 前端与回忆工作台 `31` 项（含 4 阶段 AI 思考状态、端侧 ONNX 开关、离线 Whisper 语音听写与双设备不可导出 Key Vault E2EE 全生命周期测试）= **11 个测试套件、79 项测试全部通过**。
 
 ---
 
