@@ -9,3 +9,5 @@ coverage/
 *.onnx
 __pycache__/
 frontend/models/
+*.wasm
+frontend/vendor/

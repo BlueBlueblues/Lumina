@@ -20,6 +20,7 @@
 | **mo · js (`mo.animocons-0.265.6.min.js`)** | MIT License | https://github.com/mojs/mojs |
 | **Model Context Protocol TypeScript SDK (`@modelcontextprotocol/sdk`)** | MIT License | https://github.com/modelcontextprotocol/typescript-sdk |
 | **Transformers.js (`@huggingface/transformers`)** | Apache-2.0 License | https://github.com/huggingface/transformers.js |
+| **OpenAI Whisper (`Xenova/whisper-tiny` int8 ONNX)** | MIT License | https://github.com/openai/whisper |
 
 ---
 

@@ -1,29 +1,32 @@
 import { clearVectorCache, setLocalEmbedder, type LocalEmbedder } from "./hybrid-search";
 
 export const ONNX_MODEL_ID = "Xenova/bge-small-zh-v1.5";
+const VENDOR_RUNTIME_URL = "/vendor/transformers/transformers.min.js";
 const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js";
 
 type ProgressCb = (progress: number, message: string) => void;
 
 let cachedEmbedder: LocalEmbedder | null = null;
 
-async function hasLocalModelFiles(): Promise<boolean> {
+async function headOk(url: string): Promise<boolean> {
   if (typeof window === "undefined" || typeof fetch !== "function") return false;
   try {
-    const res = await fetch(`/models/${ONNX_MODEL_ID}/config.json`, { method: "HEAD" });
+    const res = await fetch(url, { method: "HEAD" });
     return res.ok;
   } catch {
     return false;
   }
 }
 
-async function loadTransformersModule(): Promise<Record<string, unknown>> {
+async function loadTransformersModule(): Promise<{ mod: Record<string, unknown>; localVendor: boolean }> {
   const customLoader = (globalThis as { __LUMINA_TRANSFORMERS_LOADER__?: () => Promise<Record<string, unknown>> })
     .__LUMINA_TRANSFORMERS_LOADER__;
   if (typeof customLoader === "function") {
-    return customLoader();
+    return { mod: await customLoader(), localVendor: false };
   }
-  return import(/* @vite-ignore */ TRANSFORMERS_CDN);
+  const hasVendor = await headOk(VENDOR_RUNTIME_URL);
+  const url = hasVendor ? VENDOR_RUNTIME_URL : TRANSFORMERS_CDN;
+  return { mod: await import(/* @vite-ignore */ url), localVendor: hasVendor };
 }
 
 export async function enableBrowserOnnxEmbedder(onProgress?: ProgressCb): Promise<LocalEmbedder> {
@@ -35,7 +38,7 @@ export async function enableBrowserOnnxEmbedder(onProgress?: ProgressCb): Promis
   }
 
   onProgress?.(5, "正在初始化 WebAssembly / ONNX 推理引擎…");
-  const mod = await loadTransformersModule();
+  const { mod, localVendor } = await loadTransformersModule();
   const env = mod.env as Record<string, unknown> | undefined;
   const pipeline = mod.pipeline as (
     task: string,
@@ -47,8 +50,12 @@ export async function enableBrowserOnnxEmbedder(onProgress?: ProgressCb): Promis
     throw new Error("未能加载端侧 Transformers.js 运行时。");
   }
 
-  const localAvailable = await hasLocalModelFiles();
+  const localAvailable = await headOk(`/models/${ONNX_MODEL_ID}/config.json`);
   if (env) {
+    if (localVendor && env.backends && typeof env.backends === "object") {
+      const backends = env.backends as { onnx?: { wasm?: { wasmPaths?: string } } };
+      if (backends.onnx?.wasm) backends.onnx.wasm.wasmPaths = "/vendor/transformers/";
+    }
     if (localAvailable) {
       env.allowLocalModels = true;
       env.localModelPath = "/models/";
