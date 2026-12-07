@@ -2,26 +2,28 @@
  * Caches static UI shell so refreshing offline opens the local-first journal cleanly.
  * Never caches /api/* requests.
  */
-const CACHE_NAME = "lumina-shell-v1.4.2-20261207-ui2";
+const CACHE_NAME = "lumina-shell-v1.5.0-20261207-v3";
 const CORE_SHELL = [
   "/",
   "/index.html",
   "/assets/7dd63d097f0926a2086c.css?v=20261126-wxz",
-  "/assets/af751d4c956b679eafd2.js?v=20261207-ui2",
+  "/assets/af751d4c956b679eafd2.js?v=20261207-v3",
   "/assets/lumina-title-wxz.png",
   "/assets/63e1f09fc0b324422bd8.js",
   "/assets/633ec9112ae35c051bd7.jpg",
   "/recall-assets/workspace.js?v=20261207-oral1",
   "/recall-assets/style.css?v=20261207-oral1",
-  "/src/koi_interactive.js?v=20261206-todaymood",
+  "/src/koi_interactive.css?v=20261207-v3",
+  "/src/koi_interactive.js?v=20261207-v3",
+  "/src/mood-wheel.js?v=20261207-v3",
   "/src/lumina-bridge.js?v=20261202-e2ee",
   "/src/click-effect.css?v=20261206-bafx1",
   "/src/ba-click-fx.js?v=1.3.15",
   "/src/click-effect.js?v=20261206-bafx1",
-  "/src/button-ui.css?v=20261206f",
+  "/src/button-ui.css?v=20261207-v3",
   "/src/button-ui.js?v=20261206c",
   "/src/liquid-glass-refract.js?v=20261207-oral1",
-  "/src/archive-polish.css?v=20261207-ui2",
+  "/src/archive-polish.css?v=20261207-v3",
   "/src/mcp-privacy-panel.js?v=20261206-p0",
   "/src/voice-input.js?v=20261206-er",
 ];

@@ -96,6 +96,24 @@ export const luminaQuestionResultSchema = z.object({
   question: z.string().trim().min(1).max(300),
 });
 
+export const luminaInferMoodRequestSchema = z.object({
+  text: z.string().trim().min(1).max(4_000),
+  context: z.enum(["journal", "oral", "photo"]).default("journal"),
+  speaker: z.string().trim().max(40).optional(),
+});
+
+export const luminaInferMoodResultSchema = z.object({
+  phi: z.number().min(0).max(360),
+  r: z.number().min(0.08).max(0.96),
+  phiMin: z.number().min(0).max(360),
+  phiMax: z.number().min(0).max(360),
+  rMin: z.number().min(0.05).max(0.96),
+  rMax: z.number().min(0.08).max(0.98),
+  confidence: z.number().min(0).max(1).catch(0.75),
+  evidence: z.array(z.string().max(40)).max(4).catch([]),
+  rationale: z.string().trim().min(1).max(180),
+});
+
 export type LuminaObserveRequest = z.infer<typeof luminaObserveRequestSchema>;
 export type LuminaWriteRequest = z.infer<typeof luminaWriteRequestSchema>;
 export type LuminaTextReplyRequest = z.infer<
@@ -107,3 +125,7 @@ export type LuminaTextIntegrateRequest = z.infer<
 export type LuminaPhotoQuestionRequest = z.infer<
   typeof luminaPhotoQuestionRequestSchema
 >;
+export type LuminaInferMoodRequest = z.infer<
+  typeof luminaInferMoodRequestSchema
+>;
+export type LuminaInferMoodResult = z.infer<typeof luminaInferMoodResultSchema>;

@@ -984,6 +984,100 @@
     goStep(1);
   }
 
+  /* ================= 讲述人快捷标签与统一情感轮盘 ================= */
+  const DEFAULT_SPEAKERS = ['自己', '妈妈', '爸爸', '奶奶', '爷爷', '外婆', '外公', '伴侣', '朋友'];
+  const CUSTOM_SPEAKERS_KEY = 'lumina_custom_speakers_v1';
+  let tWheel = null;
+  let oralWheel = null;
+
+  function loadSavedSpeakers() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CUSTOM_SPEAKERS_KEY) || '[]');
+      return Array.isArray(raw) ? raw.filter((s) => typeof s === 'string' && s.trim() && !DEFAULT_SPEAKERS.includes(s.trim())).slice(0, 8) : [];
+    } catch { return []; }
+  }
+
+  function rememberSpeaker(name) {
+    const clean = String(name || '').trim();
+    if (!clean || DEFAULT_SPEAKERS.includes(clean)) return;
+    try {
+      const next = [clean, ...loadSavedSpeakers().filter((s) => s !== clean)].slice(0, 8);
+      localStorage.setItem(CUSTOM_SPEAKERS_KEY, JSON.stringify(next));
+    } catch {}
+  }
+
+  function mountSpeakerChips(rowEl, inputEl, currentVal, onSelect) {
+    if (!rowEl || !inputEl) return;
+    const allNames = DEFAULT_SPEAKERS.concat(loadSavedSpeakers());
+    rowEl.innerHTML = allNames.map((sp) =>
+      '<button type="button" class="oralChip' + (sp === currentVal ? ' active' : '') + '" data-speaker="' + escapeHtml(sp) + '">' + escapeHtml(sp) + '</button>'
+    ).join('') + '<button type="button" class="oralChip" data-custom="1">＋ 自定义</button>';
+
+    const syncActive = (val) => {
+      const trimmed = String(val || '').trim();
+      Array.from(rowEl.querySelectorAll('.oralChip[data-speaker]')).forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.speaker === trimmed);
+      });
+    };
+
+    rowEl.onclick = (e) => {
+      const btn = e.target.closest('.oralChip');
+      if (!btn) return;
+      if (btn.dataset.custom === '1') {
+        inputEl.value = '';
+        inputEl.focus();
+        syncActive('');
+        if (typeof onSelect === 'function') onSelect('');
+        return;
+      }
+      const sp = btn.dataset.speaker || '';
+      inputEl.value = sp;
+      syncActive(sp);
+      if (typeof onSelect === 'function') onSelect(sp);
+    };
+
+    inputEl.oninput = () => {
+      const val = inputEl.value.trim();
+      syncActive(val);
+      if (typeof onSelect === 'function') onSelect(val);
+    };
+  }
+
+  function ensureTextWheel() {
+    if (tWheel || !window.LuminaMoodWheel) return tWheel;
+    const host = $('#tMoodWheelHost');
+    if (!host) return null;
+    tWheel = window.LuminaMoodWheel.mount({
+      container: host,
+      idPrefix: 't',
+      context: 'journal',
+      auraTarget: '#sheetText',
+      getText: () => [$('#tNote')?.value, $('#tAnswer')?.value, tUserText()].filter(Boolean).join('\n').trim(),
+      onEmptyText: () => toast('先写几句或语音口述，AI 就能体会文字给出心情建议范围'),
+      onChange: (m) => { T.mood = m; },
+      onClear: () => { T.mood = null; },
+    });
+    return tWheel;
+  }
+
+  function ensureOralWheel() {
+    if (oralWheel || !window.LuminaMoodWheel) return oralWheel;
+    const host = $('#oralMoodWheelHost');
+    if (!host) return null;
+    oralWheel = window.LuminaMoodWheel.mount({
+      container: host,
+      idPrefix: 'oral',
+      context: 'oral',
+      auraTarget: '#sheetOral',
+      getSpeaker: () => ($('#oralSpeakerInput')?.value || O.speaker || '').trim(),
+      getText: () => [$('#oralQ1')?.value, $('#oralQ2')?.value, $('#oralQ3')?.value, $('#oralNote')?.value].filter(Boolean).join('；').trim(),
+      onEmptyText: () => toast('先填一句讲述原话或回答小问题，AI 就能给出心情建议范围'),
+      onChange: (m) => { O.phi = m.phi; O.r = m.r; },
+      onClear: () => { O.phi = 315; O.r = 0.14; },
+    });
+    return oralWheel;
+  }
+
   /* ================= 家庭口述卡 ================= */
   function openOralSheet() {
     recordGeneration++; textIntegrationController?.abort(); Providers.cancel();
@@ -998,14 +1092,15 @@
     if (preview) { preview.removeAttribute('src'); preview.hidden = true; }
     if (empty) empty.hidden = false;
     if ($('#oralFile')) $('#oralFile').value = '';
-    if ($('#oralSpeakerInput')) $('#oralSpeakerInput').value = '外婆';
+    if ($('#oralSpeakerInput')) $('#oralSpeakerInput').value = O.speaker;
     if ($('#oralDateInput')) $('#oralDateInput').value = dayKey(new Date());
     if ($('#oralQ1')) $('#oralQ1').value = '';
     if ($('#oralQ2')) $('#oralQ2').value = '';
     if ($('#oralQ3')) $('#oralQ3').value = '';
     if ($('#oralNote')) $('#oralNote').value = '';
-    $$('#oralSpeakerChips .oralChip').forEach((c) => c.classList.toggle('active', c.dataset.speaker === '外婆'));
-    $$('#oralMoodQuads .oralChip').forEach((c) => c.classList.toggle('active', Number(c.dataset.phi) === 315));
+    mountSpeakerChips($('#oralSpeakerChips'), $('#oralSpeakerInput'), O.speaker, (val) => { O.speaker = val || '家人'; });
+    const ow = ensureOralWheel();
+    if (ow) { ow.clearAi(); ow.setMood(315, 0.14, true); }
 
     $('#sheetPhoto').hidden = true;
     $('#sheetText').hidden = true;
@@ -1084,6 +1179,7 @@
       trace: [],
     };
     if (!await store.add(rec)) return;
+    rememberSpeaker(speaker);
     closeRecordOverlay(true);
     window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'local' } }));
     renderHome(); renderReview();
@@ -1125,7 +1221,7 @@
   function openTextSheet() {
     recordGeneration++; textIntegrationController?.abort();
     S.mode = 'text';
-    T.mood = null; T.t = null; T.phi = null; T.note = ''; T.chat = []; $$('#tMoodQuads .tQuad').forEach((q) => { q.classList.remove('active'); q.setAttribute('aria-pressed', 'false'); });
+    T.mood = null; T.t = null; T.phi = null; T.note = ''; T.chat = [];
     T.integrated = ''; T.pick = 'original'; T.busy = false;
     T.iso = new Date().toISOString();
 
@@ -1149,74 +1245,13 @@
     $('#tWritePane').hidden = false;
     $('#tTalkPane').hidden = true;
     $('#tFinalPane').hidden = true;
-    $('#tLineHandle').hidden = true;
-    $('#tLineHandle').style.left = '50%';
-    $('#tLineHandle').style.background = '';
-    $('#moodClear').hidden = true;
-    $('#tMoodRead').textContent = '未标注';
-    const lineReset = $('#tLine');
-    if (lineReset) {
-      lineReset.setAttribute('aria-valuenow', '50');
-      lineReset.setAttribute('aria-valuetext', '未标注');
-    }
+    const tw = ensureTextWheel();
+    if (tw) { tw.clearAi(); tw.clear(true); }
     document.documentElement.style.setProperty('--mood-col', '#e6cf9f');
 
     const f = fmt(T.iso);
     $('#tDate').textContent = f.full + ' ' + f.hm;
     setTimeout(() => { const n = $('#tNote'); if (n) n.focus(); }, 80);
-  }
-
-  function setTextMood(t) {
-    t = Math.max(0, Math.min(1, t));
-    T.t = t;
-    const hasQuad = T.phi !== null && T.phi !== undefined;
-    const phi = hasQuad ? T.phi : (t < 0.5 ? 225 : 45);
-    const r = hasQuad ? (0.18 + t * 0.77) : (Math.abs(t - 0.5) * 2 * 0.9);
-    const m = moodFrom(phi, r);
-    T.mood = m;
-
-    $$('#tMoodQuads .tQuad').forEach((q) => {
-      const match = Number(q.dataset.phi) === phi;
-      q.classList.toggle('active', match);
-      q.setAttribute('aria-pressed', match ? 'true' : 'false');
-    });
-
-    const h = $('#tLineHandle');
-    if (h) {
-      h.hidden = false;
-      h.style.left = (t * 100) + '%';
-      h.style.background = m.color;
-    }
-    $('#moodClear').hidden = false;
-    $('#tMoodRead').innerHTML = '<b>' + m.label + '</b>' + (hasQuad ? ' · ' + Math.round(r * 100) + '% 强度' : '');
-    document.documentElement.style.setProperty('--mood-col', m.color);
-    const line = $('#tLine');
-    if (line) {
-      line.setAttribute('aria-valuenow', String(Math.round(t * 100)));
-      line.setAttribute('aria-valuetext', m.label);
-    }
-  }
-
-  function clearTextMood() {
-    T.mood = null;
-    T.t = null;
-    T.phi = null;
-    $$('#tMoodQuads .tQuad').forEach((q) => { q.classList.remove('active'); q.setAttribute('aria-pressed', 'false'); });
-    $('#tLineHandle').hidden = true;
-    $('#moodClear').hidden = true;
-    $('#tMoodRead').textContent = '未标注';
-    document.documentElement.style.setProperty('--mood-col', '#e6cf9f');
-    const line = $('#tLine');
-    if (line) {
-      line.setAttribute('aria-valuenow', '50');
-      line.setAttribute('aria-valuetext', '未标注');
-    }
-  }
-
-  function textLineFromEvent(e) {
-    const b = $('#tLine').getBoundingClientRect();
-    if (!b.width) return;
-    setTextMood((e.clientX - b.left) / b.width);
   }
 
   function appendTextTurn(role, text, question) {
@@ -2646,13 +2681,11 @@
       : '';
 
     const oralAddBoxHtml = '<div class="detailOralAddBox" id="detailOralAddBox" hidden>' +
-      '<div class="oralChipRow" id="detailOralSpeakers" role="group" aria-label="补充讲述人">' +
-      ['妈妈', '爸爸', '外婆', '爷爷', '我自己'].map((sp, idx) => '<button type="button" class="oralChip' + (idx === 0 ? ' active' : '') + '" data-dsp="' + sp + '">' + sp + '</button>').join('') +
-      '</div>' +
       '<div class="oralMetaInputs">' +
-      '<input id="detailOralSpeaker" type="text" maxlength="20" value="妈妈" placeholder="是谁补充的">' +
+      '<input id="detailOralSpeaker" type="text" maxlength="20" value="妈妈" placeholder="输入任意讲述人称呼（如：奶奶、舅舅、伴侣、朋友…）">' +
       '<input id="detailOralDate" type="date" value="' + dayKey(new Date()) + '" aria-label="补充日期">' +
       '</div>' +
+      '<div class="oralChipRow" id="detailOralSpeakers" role="group" aria-label="补充讲述人"></div>' +
       '<div class="oralVerbatimHead"><label for="detailOralText">家人各自原话（直接口述或打字，绝不覆盖前一位讲述）</label>' +
       '<button class="btn ghost sm voiceBtn" id="detailOralVoiceBtn" type="button" aria-pressed="false">🎙 离线语音补充</button></div>' +
       '<textarea class="detailEditTextarea" id="detailOralText" maxlength="2000" placeholder="例如：我记得那天是爸爸拿相机拍的，没下雨，你在石凳边上笑得很开心…"></textarea>' +
@@ -2709,13 +2742,7 @@
         }
       };
     }
-    $('#detailBody').querySelectorAll('[data-dsp]').forEach((btn) => {
-      btn.onclick = () => {
-        const sp = btn.getAttribute('data-dsp') || '';
-        if (addOralSpeaker) addOralSpeaker.value = sp;
-        $('#detailBody').querySelectorAll('[data-dsp]').forEach((x) => x.classList.toggle('active', x === btn));
-      };
-    });
+    mountSpeakerChips($('#detailOralSpeakers'), addOralSpeaker, '妈妈', () => {});
     const cancelOralAdd = $('#detailOralCancel');
     if (cancelOralAdd && addOralBox) cancelOralAdd.onclick = () => { addOralBox.hidden = true; };
     const saveOralAdd = $('#detailOralSave');
@@ -2725,6 +2752,7 @@
         const text = addOralInput.value.trim();
         if (!text) return toast('先填一句家人的补充原话');
         const speaker = (addOralSpeaker?.value || '家人').trim();
+        rememberSpeaker(speaker);
         const recordedAt = ($('#detailOralDate')?.value || dayKey(new Date())).trim();
         const list = store.read();
         const target = list.find((x) => x.id === id);
@@ -3212,20 +3240,6 @@
     if ($('#oralCancel')) $('#oralCancel').onclick = () => closeRecordOverlay(true);
     if ($('#oralFile')) $('#oralFile').onchange = (e) => onOralFile(e.target.files[0]);
     if ($('#oralSave')) $('#oralSave').onclick = saveOralRecord;
-    $$('#oralSpeakerChips .oralChip').forEach((btn) => {
-      btn.onclick = () => {
-        O.speaker = btn.dataset.speaker || '家人';
-        if ($('#oralSpeakerInput')) $('#oralSpeakerInput').value = O.speaker;
-        $$('#oralSpeakerChips .oralChip').forEach((x) => x.classList.toggle('active', x === btn));
-      };
-    });
-    $$('#oralMoodQuads .oralChip').forEach((btn) => {
-      btn.onclick = () => {
-        O.phi = Number(btn.dataset.phi || 315);
-        O.r = Number(btn.dataset.r || 0.14);
-        $$('#oralMoodQuads .oralChip').forEach((x) => x.classList.toggle('active', x === btn));
-      };
-    });
     $('#record').onclick = (e) => { if (e.target.id === 'record') closeRecordOverlay(); };
 
     $('#file').onchange = (e) => onFile(e.target.files[0]);
@@ -3256,32 +3270,11 @@
     $('#tAnswer').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); textContinue(); }
     });
-    $('#moodClear').onclick = clearTextMood;
     $$('.tCard').forEach((c) => {
       c.onclick = () => setTextPick(c.dataset.pick);
       c.onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTextPick(c.dataset.pick); }
       };
-    });
-    const tLine = $('#tLine');
-    $$('#tMoodQuads .tQuad').forEach((q) => {
-      q.onclick = () => {
-        T.phi = Number(q.dataset.phi);
-        setTextMood(T.t == null ? 0.62 : T.t);
-      };
-    });
-    tLine.addEventListener('pointerdown', (e) => {
-      tLine.setPointerCapture(e.pointerId);
-      textLineFromEvent(e);
-      tLine.onpointermove = textLineFromEvent;
-    });
-    tLine.addEventListener('pointerup', () => { tLine.onpointermove = null; });
-    tLine.addEventListener('keydown', (e) => {
-      const t = T.t == null ? 0.5 : T.t;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setTextMood(t - 0.05); }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setTextMood(t + 0.05); }
-      else if (e.key === 'Home') { e.preventDefault(); setTextMood(0); }
-      else if (e.key === 'End') { e.preventDefault(); setTextMood(1); }
     });
 
     const drop = $('#drop');

@@ -534,15 +534,16 @@
   }
 
   function sync() {
-    const atHome = document.body.dataset.screen === 'home';
-    canvas.hidden = !atHome;
-    if (!atHome || document.hidden || reduced()) {
+    const scr = document.body.dataset.screen;
+    const active = Boolean(scr && scr !== 'cover');
+    canvas.hidden = !active;
+    if (!active || document.hidden || reduced()) {
       running = false;
       cancelAnimationFrame(frameId);
       drops.length = rainRipples.length = 0;
       touchRipples.length = 0;
       rainCredit = 0;
-      if (!atHome || document.hidden) {
+      if (!active || document.hidden) {
         pointer = null;
         return;
       }
@@ -559,7 +560,7 @@
 
   function isPoolPointer(event) {
     const el = event.target;
-    if (canvas.hidden || !(el instanceof Element)) return false;
+    if (canvas.hidden || document.body.dataset.screen !== 'home' || !(el instanceof Element)) return false;
     refreshForegroundRect();
     // The pond and the transparent homepage backdrop let taps fall through to the document root.
     return (home.contains(el) || el === document.body || el === document.documentElement) &&

@@ -229,9 +229,10 @@ html.koi-live .er-workspace select {
   color: #162028;
 }
 
-/* ---------- 4. 心情环境联动：琉璃卡片与氛围随 4 种心情同步呼吸 ---------- */
-/* ☀ 愉快：暖阳流金透光琉璃 */
-body[data-screen="home"] #koiScene[data-weather="happy"] ~ #screen-home .panel {
+/* ---------- 4. 心情环境联动：琉璃卡片与氛围随 4 种心情跨页呼吸（推荐分层方案） ---------- */
+/* ☀ 愉快：暖阳流金透光琉璃（首页 + 记录页同步） */
+body[data-screen="home"] #koiScene[data-weather="happy"] ~ #screen-home .panel,
+body[data-screen="record"] #koiScene[data-weather="happy"] ~ #screen-record .entry {
   border-color: rgba(255, 244, 206, 0.84) !important;
   background: linear-gradient(
     155deg,
@@ -241,8 +242,9 @@ body[data-screen="home"] #koiScene[data-weather="happy"] ~ #screen-home .panel {
   ) !important;
 }
 
-/* ☂ 稍低落：微凉烟雨冷青琉璃 */
-body[data-screen="home"] #koiScene[data-weather="low"] ~ #screen-home .panel {
+/* ☂ 稍低落：微凉烟雨冷青琉璃（首页 + 记录页同步） */
+body[data-screen="home"] #koiScene[data-weather="low"] ~ #screen-home .panel,
+body[data-screen="record"] #koiScene[data-weather="low"] ~ #screen-record .entry {
   border-color: rgba(226, 242, 252, 0.72) !important;
   background: linear-gradient(
     155deg,
@@ -252,8 +254,8 @@ body[data-screen="home"] #koiScene[data-weather="low"] ~ #screen-home .panel {
   ) !important;
 }
 
-/* ☔ 很低落（暮雨）：自动切换为「烟黛墨玉暗琉璃 + 象牙白字」 */
-body[data-screen="home"]:has(#koiScene[data-weather="sad"]) .top {
+/* ☔ 很低落（暮雨）：全站顶栏 + 池景延续「烟黛墨玉暗琉璃」，首页与记录页同步暗琉璃 */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .top {
   background: linear-gradient(
     180deg,
     rgba(11, 26, 36, 0.62) 0%,
@@ -263,22 +265,75 @@ body[data-screen="home"]:has(#koiScene[data-weather="sad"]) .top {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 26px rgba(3, 12, 18, 0.28);
 }
 
-body[data-screen="home"]:has(#koiScene[data-weather="sad"]) .top .brand b {
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .top .brand b {
   color: #fcfaf4;
 }
 
-body[data-screen="home"]:has(#koiScene[data-weather="sad"]) .menuBtn {
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .menuBtn {
   background: rgba(255, 252, 246, 0.16);
   border-color: rgba(255, 250, 238, 0.30);
   color: #f8f5ee;
 }
 
-body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panel {
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs {
+  background: linear-gradient(180deg, rgba(12, 28, 40, 0.56) 0%, rgba(8, 20, 30, 0.44) 100%) !important;
+  border-color: rgba(206, 228, 244, 0.28) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs .tab {
+  color: rgba(226, 238, 248, 0.78);
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs .tab.active {
+  color: #fcfaf4 !important;
+}
+
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .recordMain h1,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .reviewHead h1,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .archiveHead h1,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .riverHead h2 {
+  color: #f8f5ee !important;
+  text-shadow: 0 2px 12px rgba(6, 18, 28, 0.72) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .riverHead h2 em,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .riverHead h2 b,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .riverHead h2 span {
+  color: #9ae0cf !important;
+  text-shadow: 0 2px 12px rgba(6, 18, 28, 0.72) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .recordMain .sub,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .recordMain .date,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .reviewHead p,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .archiveHead p,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .periodRow .range,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .filterRow .range {
+  color: #c8dae6 !important;
+  text-shadow: 0 1px 8px rgba(6, 18, 28, 0.65) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review .koiVeil,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .koiVeil {
+  background:
+    radial-gradient(64% 54% at 18% 12%, rgba(112, 152, 178, .18), rgba(14, 34, 50, .38) 60%, rgba(8, 20, 32, .52)),
+    linear-gradient(180deg, rgba(10, 28, 44, .48), rgba(8, 24, 38, .34) 50%, rgba(6, 18, 30, .52)) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review .viewTabs,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .viewTabs,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .periodChips {
+  background: linear-gradient(180deg, rgba(12, 28, 40, 0.62) 0%, rgba(8, 20, 30, 0.48) 100%) !important;
+  border-color: rgba(206, 228, 244, 0.28) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review .viewTab:not(.active),
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .viewTab:not(.active),
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .period:not(.active) {
+  color: rgba(226, 238, 248, 0.80) !important;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panel,
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry,
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry--text {
   background: linear-gradient(
     155deg,
-    rgba(16, 38, 52, 0.50) 0%,
-    rgba(9, 24, 34, 0.36) 54%,
-    rgba(14, 34, 46, 0.46) 100%
+    rgba(16, 38, 52, 0.56) 0%,
+    rgba(9, 24, 34, 0.42) 54%,
+    rgba(14, 34, 46, 0.52) 100%
   ) !important;
   border-color: rgba(206, 228, 244, 0.30) !important;
   box-shadow:
@@ -287,8 +342,27 @@ body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panel {
     0 20px 48px rgba(3, 12, 18, 0.42) !important;
   color: #f6f3ec;
 }
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry h2 {
+  color: #f8f5ee !important;
+  text-shadow: none !important;
+}
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry p,
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry .hintLine {
+  color: #c8dae6 !important;
+  text-shadow: none !important;
+}
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry .go {
+  color: #9ae0cf !important;
+  text-shadow: none !important;
+}
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry .voiceEntryTag {
+  background: rgba(154, 224, 207, 0.16) !important;
+  color: #dff7ef !important;
+  border-color: rgba(154, 224, 207, 0.36) !important;
+}
 
-body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panel::after {
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panel::after,
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry::after {
   background: radial-gradient(
     360px circle at var(--lg-mx, 28%) var(--lg-my, 10%),
     rgba(220, 240, 255, 0.14),
@@ -537,7 +611,7 @@ html.koi-live .er-workspace .er-primary:disabled {
   transform: none;
 }
 
-/* 次按钮：明透白玉琉璃胶囊 */
+/* 次按钮与全站可选标签胶囊：统一明透白玉琉璃（与拍一张/写文字弹窗保持同一光学语言） */
 .btn:not(.primary):not(.ghost),
 .menuBtn,
 .calNav,
@@ -545,15 +619,18 @@ html.koi-live .er-workspace .er-primary:disabled {
 html.koi-live .er-workspace .er-link,
 html.koi-live .er-workspace .er-option,
 .reviewMore,
-.fchip {
+.fchip,
+.oralChip,
+.detailMoodPill,
+.voiceBtn {
   position: relative;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: 999px !important;
   background: linear-gradient(
     160deg,
-    rgba(255, 254, 250, 0.66) 0%,
-    rgba(246, 244, 238, 0.44) 100%
-  );
+    rgba(255, 254, 250, 0.72) 0%,
+    rgba(246, 244, 238, 0.54) 100%
+  ) !important;
   backdrop-filter: blur(16px) saturate(185%) brightness(1.05);
   -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.05);
   color: #1c262f;
@@ -616,17 +693,19 @@ html.koi-live .er-workspace .er-option,
   padding: 5px 13px;
 }
 
-.fchip.active {
+.fchip.active,
+.oralChip.active,
+.detailMoodPill.active {
   background: linear-gradient(
     155deg,
     rgba(24, 56, 64, 0.80) 0%,
     rgba(11, 26, 33, 0.72) 100%
-  );
-  border-color: rgba(244, 224, 178, 0.68);
-  color: #fcfaf4;
+  ) !important;
+  border-color: rgba(244, 224, 178, 0.68) !important;
+  color: #fcfaf4 !important;
   box-shadow:
     inset 0 1.5px 1px rgba(255, 253, 246, 0.68),
-    0 6px 16px rgba(10, 26, 32, 0.22);
+    0 6px 16px rgba(10, 26, 32, 0.22) !important;
 }
 
 .btn:not(.primary):not(.ghost):hover:not(:disabled),
@@ -636,18 +715,21 @@ html.koi-live .er-workspace .er-option,
 html.koi-live .er-workspace .er-link:hover:not(:disabled),
 html.koi-live .er-workspace .er-option:hover:not(:disabled),
 .reviewMore:hover:not(:disabled),
-.fchip:hover:not(.active) {
+.fchip:hover:not(.active),
+.oralChip:hover:not(.active),
+.detailMoodPill:hover:not(.active),
+.voiceBtn:hover:not(:disabled) {
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(250, 248, 242, 0.70) 100%
-  );
-  color: #111920;
-  border-color: rgba(201, 162, 94, 0.64);
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(250, 248, 242, 0.74) 100%
+  ) !important;
+  color: #111920 !important;
+  border-color: rgba(201, 162, 94, 0.64) !important;
   transform: translateY(-1px) scale(1.01);
   box-shadow:
     inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
-    0 8px 20px rgba(14, 34, 40, 0.12);
+    0 8px 20px rgba(14, 34, 40, 0.12) !important;
 }
 
 .btn:not(.primary):not(.ghost):active:not(:disabled),
@@ -657,7 +739,10 @@ html.koi-live .er-workspace .er-option:hover:not(:disabled),
 html.koi-live .er-workspace .er-link:active:not(:disabled),
 html.koi-live .er-workspace .er-option:active:not(:disabled),
 .reviewMore:active:not(:disabled),
-.fchip:active {
+.fchip:active,
+.oralChip:active,
+.detailMoodPill:active,
+.voiceBtn:active:not(:disabled) {
   transform: scale(0.96);
   transition-duration: 0.09s;
 }

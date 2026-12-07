@@ -4,6 +4,7 @@ import { config } from "../config.js";
 import { parseWith } from "../lib/parse.js";
 import { getSharedAiRateLimiter } from "../lib/rate-limit.js";
 import {
+  luminaInferMoodRequestSchema,
   luminaObserveRequestSchema,
   luminaPhotoQuestionRequestSchema,
   luminaTextIntegrateRequestSchema,
@@ -11,6 +12,7 @@ import {
   luminaWriteRequestSchema,
 } from "../schemas/lumina.schema.js";
 import {
+  inferLuminaMood,
   integrateLuminaText,
   observeLuminaPhoto,
   questionLuminaPhoto,
@@ -80,5 +82,14 @@ export const luminaRoutes: FastifyPluginAsync = async (app) => {
       "photo question request",
     );
     return questionLuminaPhoto(input);
+  });
+
+  app.post("/infer-mood", { preHandler: rateLimit }, async (request) => {
+    const input = parseWith(
+      luminaInferMoodRequestSchema,
+      request.body,
+      "infer mood request",
+    );
+    return inferLuminaMood(input);
   });
 };
