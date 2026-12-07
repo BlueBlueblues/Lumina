@@ -8,6 +8,43 @@ function mount() { document.body.innerHTML = '<div id="test-root"></div>'; app=c
 afterEach(()=>{app?.unmount();vi.unstubAllGlobals();delete window.LuminaRecords;window.localStorage.clear();});
 function input(selector:string,value:string) { const el=document.querySelector<HTMLInputElement>(selector)!;el.value=value;el.dispatchEvent(new Event("input",{bubbles:true})); }
 describe("evidence workspace interaction",()=>{
+  it("finds and displays original text locally without calling the AI service", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    window.LuminaRecords = { list: () => [
+      { id: "original", note: "和小林去了河边。", final: "AI 整理文案。" },
+      { id: "generated", final: "和小林去了河边。", facts: { scene: "河边" } },
+    ] };
+    mount();
+    input("#er-query", "河边");
+    await nextTick();
+    document.querySelector<HTMLButtonElement>("#erLocalSearchBtn")!.click();
+    await vi.waitFor(() => expect(document.querySelector(".er-local-record p")?.textContent).toBe("和小林去了河边。"));
+    expect(document.querySelectorAll(".er-local-record")).toHaveLength(1);
+    expect(document.querySelector(".er-local-results")?.textContent).not.toContain("AI 整理文案");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("promotes local search when offline and submits to local search with 0 network calls", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const origOnline = navigator.onLine;
+    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+    window.LuminaRecords = { list: () => [{ id: "off-1", ts: "2026-11-11T15:00:00+08:00", note: "桂花树下老照片" }] };
+    try {
+      mount();
+      window.dispatchEvent(new Event("offline"));
+      await nextTick();
+      expect(document.querySelector("#erLocalSearchBtn")?.className).toContain("er-primary");
+      input("#er-query", "桂花");
+      await nextTick();
+      document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      await vi.waitFor(() => expect(document.querySelector(".er-local-record p")?.textContent).toContain("桂花树下老照片"));
+      expect(fetcher).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(navigator, "onLine", { value: origOnline, configurable: true });
+    }
+  });
   it("shows an honest empty state without sending empty local records",async()=>{
     const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);window.LuminaRecords={list:()=>[]};mount();input("#er-query","河边");await nextTick();document.querySelector("form")!.dispatchEvent(new Event("submit",{cancelable:true,bubbles:true}));await vi.waitFor(()=>expect(document.body.textContent).toContain("这台设备还没有记录"));expect(fetcher).not.toHaveBeenCalled();
   });

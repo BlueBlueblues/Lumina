@@ -62,4 +62,30 @@ it("recalls memories via local synonym clusters and CJK bigrams when exact words
       setLocalEmbedder(null);
     }
   });
+
+  it("converts multi-speaker oralStories into independent user-origin sources and recalls across speakers", () => {
+    const mem = toMemory({
+      id: "oral-rec-1",
+      ts: "2026-11-11T15:30:00+08:00",
+      kind: "oral",
+      oralStories: [
+        {
+          speaker: "外婆",
+          recordedAt: "2026-11-11",
+          answers: { whoTook: "舅舅拿胶片机拍的", whoElse: "妈妈也在场", vivid: "桂花洒满石凳" },
+          note: "刚下过一场轻雨。",
+        },
+        {
+          speaker: "妈妈",
+          recordedAt: "2026-11-12",
+          answers: { whoTook: "爸爸用数码相机拍的" },
+          note: "那天没下雨，只是秋风比较凉。",
+        },
+      ],
+    });
+    expect(mem.sources.find((s) => s.field === "oral_story_0" && s.origin === "user")?.text).toContain("外婆 · 2026-11-11 口述");
+    expect(mem.sources.find((s) => s.field === "oral_story_1" && s.origin === "user")?.text).toContain("妈妈 · 2026-11-12 口述");
+    const r = searchMemories([mem], { terms: ["胶片机", "桂花"], limit: 5 });
+    expect(r.matches[0]?.id).toBe("oral-rec-1");
+  });
 });

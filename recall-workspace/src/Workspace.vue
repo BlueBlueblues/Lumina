@@ -36,6 +36,11 @@ const busy = ref(false);
 const statusText = ref("说说你记得的片段，线索记不准也没关系。");
 const error = ref("");
 const demo = ref(false);
+const largeText = ref(false);
+const isOnline = ref(typeof navigator === "undefined" ? true : navigator.onLine);
+const localSearching = ref(false);
+const localResults = ref<{ query: string; memories: Memory[] } | null>(null);
+const localHeading = ref<HTMLElement | null>(null);
 const result = ref<RecallResult | null>(null);
 const snapshot = ref<Memory[]>([]);
 const selected = ref("");
@@ -93,7 +98,7 @@ const cards = computed(() => (result.value?.candidates ?? []).map((c) => ({ ...c
 const canCompare = computed(() => cards.value.length >= 2 && Boolean(result.value?.clues.length));
 const compareMemories = computed(() => (comparing.value?.map((id) => snapshot.value.find((m) => m.id === id)).filter((m): m is Memory => Boolean(m))) ?? []);
 const statusLabel: Record<Status, string> = { supported: "原文支持", conflict: "明确冲突", unknown: "没有足够证据" };
-const fieldName = (field: string) => ({ user_note: "用户原话", user_supplement: "用户补充", user_mood: "自选心情", record_date: "记录日期", image_scene: "图像分析·场景", image_light: "图像分析·光线", image_subjects: "图像分析·主体", image_text: "图像分析·文字" }[field] ?? (field.startsWith("user_turn_") ? "用户对话原话" : field));
+const fieldName = (field: string) => ({ user_note: "用户原话", user_supplement: "用户补充", user_mood: "自选心情", record_date: "记录日期", image_scene: "图像分析·场景", image_light: "图像分析·光线", image_subjects: "图像分析·主体", image_text: "图像分析·文字" }[field] ?? (field.startsWith("oral_story_") ? "家庭口述原话" : field.startsWith("user_turn_") ? "用户对话原话" : field));
 const verdict = computed(() => !result.value ? "" : result.value.status === "matched" ? "一条记录与当前线索吻合" : result.value.status === "uncertain" ? "有相关记录，暂时无法确认是哪一次" : "现有记录无法确认这段经历");
 const evidence = computed(() => (result.value?.comparisons ?? []).filter((c) => c.memoryId === selected.value && (!selectedClue.value || c.clueId === selectedClue.value)));
 const highlightedQuote = ref<{ memoryId: string; field: string; quote: string } | null>(null);
@@ -112,13 +117,54 @@ const shouldSuggestOnnx = computed(() => Boolean(
 ));
 
 function applyQuickClue(item: { text: string; switchDemo?: boolean }) {
-  if (busy.value) return;
+  if (busy.value || localSearching.value) return;
   if (item.switchDemo && !demo.value) setDemo(true);
   query.value = item.text;
   error.value = "";
   void nextTick(() => {
     document.getElementById("er-query")?.focus();
   });
+}
+
+function openDemoFromHome() {
+  if (busy.value || localSearching.value) return;
+  setDemo(true);
+}
+
+async function findLocal() {
+  if (busy.value || localSearching.value) return;
+  const clue = query.value.trim();
+  if (!clue) { error.value = "先写一句你记得的片段。"; return; }
+  localSearching.value = true;
+  error.value = "";
+  statusText.value = "";
+  result.value = null;
+  trace.value = [];
+  localResults.value = null;
+  try {
+    const rows = demo.value ? demoMemories() : await memoryRepository.list();
+    const originals = rows.map((memory) => ({
+      ...memory,
+      sources: memory.sources.filter((source) => source.origin === "user"),
+      generated: "",
+    })).filter((memory) => memory.sources.length);
+    if (!originals.length) {
+      statusText.value = "这台设备还没有可查的原文。可以先记一条，或打开合成案例。";
+      return;
+    }
+    const { matches, searched } = await searchMemoriesAsync(originals, { terms: [clue], limit: 5 });
+    const byId = new Map(originals.map((memory) => [memory.id, memory]));
+    localResults.value = { query: clue, memories: matches.map(({ id }) => byId.get(id)!) };
+    statusText.value = `已在本机查找 ${searched} 条原文。`;
+    await nextTick();
+    const smallScreen = window.matchMedia("(max-width: 720px)").matches;
+    localHeading.value?.focus({ preventScroll: !smallScreen });
+  } catch {
+    error.value = "暂时无法在本机查找。请稍后重试。";
+    statusText.value = "";
+  } finally {
+    localSearching.value = false;
+  }
 }
 
 function splitHighlight(text: string, field: string): Array<{ text: string; hit: boolean }> {
@@ -323,26 +369,38 @@ const onExternalRecordsOrCardsChanged = () => {
   void refreshSavedCards();
 };
 
+const syncOnlineFlag = () => {
+  isOnline.value = typeof navigator === "undefined" ? true : navigator.onLine;
+};
+
 onMounted(() => {
   bindWorkspaceVoice();
+  syncOnlineFlag();
+  document.getElementById("openRecallDemo")?.addEventListener("click", openDemoFromHome);
   installRecallCardsGlobal(reopenSavedCard);
   void refreshSavedCards();
+  window.addEventListener("online", syncOnlineFlag);
+  window.addEventListener("offline", syncOnlineFlag);
   window.addEventListener("lumina:records-changed", onExternalRecordsOrCardsChanged);
   window.addEventListener("lumina:recall-cards-changed", onExternalRecordsOrCardsChanged);
 });
 
 onUnmounted(() => {
+  document.getElementById("openRecallDemo")?.removeEventListener("click", openDemoFromHome);
+  window.removeEventListener("online", syncOnlineFlag);
+  window.removeEventListener("offline", syncOnlineFlag);
   window.removeEventListener("lumina:records-changed", onExternalRecordsOrCardsChanged);
   window.removeEventListener("lumina:recall-cards-changed", onExternalRecordsOrCardsChanged);
 });
 watch(result, async () => { await nextTick(); bindWorkspaceVoice(); });
 
 async function run(keepCorrections = false) {
-  if (busy.value) return;
+  if (busy.value || localSearching.value) return;
   (window as unknown as { LuminaVoice?: { stopAll?: () => void } }).LuminaVoice?.stopAll?.();
   const text = query.value.trim();
   if (!text) { error.value = "先写一句你记得的片段。"; return; }
   if (!keepCorrections) corrections.value = [];
+  localResults.value = null;
   busy.value = true;
   const currentRun = ++runId;
   let rows: Memory[];
@@ -443,6 +501,7 @@ function refine(text: string) {
 }
 function setDemo(nextDemo: boolean) {
   if (demo.value === nextDemo) return;
+  localResults.value = null;
   stop(); demo.value = nextDemo; result.value = null; trace.value = []; corrections.value = []; snapshot.value = []; selected.value = ""; selectedClue.value = ""; highlightedQuote.value = null; error.value = ""; comparing.value = null; activeQuery.value = ""; correction.value = ""; thinkingSteps.value = [];
   query.value = demo.value ? "我记得去年有次和小林在河边看晚霞，好像还下雨了。" : "";
   statusText.value = demo.value ? "当前使用三条合成日记；点击查找后将真实执行模型和本地工具。" : "已切回这台设备的记录。";
@@ -451,24 +510,55 @@ defineExpose({ openDemo: () => setDemo(true) });
 </script>
 
 <template>
-  <section class="er-workspace" aria-label="证据回忆工作台">
+  <section class="er-workspace" :class="{ 'er-workspace--large': largeText }" aria-label="证据回忆工作台">
     <div class="er-intro">
       <div>
-        <p class="er-eyebrow">聊着找</p>
-        <h2>把记得的片段，放回原文里核对。</h2>
-        <p>线索可以不完整，也可以改。没写下来的事，先留作未知。</p>
+        <h2>找回当时的原话。</h2>
+        <p>想起一个人、一个地方，或一句话，就从那里找起。</p>
       </div>
       <div class="er-intro-actions">
-        <button class="er-link er-onnx-btn" :class="{ active: onnxEnabled }" type="button" :disabled="busy || onnxLoading" :aria-pressed="onnxEnabled" title="本地 bge-small-zh ONNX 向量检索，零数据上传，适合换词表述回想" @click="toggleOnnx">
+        <button class="er-link er-onnx-btn" :class="{ active: onnxEnabled }" type="button" :disabled="busy || localSearching || onnxLoading" :aria-pressed="onnxEnabled" title="本地 bge-small-zh ONNX 向量检索，零数据上传，适合换词表述回想" @click="toggleOnnx">
           {{ onnxLoading ? `加载 ONNX 向量 ${onnxProgress}%…` : onnxEnabled ? '已启用 ONNX 语义 · 关闭' : '端侧 ONNX 语义增强 (~24MB)' }}
         </button>
-        <button class="er-link" type="button" :disabled="busy" @click="setDemo(!demo)">{{ demo ? '返回我的记录' : '试用合成案例' }}</button>
+        <button class="er-link er-reader" type="button" :aria-pressed="largeText" @click="largeText = !largeText"><span aria-hidden="true">大</span> 大字阅读</button>
+        <button class="er-link" type="button" :disabled="busy || localSearching" @click="setDemo(!demo)">{{ demo ? '返回我的记录' : '试用合成案例' }}</button>
       </div>
     </div>
     <p v-if="onnxNote" class="er-onnx-note" role="status">{{ onnxNote }}</p>
-    <p v-if="demo" class="er-demo" role="note">合成案例 · 仅在此工作台临时使用，不会写入、覆盖或同步你的日记。模型输出不预设。</p>
-    <form class="er-search" @submit.prevent="run(false)"><label for="er-query">你记得什么？ <span class="er-kbd-tip">Ctrl / ⌘ + Enter 快速核对</span></label><div class="er-search-row"><textarea id="er-query" v-model="query" :disabled="busy" maxlength="1000" rows="2" placeholder="记得和谁、在哪儿，或者那时的心情…" @keydown.ctrl.enter.prevent="run(false)" @keydown.meta.enter.prevent="run(false)"></textarea><div class="er-search-btns"><button id="erVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy" aria-pressed="false" title="本机离线 Whisper-Tiny 中文语音转文字，音频不离端">🎙 语音说线索</button><button class="er-primary" type="submit" :disabled="busy">{{ busy ? '正在核对…' : '查找并核对' }}</button><button v-if="busy" class="er-link" type="button" @click="stop">停止</button></div></div><div id="erVoiceStatus" class="er-voice-status" hidden role="status" aria-live="polite"></div><div class="er-quick-clues" aria-label="快捷示例线索"><span class="er-quick-label">试试问：</span><button v-for="(item, idx) in quickClues" :key="idx" class="er-quick-pill" type="button" :disabled="busy" @click="applyQuickClue(item)"><b>{{ item.tag }}</b> {{ item.text }}</button></div><small>检索在本机执行；匹配摘要和选中候选的文字会发送给 AI 服务核对，照片不会随本次查询上传。这里的纠正只改变线索。</small></form>
+    <p v-if="demo" class="er-demo" role="note">合成案例 · 现在查找的是样例日记。</p>
+    <form class="er-search" @submit.prevent="isOnline ? run(false) : findLocal()">
+      <div class="er-query-head">
+        <label for="er-query">回忆线索</label>
+        <button id="erVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy || localSearching" aria-pressed="false" title="端侧语音转写，音频只留在本机">🎙 语音说线索</button>
+      </div>
+      <textarea id="er-query" v-model="query" :disabled="busy || localSearching" maxlength="1000" rows="2" placeholder="例如：去年和小林在河边看晚霞那次" aria-describedby="er-data-note" @keydown.ctrl.enter.prevent="isOnline ? run(false) : findLocal()" @keydown.meta.enter.prevent="isOnline ? run(false) : findLocal()"></textarea>
+      <div id="erVoiceStatus" class="er-voice-status" hidden role="status" aria-live="polite"></div>
+      <div class="er-search-bar">
+        <div class="er-search-btns">
+          <button id="erAiSearchBtn" :class="isOnline ? 'er-primary' : 'er-link er-cloud-btn'" type="submit" :disabled="busy || localSearching">{{ busy ? '正在核对…' : isOnline ? 'AI 查找并核对' : 'AI 核对（当前离线）' }}</button>
+          <button id="erLocalSearchBtn" :class="isOnline ? 'er-link er-local-btn' : 'er-primary'" type="button" :disabled="busy || localSearching || onnxLoading" @click="findLocal">{{ localSearching ? '正在本机查找…' : isOnline ? '本机查找（离线）' : '本机查找（断网可用）' }}</button>
+          <button v-if="busy" class="er-link" type="button" @click="stop">停止</button>
+        </div>
+        <p id="er-data-note">{{ isOnline ? '在线默认用 AI 逐字核对原文；也可点「本机查找」零网络纯本机检索。' : '当前处于离线状态：已自动切为本机查找为主入口（0 网络请求）。' }}</p>
+      </div>
+      <div class="er-quick-clues" aria-label="快捷示例线索">
+        <span class="er-quick-label">试试问</span>
+        <button v-for="(item, idx) in quickClues" :key="idx" class="er-quick-pill" type="button" :disabled="busy || localSearching" :title="item.text" @click="applyQuickClue(item)"><b>{{ item.tag }}</b></button>
+      </div>
+    </form>
     <p class="er-stage" role="status" aria-live="polite">{{ statusText }}</p>
+    <section v-if="localResults" class="er-panel er-local-results" aria-labelledby="er-local-results-title">
+      <h3 id="er-local-results-title" ref="localHeading" tabindex="-1">本机候选原文 <span>{{ localResults.memories.length }} 条</span></h3>
+      <p class="er-hint">线索「{{ localResults.query }}」 · 由你阅读并判断。</p>
+      <p v-if="!localResults.memories.length">没找到相关原文。试试换成人名、地点或记得的短句。</p>
+      <details v-for="(memory, index) in localResults.memories" :key="memory.id" :open="index === 0" class="er-local-record">
+        <summary><time :datetime="memory.date">{{ memory.date }}</time><strong>{{ memory.title }}</strong></summary>
+        <div v-for="source in memory.sources" :key="source.field">
+          <h4>{{ fieldName(source.field) }}</h4>
+          <p>{{ source.text }}</p>
+        </div>
+      </details>
+    </section>
     <div v-if="(busy || result) && thinkingSteps.length" class="er-thinking" aria-label="AI 思考与核验状态">
       <div class="er-thinking-head">
         <span>{{ busy ? '实时思考与端侧执行进度' : '本次检索与核验步骤' }}</span>
@@ -489,8 +579,8 @@ defineExpose({ openDemo: () => setDemo(true) });
           <strong>本机扫描 {{ telemetry.localScanned }} 条 · 命中 {{ telemetry.localMatched }} 条 · 精读 {{ telemetry.localRead }} 条</strong>
         </div>
         <div class="er-bcard">
-          <small>云端脱敏载荷</small>
-          <strong>{{ formatBytes(telemetry.cloudPayloadBytes) }}（仅线索与候选文本）</strong>
+          <small>云端请求数据</small>
+          <strong>{{ formatBytes(telemetry.cloudPayloadBytes) }} · 本次核对请求</strong>
         </div>
         <div class="er-bcard er-bcard--ok">
           <small>多模态隐私边界</small>

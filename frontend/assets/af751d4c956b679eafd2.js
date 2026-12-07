@@ -648,18 +648,30 @@
     return moodOf(marked || recs[0]);
   }
   function recFacts(r) { return kindOf(r) === 'photo' ? r.facts : null; }
-  function recText(r) { return r.final || r.draft || r.note || ''; }
+  function recText(r) {
+    if (r.final || r.draft || r.note) return r.final || r.draft || r.note || '';
+    if (Array.isArray(r.oralStories) && r.oralStories.length) {
+      const s = r.oralStories[0];
+      return '[' + (s.speaker || '家人') + '口述] ' + (s.note || s.answers?.vivid || s.answers?.whoTook || '');
+    }
+    return '';
+  }
   function recBlob(r) {
     const f = recFacts(r) || {};
     const chat = (r.chat || []).map((t) => t.text).join(' ');
-    return [r.final, r.draft, r.note, r.reply, chat, f.scene, (f.subjects || []).join('')].join(' ');
+    const oral = (r.oralStories || []).map((s) => [s.speaker, s.recordedAt, s.note, s.answers?.whoTook, s.answers?.whoElse, s.answers?.vivid].join(' ')).join(' ');
+    return [r.final, r.draft, r.note, r.reply, chat, oral, f.scene, (f.subjects || []).join('')].join(' ');
   }
   function rowMedia(r) {
-    if (kindOf(r) === 'photo' && r.thumb) return '<span class="hthumb"><img src="' + r.thumb + '" alt=""></span>';
+    const k = kindOf(r);
+    if (r.thumb && (k === 'photo' || k === 'oral')) return '<span class="hthumb"><img src="' + r.thumb + '" alt=""></span>';
+    if (k === 'oral') return '<span class="hthumb hthumb--text" aria-hidden="true">口</span>';
     return '<span class="hthumb hthumb--text" aria-hidden="true">“</span>';
   }
   function hitMedia(r) {
-    if (kindOf(r) === 'photo' && r.thumb) return '<img src="' + r.thumb + '" alt="">';
+    const k = kindOf(r);
+    if (r.thumb && (k === 'photo' || k === 'oral')) return '<img src="' + r.thumb + '" alt="">';
+    if (k === 'oral') return '<div class="hitLetter" aria-hidden="true">口</div>';
     return '<div class="hitLetter" aria-hidden="true">“</div>';
   }
 
@@ -816,6 +828,45 @@
     }
 
     renderWeek(list);
+    renderHomeRecallCard(list);
+  }
+
+  function renderHomeRecallCard(listInput) {
+    const box = $('#homeRecallStrip');
+    if (!box) return;
+    const api = window.LuminaRecallCards;
+    const cards = api?.list?.() ?? [];
+    if (!cards.length) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const card = cards[0];
+    const live = listInput || store.read();
+    const fresh = api.checkFreshness ? api.checkFreshness(card, live) : { state: 'valid', reason: '原文指纹一致 · 引文有效' };
+    const qQuote = (card.quotes || []).find((q) => q && q.quote)?.quote || '';
+    box.hidden = false;
+    box.innerHTML =
+      '<div class="homeRecallRow">' +
+      '<div class="homeRecallMain">' +
+      '<div class="homeRecallKicker"><span>最近收藏的可核验回忆</span>' +
+      '<span class="freshnessTag" data-state="' + escapeHtml(fresh.state) + '">' + escapeHtml(fresh.reason) + '</span>' +
+      '<span>' + escapeHtml(card.memoryDate) + '</span></div>' +
+      '<div class="homeRecallTitle">' + escapeHtml(card.query) + '</div>' +
+      (qQuote ? '<div class="homeRecallQuote">“' + escapeHtml(qQuote.slice(0, 88)) + '”</div>' : '') +
+      '</div>' +
+      '<div class="homeRecallBtns">' +
+      '<button class="btn sm primary" type="button" id="homeRcReopen">重开核验</button>' +
+      (!card.demo ? '<button class="btn sm" type="button" id="homeRcOrig">查看原文</button>' : '') +
+      '<button class="btn sm ghost" type="button" id="homeRcAll">全部回忆卡 (' + cards.length + ')</button>' +
+      '</div></div>';
+
+    const rBtn = $('#homeRcReopen');
+    if (rBtn) rBtn.onclick = () => { setReviewTab('chat'); showView('review'); setTimeout(() => { window.LuminaRecallCards?.openInRecall?.(card.id); }, 60); };
+    const oBtn = $('#homeRcOrig');
+    if (oBtn) oBtn.onclick = () => openDetail(card.memoryId);
+    const aBtn = $('#homeRcAll');
+    if (aBtn) aBtn.onclick = () => { S.archiveTab = 'analysis'; showView('archive'); setTimeout(() => { $('#archiveRecallCardsPanel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80); };
   }
 
   function renderWeek(list) {
@@ -893,8 +944,11 @@
   }
 
   /* ================= 记录弹层 ================= */
+  const O = { thumb: null, speaker: '外婆', phi: 315, r: 0.14 };
+
   function openSheet(mode) {
     if (mode === 'text') { openTextSheet(); return; }
+    if (mode === 'oral') { openOralSheet(); return; }
     S.mode = 'photo';
     S.step = 1;
     S.mood = null; S.note = ''; S.facts = null; S.draft = ''; S.extra = '';
@@ -922,11 +976,121 @@
     document.documentElement.style.setProperty('--mood-col', '#e6cf9f');
 
     $('#sheetText').hidden = true;
+    if ($('#sheetOral')) $('#sheetOral').hidden = true;
     $('#sheetPhoto').hidden = false;
     $('#record').setAttribute('aria-labelledby', 'stepTitle');
     lastOpener = document.activeElement;
     $('#record').hidden = false;
     goStep(1);
+  }
+
+  /* ================= 家庭口述卡 ================= */
+  function openOralSheet() {
+    recordGeneration++; textIntegrationController?.abort(); Providers.cancel();
+    S.mode = 'oral';
+    O.thumb = null;
+    O.speaker = '外婆';
+    O.phi = 315;
+    O.r = 0.14;
+
+    const preview = $('#oralPreview');
+    const empty = $('#oralPhotoEmpty');
+    if (preview) { preview.removeAttribute('src'); preview.hidden = true; }
+    if (empty) empty.hidden = false;
+    if ($('#oralFile')) $('#oralFile').value = '';
+    if ($('#oralSpeakerInput')) $('#oralSpeakerInput').value = '外婆';
+    if ($('#oralDateInput')) $('#oralDateInput').value = dayKey(new Date());
+    if ($('#oralQ1')) $('#oralQ1').value = '';
+    if ($('#oralQ2')) $('#oralQ2').value = '';
+    if ($('#oralQ3')) $('#oralQ3').value = '';
+    if ($('#oralNote')) $('#oralNote').value = '';
+    $$('#oralSpeakerChips .oralChip').forEach((c) => c.classList.toggle('active', c.dataset.speaker === '外婆'));
+    $$('#oralMoodQuads .oralChip').forEach((c) => c.classList.toggle('active', Number(c.dataset.phi) === 315));
+
+    $('#sheetPhoto').hidden = true;
+    $('#sheetText').hidden = true;
+    if ($('#sheetOral')) $('#sheetOral').hidden = false;
+    $('#record').setAttribute('aria-labelledby', 'oralTitle');
+    if (!lastOpener) lastOpener = document.activeElement;
+    $('#record').hidden = false;
+
+    const vBtn = $('#oralVoiceBtn');
+    const vInput = $('#oralNote');
+    const vStat = $('#oralVoiceStatus');
+    if (vBtn && vInput && window.LuminaVoice?.bind) {
+      window.LuminaVoice.bind({ button: vBtn, target: vInput, statusEl: vStat, defaultLabel: '🎙 离线语音口述' });
+    }
+    setTimeout(() => { $('#oralNote')?.focus(); }, 80);
+  }
+
+  async function onOralFile(file) {
+    if (!file || !file.type.startsWith('image/')) return toast('请选一张图片');
+    try {
+      const img = await loadImage(file);
+      O.thumb = drawScaled(img, 320).toDataURL('image/jpeg', 0.78);
+      const prev = $('#oralPreview');
+      const empty = $('#oralPhotoEmpty');
+      if (prev) { prev.src = O.thumb; prev.hidden = false; }
+      if (empty) empty.hidden = true;
+    } catch {
+      toast('这张图读不出来，换一张试试');
+    }
+  }
+
+  async function saveOralRecord() {
+    window.LuminaVoice?.stopAll?.();
+    const speaker = ($('#oralSpeakerInput')?.value || O.speaker || '家人').trim();
+    const recordedAt = ($('#oralDateInput')?.value || dayKey(new Date())).trim();
+    const whoTook = ($('#oralQ1')?.value || '').trim();
+    const whoElse = ($('#oralQ2')?.value || '').trim();
+    const vivid = ($('#oralQ3')?.value || '').trim();
+    const note = ($('#oralNote')?.value || '').trim();
+    if (!note && !whoTook && !whoElse && !vivid) {
+      return toast('先留一句讲述原话，或回答其中一个小问题');
+    }
+    const parts = [];
+    if (whoTook) parts.push('拍摄者：' + whoTook);
+    if (whoElse) parts.push('同行人：' + whoElse);
+    if (vivid) parts.push('最清楚的细节：' + vivid);
+    if (note) parts.push(note);
+    const fullLine = '[' + speaker + ' · ' + recordedAt + ' 口述] ' + parts.join('；');
+    const m = moodFrom(O.phi, O.r);
+    const rec = {
+      id: 'r' + Date.now().toString(36),
+      ts: new Date(recordedAt + 'T12:00:00').toISOString(),
+      kind: 'oral',
+      thumb: O.thumb || null,
+      palette: [m.color],
+      mood: {
+        phi: m.phi, r: m.r, valence: m.valence, arousal: m.arousal,
+        anchor: m.anchor, label: m.label, color: m.color,
+      },
+      facts: null,
+      note: fullLine,
+      reply: '',
+      question: '',
+      draft: '',
+      final: fullLine,
+      chat: [],
+      oralStories: [
+        {
+          id: 'os_' + Date.now().toString(36),
+          speaker,
+          recordedAt,
+          answers: { whoTook, whoElse, vivid },
+          note,
+        },
+      ],
+      trace: [],
+    };
+    if (!await store.add(rec)) return;
+    closeRecordOverlay(true);
+    window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'local' } }));
+    renderHome(); renderReview();
+    if (S.archiveTab === 'analysis') renderAnalysis();
+    else renderRecordsPane();
+    toast('已留存家庭口述卡（可在详情页继续补充家人原话）');
+    openDetail(rec.id);
   }
 
   /* ================= 文字记录 ================= */
@@ -949,6 +1113,7 @@
     rec.hidden = true;
     $('#sheetPhoto').hidden = true;
     $('#sheetText').hidden = true;
+    if ($('#sheetOral')) $('#sheetOral').hidden = true;
     const back = lastOpener;
     lastOpener = null;
     if (back && back.isConnected && back.offsetParent !== null && typeof back.focus === 'function') {
@@ -965,6 +1130,7 @@
     T.iso = new Date().toISOString();
 
     $('#sheetPhoto').hidden = true;
+    if ($('#sheetOral')) $('#sheetOral').hidden = true;
     $('#sheetText').hidden = false;
     $('#record').setAttribute('aria-labelledby', 'tTitle');
     if (!lastOpener) lastOpener = document.activeElement;
@@ -2418,17 +2584,19 @@
     const m = moodOf(r);
     const facts = recFacts(r);
     const isText = kind === 'text';
+    const isOral = kind === 'oral';
     const factRows = facts ? [
       ['场景', facts.scene], ['光线', facts.light], ['时间', facts.time],
       ['主体', (facts.subjects || []).join('、')], ['没有', (facts.absence || []).join('、')],
     ].filter((x) => x[1]) : [];
 
-    const media = isText ? ''
-      : (r.thumb ? '<img class="dimg" src="' + r.thumb + '" alt="">'
-        : '<div class="dimg dimg--none">没有留下照片</div>');
+    const media = r.thumb ? '<img class="dimg" src="' + r.thumb + '" alt="">'
+      : (kind === 'photo' ? '<div class="dimg dimg--none">没有留下照片</div>' : '');
 
     let body = '';
-    if (isText) {
+    if (isOral) {
+      body += '<p class="dnote">家庭口述记录：各自保留原话与日期，系统不做合并改写</p>';
+    } else if (isText) {
       const said = (r.chat && r.chat.length
         ? r.chat.filter((t) => t.role === 'me').map((t) => t.text).join('\n')
         : (r.note || ''));
@@ -2456,6 +2624,42 @@
       if (r.note) body += '<div class="dsec">当时写的</div><div class="dtext">' + escapeHtml(r.note) + '</div>';
     }
 
+    const stories = Array.isArray(r.oralStories) ? r.oralStories : [];
+    const oralSectionHtml = stories.length
+      ? '<section class="detailOralSection" id="detailOralList">' +
+        '<div class="detailOralHead"><strong>家庭口述原话录（' + stories.length + ' 段）</strong>' +
+        '<span>' + (stories.length >= 2 ? '多位家人的原话并排保留，保留各自视角与日期' : '可邀请家人针对同一张回忆补充各自原话') + '</span></div>' +
+        '<div class="oralStoriesGrid' + (stories.length >= 2 ? ' oralStoriesGrid--compare' : '') + '">' +
+        stories.map((st) => {
+          const qa = [];
+          if (st.answers?.whoTook) qa.push('<li>拍摄者：' + escapeHtml(st.answers.whoTook) + '</li>');
+          if (st.answers?.whoElse) qa.push('<li>同行人：' + escapeHtml(st.answers.whoElse) + '</li>');
+          if (st.answers?.vivid) qa.push('<li>最清楚：' + escapeHtml(st.answers.vivid) + '</li>');
+          return '<article class="oralStoryCard">' +
+            '<div class="oralStoryMeta"><span class="oralSpeakerTag">' + escapeHtml(st.speaker || '家人') + '</span>' +
+            '<span class="oralStoryDate">' + escapeHtml(st.recordedAt || f.key) + '</span></div>' +
+            (qa.length ? '<ul class="oralStoryQA">' + qa.join('') + '</ul>' : '') +
+            (st.note ? '<blockquote class="oralStoryQuote">' + escapeHtml(st.note) + '</blockquote>' : '') +
+            '</article>';
+        }).join('') +
+        '</div></section>'
+      : '';
+
+    const oralAddBoxHtml = '<div class="detailOralAddBox" id="detailOralAddBox" hidden>' +
+      '<div class="oralChipRow" id="detailOralSpeakers" role="group" aria-label="补充讲述人">' +
+      ['妈妈', '爸爸', '外婆', '爷爷', '我自己'].map((sp, idx) => '<button type="button" class="oralChip' + (idx === 0 ? ' active' : '') + '" data-dsp="' + sp + '">' + sp + '</button>').join('') +
+      '</div>' +
+      '<div class="oralMetaInputs">' +
+      '<input id="detailOralSpeaker" type="text" maxlength="20" value="妈妈" placeholder="是谁补充的">' +
+      '<input id="detailOralDate" type="date" value="' + dayKey(new Date()) + '" aria-label="补充日期">' +
+      '</div>' +
+      '<div class="oralVerbatimHead"><label for="detailOralText">家人各自原话（直接口述或打字，绝不覆盖前一位讲述）</label>' +
+      '<button class="btn ghost sm voiceBtn" id="detailOralVoiceBtn" type="button" aria-pressed="false">🎙 离线语音补充</button></div>' +
+      '<textarea class="detailEditTextarea" id="detailOralText" maxlength="2000" placeholder="例如：我记得那天是爸爸拿相机拍的，没下雨，你在石凳边上笑得很开心…"></textarea>' +
+      '<div class="voiceStatus" id="detailOralVoiceStatus" hidden></div>' +
+      '<div class="detailEditRow"><button class="btn ghost sm" type="button" id="detailOralCancel">取消</button><button class="btn primary sm" type="button" id="detailOralSave">保存这位家人的原话</button></div>' +
+      '</div>';
+
     const moodFixes = [
       { label: '☀ 雀跃', phi: 45, r: 0.72 },
       { label: '♧ 平和', phi: 315, r: 0.14 },
@@ -2475,17 +2679,74 @@
       '<div class="drow">' +
       '<span class="dot" role="img" aria-label="心情：' + escapeHtml(m.label || '未标注') + '" title="心情：' + escapeHtml(m.label || '未标注') + '" style="background:' + m.color + '"></span>' +
       '<span>' + f.full + ' ' + f.hm + '</span><span>·</span><span>' + m.label + '</span>' +
-      (isText ? '<span>·</span><span>文字记录</span>' : '') +
+      (isOral ? '<span>·</span><span>家庭口述卡</span>' : isText ? '<span>·</span><span>文字记录</span>' : '') +
       (r.demo ? '<span>·</span><span>示例记录</span>' : '') +
-      '</div>' + moodFixHtml + body + editBoxHtml +
+      '</div>' + moodFixHtml + oralSectionHtml + body + oralAddBoxHtml + editBoxHtml +
       '<div class="detailAct">' +
       (S.view === 'archive' ? '<button class="btn sm" type="button" id="detailBackArchive">← 返回档案</button>' : '') +
+      '<button class="btn sm" type="button" id="btnAddFamilyStory">＋ 家人补充一段原话</button>' +
       '<button class="btn sm" type="button" id="btnEditOriginalNote">✏ 修订原话</button>' +
       '<button class="btn sm" type="button" data-same="' + f.key + '">那天还写了什么</button>' +
       '<button class="btn sm" type="button" data-reflect="1">看看这一段</button>' +
       '<button class="danger" type="button" data-del="' + r.id + '">删除这一条</button>' +
       '</div>';
     $('#detail').hidden = false;
+
+    const addOralToggle = $('#btnAddFamilyStory');
+    const addOralBox = $('#detailOralAddBox');
+    const addOralInput = $('#detailOralText');
+    const addOralSpeaker = $('#detailOralSpeaker');
+    if (addOralToggle && addOralBox) {
+      addOralToggle.onclick = () => {
+        addOralBox.hidden = !addOralBox.hidden;
+        if (!addOralBox.hidden) {
+          const ovBtn = $('#detailOralVoiceBtn');
+          const ovStat = $('#detailOralVoiceStatus');
+          if (ovBtn && addOralInput && window.LuminaVoice?.bind) {
+            window.LuminaVoice.bind({ button: ovBtn, target: addOralInput, statusEl: ovStat, defaultLabel: '🎙 离线语音补充' });
+          }
+          addOralInput?.focus();
+        }
+      };
+    }
+    $('#detailBody').querySelectorAll('[data-dsp]').forEach((btn) => {
+      btn.onclick = () => {
+        const sp = btn.getAttribute('data-dsp') || '';
+        if (addOralSpeaker) addOralSpeaker.value = sp;
+        $('#detailBody').querySelectorAll('[data-dsp]').forEach((x) => x.classList.toggle('active', x === btn));
+      };
+    });
+    const cancelOralAdd = $('#detailOralCancel');
+    if (cancelOralAdd && addOralBox) cancelOralAdd.onclick = () => { addOralBox.hidden = true; };
+    const saveOralAdd = $('#detailOralSave');
+    if (saveOralAdd && addOralInput) {
+      saveOralAdd.onclick = async () => {
+        window.LuminaVoice?.stopAll?.();
+        const text = addOralInput.value.trim();
+        if (!text) return toast('先填一句家人的补充原话');
+        const speaker = (addOralSpeaker?.value || '家人').trim();
+        const recordedAt = ($('#detailOralDate')?.value || dayKey(new Date())).trim();
+        const list = store.read();
+        const target = list.find((x) => x.id === id);
+        if (!target) return;
+        const arr = Array.isArray(target.oralStories) ? target.oralStories.slice() : [];
+        arr.push({
+          id: 'os_' + Date.now().toString(36),
+          speaker,
+          recordedAt,
+          answers: {},
+          note: text,
+        });
+        target.oralStories = arr;
+        if (!await store.write(list)) return;
+        window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'local' } }));
+        openDetail(id);
+        renderHome(); renderReview();
+        if (S.archiveTab === 'analysis') renderAnalysis();
+        else renderRecordsPane();
+        toast('已补充「' + speaker + '」的独立原话');
+      };
+    }
 
     const backArch = $('#detailBackArchive');
     if (backArch) backArch.onclick = () => { $('#detail').hidden = true; };
@@ -2632,10 +2893,27 @@
         final: '烤了面包，抹了果酱，掰了一半给室友，屋里都是麦子的味道',
       },
       {
-        iso: '2026-10-20T17:10:00+08:00', phi: 52, r: .60, note: '叶子红了', thumb: SEED_THUMBS.leaves,
-        scene: '户外的树下', light: '秋日下午的光', subj: ['红叶', '枯枝'], abs: [], photo: '#a85a2a',
-        draft: '户外的秋日，红叶和枯枝在光里',
-        final: '路边的叶子红了，风一吹就落下来，我绕远了一点走回家',
+        iso: '2026-11-11T15:30:00+08:00', phi: 52, r: .55, kind: 'oral',
+        note: '桂花树下老照片口述（外婆 · 妈妈各自保留原话）', thumb: SEED_THUMBS.leaves,
+        scene: '院子桂花树下', light: '秋日下午微光', subj: ['桂花', '石凳'], abs: [], photo: '#a85a2a',
+        draft: '',
+        final: '[外婆 · 2026-11-11 口述] 桂花树下这张是舅舅拿胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。',
+        oralStories: [
+          {
+            id: 'os_seed_1',
+            speaker: '外婆',
+            recordedAt: '2026-11-11',
+            answers: { whoTook: '舅舅拿海鸥胶片机拍的', whoElse: '妈妈也在屋檐下', vivid: '刚下过小雨，台阶上全是桂花' },
+            note: '桂花树下这张是舅舅拿胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。',
+          },
+          {
+            id: 'os_seed_2',
+            speaker: '妈妈',
+            recordedAt: '2026-11-12',
+            answers: { whoTook: '爸爸拿数码相机拍的', whoElse: '外婆和妹妹在石凳旁', vivid: '那天其实没下雨，就是风大' },
+            note: '我记得那天是爸爸拍的，没下雨只是秋风有点凉，你在石凳边笑得很开心。',
+          },
+        ],
       },
       {
         iso: '2026-11-07T23:10:00+08:00', phi: 232, r: .45, note: '屋里很安静', thumb: SEED_THUMBS.lamp,
@@ -2673,15 +2951,16 @@
         brightness: .45, saturation: .28, conf: .72,
       };
       return {
-        id: 'seed' + i, ts: sp.iso, kind: 'photo',
+        id: 'seed' + i, ts: sp.iso, kind: sp.kind || 'photo',
         thumb: sp.thumb || syntheticThumb(sp.photo),
         palette: facts.palette,
         mood: { phi: m.phi, r: m.r, valence: m.valence, arousal: m.arousal, anchor: m.anchor, label: m.label, color: m.color },
-        facts: facts, note: sp.note,
+        facts: sp.kind === 'oral' ? null : facts, note: sp.note,
         reply: '', question: '',
         draft: sp.draft,
         final: sp.final,
         chat: [],
+        oralStories: sp.oralStories || undefined,
         trace: { calls:0, requests:[], tools:[], synthetic:true }, demo: true,
       };
     }).sort((a, b) => new Date(b.ts) - new Date(a.ts));
@@ -2711,7 +2990,7 @@
       if (!Array.isArray(data)) return toast('这个文件不是光影志的备份，请选择之前导出的备份文件');
       const ok = data.filter((r) => {
         if (!r || !r.ts) return false;
-        if (r.kind === 'text') return true;
+        if (r.kind === 'text' || r.kind === 'oral') return true;
         if (!r.kind && !r.thumb) return true;
         return !!r.facts;
       }).map((r) => {
@@ -2819,11 +3098,13 @@
     /* 首页入口 */
     const start = $('#startRecord');
     if (start) start.onclick = () => showView('record');
+    const openOral = $('#openOralCard');
+    if (openOral) openOral.onclick = () => openSheet('oral');
     const demo = $('#loadDemo');
     if (demo) demo.onclick = seed;
 
     $$('[data-start]').forEach((b) => {
-      b.onclick = () => openSheet(b.dataset.start === 'text' ? 'text' : 'photo');
+      b.onclick = () => openSheet(b.dataset.start === 'text' ? 'text' : b.dataset.start === 'oral' ? 'oral' : 'photo');
     });
 
     /* 菜单 */
@@ -2916,6 +3197,24 @@
     /* 记录弹层 */
     $('#closeRecord').onclick = () => closeRecordOverlay(false);
     $('#closeText').onclick = () => closeRecordOverlay(false);
+    if ($('#closeOral')) $('#closeOral').onclick = () => closeRecordOverlay(true);
+    if ($('#oralCancel')) $('#oralCancel').onclick = () => closeRecordOverlay(true);
+    if ($('#oralFile')) $('#oralFile').onchange = (e) => onOralFile(e.target.files[0]);
+    if ($('#oralSave')) $('#oralSave').onclick = saveOralRecord;
+    $$('#oralSpeakerChips .oralChip').forEach((btn) => {
+      btn.onclick = () => {
+        O.speaker = btn.dataset.speaker || '家人';
+        if ($('#oralSpeakerInput')) $('#oralSpeakerInput').value = O.speaker;
+        $$('#oralSpeakerChips .oralChip').forEach((x) => x.classList.toggle('active', x === btn));
+      };
+    });
+    $$('#oralMoodQuads .oralChip').forEach((btn) => {
+      btn.onclick = () => {
+        O.phi = Number(btn.dataset.phi || 315);
+        O.r = Number(btn.dataset.r || 0.14);
+        $$('#oralMoodQuads .oralChip').forEach((x) => x.classList.toggle('active', x === btn));
+      };
+    });
     $('#record').onclick = (e) => { if (e.target.id === 'record') closeRecordOverlay(); };
 
     $('#file').onchange = (e) => onFile(e.target.files[0]);
@@ -3159,7 +3458,7 @@
       if (window.LuminaCloud) window.LuminaCloud.open();
     },
   };
-  window.addEventListener('lumina:recall-cards-changed', () => { renderArchiveRecallCards(); });
-  window.addEventListener('lumina:records-changed', () => { renderArchiveRecallCards(); });
+  window.addEventListener('lumina:recall-cards-changed', () => { renderArchiveRecallCards(); renderHomeRecallCard(); });
+  window.addEventListener('lumina:records-changed', () => { renderArchiveRecallCards(); renderHomeRecallCard(); });
 })();
 

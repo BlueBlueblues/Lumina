@@ -26,11 +26,11 @@
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
   const HERO_SELECTOR =
-    ".coverEnter, .primary, .btn.primary, .er-workspace .er-primary, #koiMoodBar, .tabs, .viewTabs, .periodChips";
+    ".coverEnter, .primary, .btn.primary, #koiMoodBar, .tabs, .viewTabs, .periodChips";
   const CARD_SELECTOR =
-    ".panel, .entry, .er-workspace .er-search, .er-workspace .er-verdict, .er-workspace .er-panel";
+    ".panel, .entry";
   const SPECULAR_SELECTOR =
-    ".coverEnter, .primary, .btn, .panel, .entry, #koiMoodBar, .tabs, .viewTabs, .periodChips, .er-workspace .er-primary, .er-workspace .er-panel, .er-workspace .er-search, .er-workspace .er-verdict";
+    ".coverEnter, .primary, .btn, .panel, .entry, #koiMoodBar, .tabs, .viewTabs, .periodChips";
 
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")

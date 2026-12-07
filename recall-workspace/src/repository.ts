@@ -23,10 +23,18 @@ export type { LocalEmbedder, RetrievalMode };
 export interface Source { field: string; text: string; origin: "user" | "image_model" | "metadata" }
 export interface Memory { id: string; title: string; date: string; sources: Source[]; generated: string }
 export interface SearchArgs { terms: string[]; from?: string | null; to?: string | null; limit: number }
+export interface OralStoryInput {
+  id?: string;
+  speaker: string;
+  recordedAt?: string;
+  answers?: { whoTook?: string; whoElse?: string; vivid?: string };
+  note?: string;
+}
 export interface RecordInput {
-  id: string; ts?: string; note?: string; extra?: string; final?: string; draft?: string;
+  id: string; ts?: string; kind?: string; note?: string; extra?: string; final?: string; draft?: string;
   demo?: boolean; chat?: {role: string; text: string}[]; mood?: {label?: string};
   facts?: {scene?: string; light?: string; subjects?: string[]; text_spans?: string[]};
+  oralStories?: OralStoryInput[];
 }
 declare global {
   interface Window { LuminaRecords?: { ready?: Promise<void>; list(): RecordInput[] }; LuminaEvidence?: { version: string } }
@@ -44,7 +52,7 @@ function getMemoryFragments(allMemories: Memory[]): Map<string, FragmentItem[]> 
   for (const mem of allMemories) {
     const items: FragmentItem[] = [];
     for (const src of mem.sources) {
-      if (src.origin !== "user" || !/^user_(?:note|supplement|turn_\d+)(?:_part_\d+)?$/.test(src.field)) {
+      if (src.origin !== "user" || !/^(?:user_(?:note|supplement|turn_\d+)|oral_story_\d+)(?:_part_\d+)?$/.test(src.field)) {
         continue;
       }
       for (const match of src.text.matchAll(/[^。！？!?\r\n]+[。！？!?]*/g)) {
@@ -155,12 +163,27 @@ export function toMemory(record: RecordInput): Memory {
   add("user_mood", record.mood?.label, "user");
   const parsed = new Date(record.ts ?? "");
   const date = Number.isNaN(parsed.getTime()) ? "日期未知" : `${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,"0")}-${String(parsed.getDate()).padStart(2,"0")}`;
+  const oralSummaries: string[] = [];
+  for (const [i, story] of (record.oralStories ?? []).slice(0, 30).entries()) {
+    const parts: string[] = [];
+    if (story.answers?.whoTook?.trim()) parts.push(`拍摄者：${story.answers.whoTook.trim()}`);
+    if (story.answers?.whoElse?.trim()) parts.push(`同行人：${story.answers.whoElse.trim()}`);
+    if (story.answers?.vivid?.trim()) parts.push(`最清楚的细节：${story.answers.vivid.trim()}`);
+    if (story.note?.trim()) parts.push(story.note.trim());
+    if (parts.length) {
+      const speaker = (story.speaker || "家人").trim();
+      const recordedAt = (story.recordedAt || date).trim();
+      const line = `[${speaker} · ${recordedAt} 口述] ${parts.join("；")}`;
+      oralSummaries.push(line);
+      add(`oral_story_${i}`, line, "user");
+    }
+  }
   if (date !== "日期未知") add("record_date", date, "metadata");
   add("image_scene", record.facts?.scene, "image_model");
   add("image_light", record.facts?.light, "image_model");
   add("image_subjects", record.facts?.subjects?.join("、"), "image_model");
   add("image_text", record.facts?.text_spans?.join("\n"), "image_model");
-  return { id: record.id, date, title: (record.note || record.chat?.find((t) => t.role === "me")?.text || "一条记录").slice(0, 80), sources, generated: String(record.final || record.draft || "").slice(0, 2_000) };
+  return { id: record.id, date, title: (record.note || record.chat?.find((t) => t.role === "me")?.text || oralSummaries[0] || "一条记录").slice(0, 80), sources, generated: String(record.final || record.draft || "").slice(0, 2_000) };
 }
 
 function formatSearchOutput(

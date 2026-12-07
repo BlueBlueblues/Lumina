@@ -2539,6 +2539,19 @@
     </div>
 
 
+    <section class="overviewCta recallHome" aria-labelledby="recall-home-title">
+      <div>
+        <h2 id="recall-home-title">今天想留下什么？</h2>
+        <p>说几句，写几行，或循着线索找回一段旧时光。</p>
+      </div>
+      <div class="recallHomeActions">
+        <button class="primary" id="startRecord" type="button">记下今天 <span aria-hidden="true">→</span></button>
+        <button class="link" id="openOralCard" type="button">家庭口述卡</button>
+        <button class="link" id="openRecallDemo" data-goto="review" type="button">试用可核验回忆 <span aria-hidden="true">→</span></button>
+        <button class="link" id="loadDemo" type="button">浏览示例日记</button>
+      </div>
+    </section>
+
     <div class="overviewGrid">
 
 
@@ -2589,21 +2602,7 @@
 
     </div>
 
-
-    <div class="overviewCta">
-
-
-      <button class="primary" id="startRecord" type="button">今天，从哪里开始 <span aria-hidden="true">→</span></button>
-
-
-      <button class="link" id="openRecallDemo" data-goto="review" type="button">试用可核验回忆 <span aria-hidden="true">→</span></button>
-
-
-      <button class="link" id="loadDemo" type="button">或先看看 12 条示例</button>
-
-
-    </div>
-
+    <section class="panel homeRecallStrip" id="homeRecallStrip" hidden aria-label="最近收藏的可核验回忆"></section>
 
   </main>
 
@@ -2715,6 +2714,12 @@
 
       </button>
 
+      <button class="entry entry--oral" type="button" data-start="oral">
+        <h2>家庭口述卡</h2>
+        <p>选一张老照片听长辈口述，保留每位家人的原话与日期</p>
+        <span class="voiceEntryTag">🎙 离线语音口述 · 支持多人并排对照</span>
+        <span class="go">开启一次口述 →</span>
+      </button>
 
     </div>
 
@@ -3765,6 +3770,87 @@
   </div>
 
 
+  <div class="sheet2 sheetOral" id="sheetOral" hidden>
+    <div class="tHead">
+      <div>
+        <div class="tKicker">家庭口述卡 · 原话留存</div>
+        <h2 id="oralTitle">把照片背后的声音留下来</h2>
+        <p class="oralSub">3 个可跳过的温和提问，帮长辈顺着照片讲出原话；保存前由讲述者核对，系统绝不代写，家人可随时各自补充。</p>
+      </div>
+      <button class="close" id="closeOral" type="button" aria-label="关闭">×</button>
+    </div>
+
+    <div class="oralGrid">
+      <div class="oralPhotoCol">
+        <label class="oralPhotoBox" id="oralPhotoBox">
+          <img id="oralPreview" alt="老照片预览" hidden>
+          <div id="oralPhotoEmpty" class="oralPhotoEmpty">
+            <b>选一张老照片（可选）</b>
+            <span>点这里从手机或电脑选图</span>
+          </div>
+          <input type="file" id="oralFile" accept="image/*" hidden>
+        </label>
+        <p class="oralPhotoNote">老照片仅保存在本机 IndexedDB，不上传服务器；大字清晰展示方便长辈指认。</p>
+        <div class="oralSpeakerCard">
+          <label for="oralSpeakerInput">这次是谁在讲述？</label>
+          <div class="oralChipRow" id="oralSpeakerChips" role="group" aria-label="选择讲述人">
+            <button type="button" class="oralChip active" data-speaker="外婆">外婆</button>
+            <button type="button" class="oralChip" data-speaker="爷爷">爷爷</button>
+            <button type="button" class="oralChip" data-speaker="妈妈">妈妈</button>
+            <button type="button" class="oralChip" data-speaker="爸爸">爸爸</button>
+            <button type="button" class="oralChip" data-speaker="自己">自己</button>
+          </div>
+          <div class="oralMetaInputs">
+            <input id="oralSpeakerInput" type="text" maxlength="20" value="外婆" placeholder="讲述人称呼">
+            <input id="oralDateInput" type="date" aria-label="口述记录日期">
+          </div>
+        </div>
+      </div>
+
+      <div class="oralFormCol">
+        <div class="oralPrompts">
+          <div class="oralPromptItem">
+            <label for="oralQ1">1. 这张照片是谁拍的？（可跳过）</label>
+            <input id="oralQ1" type="text" maxlength="160" placeholder="例如：舅舅拿着老海鸥相机拍的">
+          </div>
+          <div class="oralPromptItem">
+            <label for="oralQ2">2. 那天还有谁在场？（可跳过）</label>
+            <input id="oralQ2" type="text" maxlength="160" placeholder="例如：外公在边上扶着三脚架，妹妹跑来跑去">
+          </div>
+          <div class="oralPromptItem">
+            <label for="oralQ3">3. 你记得最清楚的是什么？（可跳过）</label>
+            <input id="oralQ3" type="text" maxlength="200" placeholder="例如：刚下过小雨，院子台阶上全是桂花">
+          </div>
+        </div>
+
+        <div class="oralVerbatimBox">
+          <div class="oralVerbatimHead">
+            <label for="oralNote">讲述者原话（保存前请讲述者核对一遍）</label>
+            <button class="btn ghost sm voiceBtn" id="oralVoiceBtn" type="button" aria-pressed="false">🎙 离线语音口述</button>
+          </div>
+          <textarea id="oralNote" rows="4" maxlength="2000" placeholder="可直接语音口述后在这里轻点改错别字，尽量保留讲述者的原汁原味…"></textarea>
+          <div class="voiceStatus" id="oralVoiceStatus" hidden></div>
+        </div>
+
+        <div class="oralMoodRow">
+          <span>讲起这段往事的心情：</span>
+          <div class="oralChipRow" id="oralMoodQuads" role="group" aria-label="讲述心情">
+            <button type="button" class="oralChip" data-phi="45" data-r="0.72">☀ 雀跃</button>
+            <button type="button" class="oralChip active" data-phi="315" data-r="0.14">♧ 平和</button>
+            <button type="button" class="oralChip" data-phi="135" data-r="0.65">☂ 烦躁</button>
+            <button type="button" class="oralChip" data-phi="225" data-r="0.72">☔ 低落</button>
+          </div>
+        </div>
+
+        <div class="tActions">
+          <button class="btn ghost" id="oralCancel" type="button">取消</button>
+          <button class="btn primary" id="oralSave" type="button">保存这张家庭口述卡</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
 </div>
 
 
@@ -4111,10 +4197,10 @@
 <script type="module" src="./src/lumina-bridge.js?v=20261202-e2ee"></script>
 
 
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261206-p0">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261207-oral1">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261206-p0"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261207-oral1"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261206-todaymood"></script>
@@ -4129,11 +4215,11 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   });
 }
 </script>
-<link rel="stylesheet" href="./src/archive-polish.css?v=20261206-p0">
+<link rel="stylesheet" href="./src/archive-polish.css?v=20261207-oral1">
 <script type="module" src="./src/mcp-privacy-panel.js?v=20261206-p0"></script>
 <script type="module" src="./src/voice-input.js?v=20261206-er"></script>
 <script defer src="./src/button-ui.js?v=20261206c"></script>
-<script defer src="./src/liquid-glass-refract.js?v=20261206e"></script>
+<script defer src="./src/liquid-glass-refract.js?v=20261207-oral1"></script>
 </body>
 
 
