@@ -3055,6 +3055,16 @@
 
   function openStatus() { $('#statusSheet').hidden = false; }
   function closeStatus() { $('#statusSheet').hidden = true; }
+  function openGuide() {
+    const g = $('#guideSheet');
+    if (!g) return;
+    g.hidden = false;
+    setTimeout(() => { $('#closeGuide')?.focus(); }, 60);
+  }
+  function closeGuide() {
+    const g = $('#guideSheet');
+    if (g) g.hidden = true;
+  }
 
   /* ================= 绑定 ================= */
   function bind() {
@@ -3128,6 +3138,7 @@
       b.onclick = () => {
         const act = b.dataset.act;
         setMenuOpen(false);
+        if (act === 'guide') openGuide();
         if (act === 'cover') backToCover();
         if (act === 'seed') {
           if (window.LuminaSyncState && window.LuminaSyncState.enabled
@@ -3361,18 +3372,24 @@
     };
     $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#ask').click(); });
 
-    /* 详情 / 状态 */
+    /* 详情 / 状态 / 使用说明 */
     $('#closeDetail').onclick = () => { $('#detail').hidden = true; };
     $('#detail').onclick = (e) => { if (e.target.id === 'detail') $('#detail').hidden = true; };
     $('#closeStatus').onclick = closeStatus;
     $('#statusClose2').onclick = closeStatus;
     $('#statusSheet').onclick = (e) => { if (e.target.id === 'statusSheet') closeStatus(); };
+    if ($('#closeGuide')) $('#closeGuide').onclick = closeGuide;
+    if ($('#guideDoneBtn')) $('#guideDoneBtn').onclick = closeGuide;
+    if ($('#guideSheet')) $('#guideSheet').onclick = (e) => { if (e.target.id === 'guideSheet') closeGuide(); };
+    if ($('#guideSeedBtn')) $('#guideSeedBtn').onclick = () => { closeGuide(); seed(); };
+    if ($('#guideOralBtn')) $('#guideOralBtn').onclick = () => { closeGuide(); openSheet('oral'); };
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       /* 只关最上面那一层，并把焦点还回去 */
       if (closeRecordOverlay()) return;
       if (!$('#detail').hidden) { $('#detail').hidden = true; return; }
+      if ($('#guideSheet') && !$('#guideSheet').hidden) { closeGuide(); return; }
       if (!$('#statusSheet').hidden) { closeStatus(); return; }
       if (!$('#menu').hidden) { $('#menu').hidden = true; if ($('#menuBackdrop')) $('#menuBackdrop').hidden = true; }
     });
@@ -3380,7 +3397,7 @@
     /* 弹层里 Tab 不跑到背景：把焦点圈在当前打开的那一层 */
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
-      const open = ['#record', '#detail', '#statusSheet', '#cloudSheet'].map((s) => $(s)).filter((el) => el && !el.hidden).pop();
+      const open = ['#record', '#detail', '#guideSheet', '#statusSheet', '#cloudSheet'].map((s) => $(s)).filter((el) => el && !el.hidden).pop();
       if (!open) return;
       const box = open.querySelector('[role="dialog"]') || open;
       const items = Array.from(box.querySelectorAll(

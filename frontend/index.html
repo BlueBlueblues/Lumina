@@ -2539,7 +2539,7 @@
     </div>
 
 
-    <section class="overviewCta recallHome" aria-labelledby="recall-home-title">
+    <section class="panel overviewCta recallHome" aria-labelledby="recall-home-title">
       <div>
         <h2 id="recall-home-title">今天想留下什么？</h2>
         <p>说几句，写几行，或循着线索找回一段旧时光。</p>
@@ -3259,8 +3259,9 @@
 <div class="menuBackdrop" id="menuBackdrop" hidden></div>
 <div class="menu" id="menu" role="menu" aria-label="系统与数据菜单" hidden>
   <div class="menuGroupTitle">视图与体验</div>
+  <button type="button" role="menuitem" data-act="guide" id="menuGuide"><span class="menuMain">使用说明</span><span class="menuSub">第一次用？30 秒看懂怎么记与怎么找</span></button>
   <button type="button" role="menuitem" data-act="cover">回到封面</button>
-  <button type="button" role="menuitem" data-act="seed" title="写入 12 条示例记录，仅供体验">载入示例</button>
+  <button type="button" role="menuitem" data-act="seed" title="写入 12 条示例记录，仅供体验"><span class="menuMain">载入示例</span><span class="menuSub">一键写入 12 条演示日记快速体验</span></button>
   <div class="menuRule" role="separator"></div>
   <div class="menuGroupTitle">本地数据</div>
   <button type="button" role="menuitem" data-act="export">备份到文件</button>
@@ -3270,8 +3271,8 @@
   <div class="menuGroupTitle">同步与系统</div>
   <button type="button" role="menuitem" data-act="sync" id="menuSync">云同步<span class="menuState" id="menuSyncState" aria-hidden="true"></span></button>
   <button type="button" role="menuitem" data-act="motion" aria-pressed="false">减少动效</button>
-  <button type="button" role="menuitem" data-act="privacy-mcp" id="menuMcpPrivacy">MCP 授权与离线自检</button>
-  <button type="button" role="menuitem" data-act="status">运行状态</button>
+  <button type="button" role="menuitem" data-act="privacy-mcp" id="menuMcpPrivacy"><span class="menuMain">MCP 授权与离线自检</span><span class="menuSub">查看断网离线状态与外部 AI 只读权限</span></button>
+  <button type="button" role="menuitem" data-act="status"><span class="menuMain">运行状态</span><span class="menuSub">查看 AI 接口与本机存储是否正常</span></button>
 </div>
 
 
@@ -3881,6 +3882,43 @@
 
 
 
+<!-- ================= 使用说明 ================= -->
+
+
+<div id="guideSheet" class="overlay" hidden>
+  <div class="sheet3 guideSheet" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <button class="close" id="closeGuide" type="button" aria-label="关闭">×</button>
+    <div class="dsec" id="guideTitle">光影志 · 使用说明</div>
+    <p class="statusLead">本地优先的图文与口述记忆本：拍照、语音、原话核对与情绪档案四步上手。</p>
+
+    <div class="guideGrid">
+      <section class="guideCard">
+        <h3><span class="guideNum">01</span> 记下今天（3 种方式）</h3>
+        <p>点「先拍一张」留住画面与心情；点「说几句或写几句」可打字或离线语音口述（音频不上传）；点「家庭口述卡」围绕老照片记录多位家人的原话与日期，并在详情页并排对照。</p>
+      </section>
+      <section class="guideCard">
+        <h3><span class="guideNum">02</span> 找回旧事（2 种找法）</h3>
+        <p>在「回看 → 聊着找」中，「本机查找」完全断网可用、只按原文关键词检索；「AI 查找并核对」支持模糊提问，逐字高亮引文、自动对照冲突记忆，可收藏为可核验回忆卡，长辈可开启「大字阅读」。</p>
+      </section>
+      <section class="guideCard">
+        <h3><span class="guideNum">03</span> 今日心情与档案节律</h3>
+        <p>首页右上角可随今日心情切换池景氛围（也会自动跟随今日最新记录）；在「档案」可看情绪散点图、常去地点和近 30 天实点/空心留白节律，点进记录详情可原地修正心情或修订原话。</p>
+      </section>
+      <section class="guideCard">
+        <h3><span class="guideNum">04</span> 隐私边界与数据备份</h3>
+        <p>照片原图、离线语音和记录默认仅存本机 IndexedDB；可随时在菜单里导出/恢复 JSON 备份；可选开启端到端加密（E2EE）云同步，或在「MCP 授权与离线自检」里核验断网状态与只读权限。</p>
+      </section>
+    </div>
+
+    <div class="statusActions">
+      <button class="btn primary" id="guideSeedBtn" type="button">载入 12 条示例试试</button>
+      <button class="btn" id="guideOralBtn" type="button">开启家庭口述卡</button>
+      <button class="btn ghost" id="guideDoneBtn" type="button">我知道了</button>
+    </div>
+  </div>
+</div>
+
+
 <!-- ================= 运行状态 ================= -->
 
 
@@ -4173,7 +4211,7 @@
 
 
 
-<script src="/assets/af751d4c956b679eafd2.js"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261207-ui2"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
@@ -4215,7 +4253,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   });
 }
 </script>
-<link rel="stylesheet" href="./src/archive-polish.css?v=20261207-oral1">
+<link rel="stylesheet" href="./src/archive-polish.css?v=20261207-ui2">
 <script type="module" src="./src/mcp-privacy-panel.js?v=20261206-p0"></script>
 <script type="module" src="./src/voice-input.js?v=20261206-er"></script>
 <script defer src="./src/button-ui.js?v=20261206c"></script>
