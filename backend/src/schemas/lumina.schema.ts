@@ -129,3 +129,53 @@ export type LuminaInferMoodRequest = z.infer<
   typeof luminaInferMoodRequestSchema
 >;
 export type LuminaInferMoodResult = z.infer<typeof luminaInferMoodResultSchema>;
+
+export const shiguangChatRequestSchema = z.object({
+  message: z.string().trim().min(1).max(1_000),
+  history: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    text: z.string().trim().min(1).max(600),
+  })).max(10).default([]),
+  context: z.object({
+    timeOfDay: z.string().max(40).optional(),
+    pondWeather: z.string().max(40).optional(),
+    emotionSummary: z.string().max(240).optional(),
+    familyHint: z.string().max(240).optional(),
+  }).default({}),
+  toolContext: z.object({
+    intent: z.enum(["chat", "emotion_review", "family_scan", "interview_prep", "memory_verify"]).default("chat"),
+    emotion: z.object({
+      daysCount: z.number().int().min(0),
+      baseline: z.number(),
+      latestValence: z.number(),
+      trigger: z.string().nullable(),
+      anchor: z.object({ date: z.string(), excerpt: z.string() }).nullable().optional(),
+    }).optional(),
+    familyCandidates: z.array(z.object({
+      title: z.string().max(120),
+      kind: z.string().max(40),
+      speaker: z.string().max(80).optional(),
+    })).max(4).optional(),
+    interviewTarget: z.object({
+      title: z.string().max(120),
+      speakers: z.array(z.string().max(40)).max(10),
+      existingSummary: z.string().max(600).optional(),
+    }).optional(),
+    verifiedQuotes: z.array(z.object({
+      speaker: z.string().max(40).optional(),
+      date: z.string().max(40).optional(),
+      quote: z.string().max(260),
+      status: z.string().max(20).optional(),
+    })).max(6).optional(),
+    rejectedCount: z.number().int().min(0).max(64).default(0),
+  }).optional(),
+});
+
+export const shiguangChatResponseSchema = z.object({
+  reply: z.string().trim().min(1).max(900),
+  state: z.enum(["calm", "care", "verified", "stop"]),
+  questions: z.array(z.string().trim().min(2).max(140)).max(3).optional(),
+});
+
+export type ShiguangChatRequest = z.infer<typeof shiguangChatRequestSchema>;
+export type ShiguangChatResponse = z.infer<typeof shiguangChatResponseSchema>;

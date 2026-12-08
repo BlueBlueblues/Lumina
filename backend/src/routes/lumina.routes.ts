@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { sentenceSources, streamGroundedText } from "../services/grounded-writing.js";
 import { config } from "../config.js";
 import { parseWith } from "../lib/parse.js";
-import { getSharedAiRateLimiter } from "../lib/rate-limit.js";
+import { createRateLimiter, getSharedAiRateLimiter } from "../lib/rate-limit.js";
 import {
   luminaInferMoodRequestSchema,
   luminaObserveRequestSchema,
@@ -10,7 +10,9 @@ import {
   luminaTextIntegrateRequestSchema,
   luminaTextReplyRequestSchema,
   luminaWriteRequestSchema,
+  shiguangChatRequestSchema,
 } from "../schemas/lumina.schema.js";
+import { chatWithShiguang } from "../services/shiguang-chat.service.js";
 import {
   inferLuminaMood,
   integrateLuminaText,
@@ -19,9 +21,21 @@ import {
   replyLuminaText,
   writeLuminaText,
 } from "../services/lumina.service.js";
+import {
+  postcardExtractRequestSchema,
+  postcardGenerateRequestSchema,
+} from "../schemas/postcard.schema.js";
+import {
+  extractPostcardImagery,
+  generatePostcardImage,
+} from "../services/postcard.service.js";
 
 export const luminaRoutes: FastifyPluginAsync = async (app) => {
   const rateLimit = getSharedAiRateLimiter(config.AI_RATE_LIMIT_PER_MINUTE, config.AI_DAILY_LIMIT);
+  const imageRateLimit = createRateLimiter(
+    config.IMAGE_RATE_LIMIT_PER_MINUTE,
+    config.IMAGE_DAILY_LIMIT,
+  );
 
   app.post("/observe", { preHandler: rateLimit }, async (request) => {
     const input = parseWith(
@@ -91,5 +105,32 @@ export const luminaRoutes: FastifyPluginAsync = async (app) => {
       "infer mood request",
     );
     return inferLuminaMood(input);
+  });
+
+  app.post("/postcard/extract", { preHandler: rateLimit }, async (request) => {
+    const input = parseWith(
+      postcardExtractRequestSchema,
+      request.body,
+      "postcard extract request",
+    );
+    return extractPostcardImagery(input);
+  });
+
+  app.post("/postcard/generate", { preHandler: imageRateLimit }, async (request) => {
+    const input = parseWith(
+      postcardGenerateRequestSchema,
+      request.body,
+      "postcard generate request",
+    );
+    return generatePostcardImage(input);
+  });
+
+  app.post("/shiguang/chat", { preHandler: rateLimit }, async (request) => {
+    const input = parseWith(
+      shiguangChatRequestSchema,
+      request.body,
+      "shiguang chat request",
+    );
+    return chatWithShiguang(input);
   });
 };

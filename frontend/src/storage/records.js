@@ -1,5 +1,5 @@
 import { openDb, requestToPromise, txDone } from "./indexeddb.js";
-import { memoryToRecord } from "./record-codec.js";
+import { formatOralStories, memoryToRecord } from "./record-codec.js";
 
 const KEY = "lumina.records.v3";
 const MIGRATED = "recordsRepositoryMigrated";
@@ -42,6 +42,7 @@ async function initialize() {
 
 export const recordsRepository = {
   ready: null,
+  formatOralStories,
   list() { return structuredClone(cache); },
   replace(rows, { deletedIds = [], origin = "local" } = {}) {
     // 缺失不等于删除。只写入当前调用真正修改的记录；保留其他标签页新建的数据。

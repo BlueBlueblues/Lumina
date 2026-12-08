@@ -34,6 +34,15 @@ const envSchema = z.object({
   AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(1000),
   ENABLE_LEGACY_AI_ROUTES: booleanFromString,
 
+  // Image generation provider (optional at boot; postcard APIs return 503 when absent)
+  IMAGE_PROVIDER: z.enum(["minimax", "disabled"]).default("minimax"),
+  IMAGE_BASE_URL: z.string().url().default("https://api.minimaxi.com/v1"),
+  IMAGE_API_KEY: optionalString,
+  IMAGE_MODEL: z.enum(["image-01", "MiniMax-H3-Image"]).default("image-01"),
+  IMAGE_AREA: z.enum(["1K", "2K", "4K"]).default("1K"),
+  IMAGE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(6),
+  IMAGE_DAILY_LIMIT: z.coerce.number().int().min(1).default(80),
+
   TOKEN_PEPPER: z.string().default(""),
   PAIRING_CODE_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
 });

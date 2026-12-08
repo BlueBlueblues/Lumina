@@ -48,6 +48,18 @@ describe("evidence workspace interaction",()=>{
   it("shows an honest empty state without sending empty local records",async()=>{
     const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);window.LuminaRecords={list:()=>[]};mount();input("#er-query","河边");await nextTick();document.querySelector("form")!.dispatchEvent(new Event("submit",{cancelable:true,bubbles:true}));await vi.waitFor(()=>expect(document.body.textContent).toContain("这台设备还没有记录"));expect(fetcher).not.toHaveBeenCalled();
   });
+  it("distinguishes an unavailable storage bridge from an empty journal", async () => {
+    delete window.LuminaRecords;
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    mount();
+    input("#er-query", "竹篮");
+    await nextTick();
+    document.querySelector<HTMLButtonElement>("#erLocalSearchBtn")!.click();
+    await vi.waitFor(() => expect(document.querySelector(".er-error")?.textContent).toContain("本机数据暂时无法读取"));
+    expect(document.body.textContent).not.toContain("这台设备还没有可查的原文");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
   it("executes local tools, displays original evidence, and starts a new search after correction",async()=>{
     window.LuminaRecords={list:()=>[{id:"test-river",ts:"2025-09-25T18:00:00+08:00",note:"和小林去了河边。"}]};
     const fetcher=vi.fn(async (_url: unknown,init:RequestInit)=>{

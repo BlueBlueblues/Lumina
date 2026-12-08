@@ -201,7 +201,9 @@
             <div class="mwScaleLabels"><span>淡 / 平静</span><span>适中</span><span>强烈</span></div>
           </div>
           <div class="mwAiRow">
-            <button type="button" class="btn primary sm mwAiBtn" id="${idPrefix}AiMoodBtn">✨ AI 理解心情（给参考范围）</button>
+            <button type="button" class="btn primary sm mwAiBtn" id="${idPrefix}AiMoodBtn"
+                    aria-describedby="${idPrefix}AiMoodPrivacy">✨ AI 理解心情（给参考范围）</button>
+            <p class="mwAiPrivacy" id="${idPrefix}AiMoodPrivacy">联网时，点击后会将当前文字、场景类型和口述者称呼（如有）发送给 DeepSeek，生成心情参考。你也可以直接在轮盘上手动选择。</p>
           </div>
           <div class="mwAiTip" hidden></div>
         </div>

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node -e \"for (const file of ['shiguang.soul.md', 'shiguang.rules.md']) require('node:fs').copyFileSync('src/prompts/' + file, 'dist/prompts/' + file)\"",
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",

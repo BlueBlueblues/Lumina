@@ -1,13 +1,21 @@
-/* Lumina Offline Browser Voice Dictation (Transformers.js + Xenova/whisper-tiny int8 ONNX)
+/**
+ * Offline browser voice dictation powered by Transformers.js + Xenova/whisper-tiny (int8 ONNX)
+ * + pure client-side VAD (voice-vad.js) + off-main-thread Web Worker (whisper.worker.js).
  * Zero audio bytes leave the device; does not depend on Google Web Speech servers.
  */
+
+import { analyzeSpeechPcm, createLiveVadMonitor } from "./voice-vad.js";
 
 export const WHISPER_MODEL_ID = "Xenova/whisper-tiny";
 const VENDOR_RUNTIME_URL = "/vendor/transformers/transformers.min.js";
 const CDN_RUNTIME_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js";
+const TRANSCRIBE_TIMEOUT_MS = 25_000;
 
 let pipelinePromise = null;
 let modelReady = false;
+let asrWorker = null;
+let workerJobSeq = 0;
+const pendingWorkerJobs = new Map();
 
 const TRAD_TO_SIMP_PAIRS = [
   ["這裡處個時後邊點說話覺聽見寫過還對開關門燈風雲雨雪電飛機車站園書館裡頭", "这里处个时后边点说话觉听见写过还对开关门灯风云雨雪电飞机车站园书馆里头"],
@@ -37,28 +45,30 @@ const T2S_MAP = (() => {
     ["貓", "猫"], ["爺", "爷"], ["媽", "妈"], ["週", "周"], ["歲", "岁"], ["號", "号"], ["錢", "钱"],
     ["買", "买"], ["賣", "卖"], ["東", "东"], ["遠", "远"], ["長", "长"], ["熱", "热"], ["紅", "红"],
     ["藍", "蓝"], ["綠", "绿"], ["黃", "黄"], ["銀", "银"], ["鐵", "铁"], ["準", "准"], ["備", "备"],
-    ["續", "续"], ["開", "开"], ["始", "始"], ["嘗", "尝"], ["試", "试"], ["變", "变"], ["選", "选"],
+    ["續", "续"], ["嘗試", "尝试"], ["變", "变"], ["選", "选"],
     ["擇", "择"], ["確", "确"], ["應", "应"], ["該", "该"], ["許", "许"], ["雖", "虽"], ["因", "因"],
-    ["體", "体"], ["會", "会"], ["發", "发"], ["歷", "历"], ["核", "核"], ["對", "对"], ["搜", "搜"],
+    ["體", "体"], ["會", "会"], ["發", "发"], ["歷", "历"], ["核", "核"], ["搜", "搜"],
     ["尋", "寻"], ["查", "查"], ["證", "证"], ["據", "据"], ["來", "来"], ["細", "细"], ["節", "节"],
-    ["況", "况"], ["題", "题"], ["願", "愿"], ["剛", "刚"], ["現", "现"], ["將", "将"], ["來", "来"],
-    ["曾", "曾"], ["常", "常"], ["爾", "尔"], ["突", "突"], ["點", "点"], ["安", "安"], ["鬧", "闹"],
+    ["況", "况"], ["題", "题"], ["願", "愿"], ["剛", "刚"], ["現", "现"], ["將", "将"],
+    ["曾", "曾"], ["常", "常"], ["爾", "尔"], ["突", "突"], ["安", "安"], ["鬧", "闹"],
     ["單", "单"], ["溫", "温"], ["動", "动"], ["遊", "游"], ["跑", "跑"], ["騎", "骑"], ["吃", "吃"],
-    ["飯", "饭"], ["睡", "睡"], ["作", "作"], ["讀", "读"], ["Chat", "Chat"], ["該", "该"], ["條", "条"],
+    ["飯", "饭"], ["睡", "睡"], ["作", "作"], ["讀", "读"], ["條", "条"],
     ["類", "类"], ["組", "组"], ["雙", "双"], ["萬", "万"], ["億", "亿"], ["塊", "块"], ["顆", "颗"],
     ["輪", "轮"], ["帶", "带"], ["廣", "广"], ["產", "产"], ["設", "设"], ["標", "标"], ["區", "区"],
     ["轉", "转"], ["運", "运"], ["裝", "装"], ["達", "达"], ["進", "进"], ["退", "退"], ["讓", "让"],
-    ["請", "请"], ["謝", "谢"], ["離", "离"], ["歸", "归"], ["雲", "云"], ["邊", "边"], ["晚", "晚"],
+    ["請", "请"], ["謝", "谢"], ["離", "离"], ["歸", "归"], ["雲", "云"], ["晚", "晚"],
     ["林", "林"], ["河", "河"], ["陽", "阳"], ["光", "光"], ["氣", "气"], ["晴", "晴"], ["陰", "阴"],
     ["雨", "雨"], ["霧", "雾"], ["處", "处"], ["錯", "错"], ["沒", "没"], ["有", "有"], ["無", "无"],
-    ["線", "线"], ["網", "网"], ["機", "机"], ["聽", "听"], ["聲", "声"], ["音", "音"], ["話", "话"],
+    ["線", "线"], ["網", "网"], ["聲", "声"], ["音", "音"],
     ["誰", "谁"], ["哪", "哪"], ["什", "什"], ["從", "从"], ["當", "当"], ["著", "着"], ["並", "并"],
-    ["兩", "两"], ["個", "个"], ["們", "们"], ["得", "得"], ["師", "师"], ["醫", "医"], ["院", "院"],
-    ["齒", "齿"], ["顆", "颗"], ["廳", "厅"], ["館", "馆"], ["咖啡", "咖啡"], ["店", "店"]
+    ["兩", "两"], ["們", "们"], ["得", "得"], ["師", "师"], ["醫", "医"], ["院", "院"],
+    ["齒", "齿"], ["廳", "厅"], ["館", "馆"], ["店", "店"], ["溫", "温"], ["柔", "柔"], ["聲", "声"],
   ]);
   for (const [trad, simp] of TRAD_TO_SIMP_PAIRS) {
     if (trad.length === simp.length) {
-      for (let i = 0; i < trad.length; i += 1) m.set(trad[i], simp[i]);
+      for (let i = 0; i < trad.length; i += 1) {
+        m.set(trad[i], simp[i]);
+      }
     }
   }
   return m;
@@ -102,7 +112,9 @@ export function downsampleBufferTo16k(samples, sourceRate, targetRate = 16000) {
       continue;
     }
     let sum = 0;
-    for (let j = start; j < end; j += 1) sum += samples[j];
+    for (let j = start; j < end; j += 1) {
+      sum += samples[j];
+    }
     result[i] = sum / (end - start);
   }
   return result;
@@ -129,7 +141,123 @@ async function loadTransformersRuntime() {
   return { mod, localVendor: hasVendor };
 }
 
+function resetAsrWorker(reason = "已取消本地识别。") {
+  if (asrWorker) {
+    try {
+      asrWorker.terminate();
+    } catch {}
+    asrWorker = null;
+  }
+  for (const [, job] of pendingWorkerJobs) {
+    window.clearTimeout(job.timer);
+    const err = new Error(reason);
+    err.name = "AbortError";
+    job.reject(err);
+  }
+  pendingWorkerJobs.clear();
+  modelReady = false;
+}
+
+function ensureAsrWorker() {
+  if (asrWorker) return asrWorker;
+  const workerUrl = new URL("./whisper.worker.js?v=20261208-vad", import.meta.url);
+  const worker = new Worker(workerUrl, { type: "module" });
+  worker.addEventListener("message", (event) => {
+    const data = event.data || {};
+    const job = data.id != null ? pendingWorkerJobs.get(data.id) : null;
+    if (data.type === "progress") {
+      if (data.pct >= 100) modelReady = true;
+      job?.onProgress?.(data.pct, data.message);
+      return;
+    }
+    if (data.type === "ready") {
+      modelReady = true;
+      if (job) {
+        window.clearTimeout(job.timer);
+        pendingWorkerJobs.delete(data.id);
+        job.resolve("");
+      }
+      return;
+    }
+    if (data.type === "result") {
+      modelReady = true;
+      if (job) {
+        window.clearTimeout(job.timer);
+        pendingWorkerJobs.delete(data.id);
+        job.resolve(normalizeToSimplified(String(data.text || "").trim()));
+      }
+      return;
+    }
+    if (data.type === "error") {
+      if (job) {
+        window.clearTimeout(job.timer);
+        pendingWorkerJobs.delete(data.id);
+        job.reject(new Error(data.message || "本地语音转写失败"));
+      }
+    }
+  });
+  worker.addEventListener("error", () => {
+    resetAsrWorker("后台语音线程异常，已重置，请重试。");
+  });
+  asrWorker = worker;
+  return worker;
+}
+
+function runWorkerJob(type, payload, onProgress, { signal, timeoutMs = TRANSCRIBE_TIMEOUT_MS } = {}) {
+  const worker = ensureAsrWorker();
+  const id = ++workerJobSeq;
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      pendingWorkerJobs.delete(id);
+      resetAsrWorker("本地识别超时，已自动重置引擎，请重试或改用打字。");
+    }, timeoutMs);
+
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      pendingWorkerJobs.delete(id);
+      resetAsrWorker("已取消本地识别。");
+    };
+
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+
+    pendingWorkerJobs.set(id, {
+      resolve: (val) => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve(val);
+      },
+      reject: (err) => {
+        signal?.removeEventListener("abort", onAbort);
+        reject(err);
+      },
+      onProgress,
+      timer,
+    });
+
+    if (type === "transcribe" && payload?.pcm instanceof Float32Array) {
+      const copy = new Float32Array(payload.pcm);
+      worker.postMessage({ type, id, pcm: copy }, [copy.buffer]);
+    } else {
+      worker.postMessage({ type, id, ...payload });
+    }
+  });
+}
+
+function shouldUseWorker() {
+  return typeof window !== "undefined" &&
+    typeof Worker === "function" &&
+    typeof globalThis.__LUMINA_ASR_LOADER__ !== "function";
+}
+
 export async function loadWhisperPipeline(onProgress) {
+  if (shouldUseWorker()) {
+    if (modelReady) return { worker: true };
+    await runWorkerJob("preload", {}, onProgress, { timeoutMs: 45_000 });
+    return { worker: true };
+  }
   if (pipelinePromise) return pipelinePromise;
   pipelinePromise = (async () => {
     onProgress?.(3, "正在初始化端侧 Whisper-Tiny 离线语音引擎…");
@@ -160,8 +288,8 @@ export async function loadWhisperPipeline(onProgress) {
       dtype: "q8",
       progress_callback: (info) => {
         if (typeof info?.progress === "number") {
-          const pct = Math.max(5, Math.min(98, Math.round(info.progress)));
-          onProgress?.(pct, `正在缓存离线语音模型 Whisper-Tiny (${pct}%)…`);
+          const pct = Math.max(5, Math.min(95, Math.round(info.progress)));
+          onProgress?.(pct, `正在加载离线语音模型 Whisper-Tiny (${pct}%)…`);
         }
       },
     });
@@ -179,13 +307,25 @@ export async function loadWhisperPipeline(onProgress) {
 export function resetWhisperCacheForTest() {
   pipelinePromise = null;
   modelReady = false;
+  if (asrWorker) resetAsrWorker("test reset");
 }
 
-export async function transcribePcmWithWhisper(pcm16k, onProgress) {
+export async function transcribePcmWithWhisper(pcm16k, onProgress, options = {}) {
   if (!pcm16k || pcm16k.length < 400) return "";
+  const vad = analyzeSpeechPcm(pcm16k);
+  if (!vad.hasSpeech) {
+    onProgress?.(100, "未检测到清晰人声（已跳过模型推理）");
+    return "";
+  }
+  const speechPcm = vad.trimmed.length ? vad.trimmed : pcm16k;
+
+  if (shouldUseWorker()) {
+    return runWorkerJob("transcribe", { pcm: speechPcm }, onProgress, options);
+  }
+
   const transcriber = await loadWhisperPipeline(onProgress);
   onProgress?.(99, "正在本机离线识别中文语音（音频不离端）…");
-  const out = await transcriber(pcm16k, {
+  const out = await transcriber(speechPcm, {
     language: "chinese",
     task: "transcribe",
     chunk_length_s: 30,
@@ -222,7 +362,7 @@ function formatSeconds(sec) {
   return `${m}:${s}`;
 }
 
-function createController({ button, target, statusEl, defaultLabel }) {
+function createController({ button, target, statusEl, defaultLabel, onResult }) {
   if (!button || !target) return { stop: () => {} };
   if (button.dataset.voiceBound === "1") {
     return button.__luminaVoiceCtrl || { stop: () => {} };
@@ -231,12 +371,15 @@ function createController({ button, target, statusEl, defaultLabel }) {
 
   let mediaRecorder = null;
   let micStream = null;
+  let vadMonitor = null;
+  let activeAbort = null;
   let chunks = [];
   let timerId = null;
   let seconds = 0;
   let recording = false;
   let transcribing = false;
   let cancelled = false;
+  let autoStopReason = "";
   let waveCanvas = null;
   let meterCtx = null;
   let meterRaf = null;
@@ -319,6 +462,8 @@ function createController({ button, target, statusEl, defaultLabel }) {
 
   const cleanupMedia = () => {
     stopMeter();
+    vadMonitor?.stop?.();
+    vadMonitor = null;
     if (timerId) {
       window.clearInterval(timerId);
       timerId = null;
@@ -328,15 +473,24 @@ function createController({ button, target, statusEl, defaultLabel }) {
       micStream = null;
     }
     mediaRecorder = null;
+    const wasRecording = recording;
     recording = false;
-    button.classList.remove("recording");
+    button.classList.remove("recording", "cancelling");
     button.setAttribute("aria-pressed", "false");
     button.textContent = defaultLabel;
+    if (wasRecording && window.LuminaCompanion?.getState() === "listen") {
+      window.LuminaCompanion.setState("calm");
+    }
   };
 
   const stop = () => {
+    if (transcribing && activeAbort) {
+      activeAbort.abort();
+      activeAbort = null;
+    }
     if (recording && mediaRecorder) {
       cancelled = true;
+      autoStopReason = "";
       try {
         if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
       } catch {}
@@ -344,25 +498,38 @@ function createController({ button, target, statusEl, defaultLabel }) {
     cleanupMedia();
   };
 
+  const triggerStopRecorder = ({ cancel = false, reason = "" } = {}) => {
+    if (!recording || !mediaRecorder) return;
+    cancelled = cancel;
+    autoStopReason = reason;
+    vadMonitor?.stop?.();
+    vadMonitor = null;
+    stopMeter();
+    if (timerId) {
+      window.clearInterval(timerId);
+      timerId = null;
+    }
+    if (!cancel) {
+      button.classList.remove("recording");
+      button.textContent = "准备识别…";
+    }
+    try {
+      if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
+    } catch {
+      cleanupMedia();
+      button.disabled = false;
+    }
+  };
+
   button.addEventListener("click", async () => {
-    if (transcribing) return;
+    if (transcribing) {
+      activeAbort?.abort();
+      activeAbort = null;
+      return;
+    }
 
     if (recording && mediaRecorder) {
-      cancelled = false;
-      stopMeter();
-      button.disabled = true;
-      button.classList.remove("recording");
-      button.textContent = "本地转写中…";
-      if (timerId) {
-        window.clearInterval(timerId);
-        timerId = null;
-      }
-      try {
-        if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
-      } catch {
-        cleanupMedia();
-        button.disabled = false;
-      }
+      triggerStopRecorder({ cancel: false, reason: "manual" });
       return;
     }
 
@@ -374,7 +541,10 @@ function createController({ button, target, statusEl, defaultLabel }) {
         button.textContent = "转写中…";
         setStatus("正在通过自定义转写钩子录入…");
         const text = await window.LUMINA_VOICE_TRANSCRIBER();
-        if (text) appendSentence(target, normalizeToSimplified(text));
+        if (text) {
+          appendSentence(target, normalizeToSimplified(text));
+          onResult?.(normalizeToSimplified(text));
+        }
         setStatus("已完成语音转写。");
       } catch (err) {
         setStatus(err instanceof Error ? err.message : "语音转写失败。");
@@ -392,6 +562,7 @@ function createController({ button, target, statusEl, defaultLabel }) {
 
     try {
       cancelled = false;
+      autoStopReason = "";
       chunks = [];
       seconds = 0;
       micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -405,45 +576,86 @@ function createController({ button, target, statusEl, defaultLabel }) {
 
       mediaRecorder.onstop = async () => {
         const wasCancelled = cancelled;
+        const stopReason = autoStopReason;
         const blob = new Blob(chunks, { type: mimeType || "audio/webm" });
         cleanupMedia();
+        if (stopReason === "no_speech") {
+          button.disabled = false;
+          setStatus("未检测到人声（已自动停止，未触发模型），请靠近麦克风再试。");
+          return;
+        }
         if (wasCancelled || !blob.size) {
           button.disabled = false;
           if (!wasCancelled) setStatus("未录到有效声音，请靠近麦克风再试。");
           return;
         }
+
         transcribing = true;
-        button.disabled = true;
-        button.textContent = "本地识别中…";
+        activeAbort = new AbortController();
+        button.disabled = false;
+        button.classList.add("cancelling");
+        button.textContent = "取消识别";
+
         try {
           const pcm16k = await decodeBlobTo16kPcm(blob);
-          const text = await transcribePcmWithWhisper(pcm16k, (_pct, msg) => setStatus(msg));
+          const text = await transcribePcmWithWhisper(pcm16k, (_pct, msg) => setStatus(msg), {
+            signal: activeAbort.signal,
+            timeoutMs: TRANSCRIBE_TIMEOUT_MS,
+          });
           if (text) {
             appendSentence(target, text);
+            onResult?.(text);
             setStatus("本机 Whisper-Tiny 识别完成（音频未离端 · 断网可用）。");
           } else {
-            setStatus("未识别到清晰人声，请再说一遍。");
+            setStatus("未检测到清晰人声，已跳过识别，请靠近麦克风再试。");
           }
         } catch (err) {
-          setStatus(err instanceof Error ? err.message : "本地语音转写失败，请重试。");
+          if (err?.name === "AbortError") {
+            setStatus(err.message || "已取消本地识别。");
+          } else {
+            setStatus(err instanceof Error ? err.message : "本地语音转写失败，请重试。");
+          }
         } finally {
+          activeAbort = null;
           transcribing = false;
           button.disabled = false;
+          button.classList.remove("cancelling");
           button.textContent = defaultLabel;
         }
       };
 
       recording = true;
       mediaRecorder.start(250);
+      if (window.LuminaCompanion?.getState() !== "think") window.LuminaCompanion?.setState("listen");
       button.classList.add("recording");
       button.setAttribute("aria-pressed", "true");
-      button.textContent = "停止并识别 00:00";
-      const readyNote = modelReady ? "本机语音模型已就绪 · 断网可用" : "正在同步预热本机 Whisper 模型…";
-      setStatus(`正在录音 (${readyNote})… 说完再点一次按钮`, true);
+      button.textContent = "停止 00:00";
+      const readyNote = modelReady ? "本机模型已就绪 · 断网可用" : "正在后台预热本机语音引擎…";
+      setStatus(`正在等开口（${readyNote} · 无声 4 秒自动停止）`, true);
       startMeter(micStream);
+
+      vadMonitor = createLiveVadMonitor({
+        stream: micStream,
+        noSpeechTimeoutMs: 4200,
+        silenceAfterSpeechMs: 1500,
+        onSpeechStart: () => {
+          if (recording) {
+            setStatus(`正在录音 (${formatSeconds(seconds)}) · 说完停顿 1.5 秒自动识别`, true);
+          }
+        },
+        onAutoStop: (reason) => {
+          if (!recording) return;
+          if (reason === "no_speech") {
+            triggerStopRecorder({ cancel: true, reason: "no_speech" });
+          } else if (reason === "silence_end") {
+            triggerStopRecorder({ cancel: false, reason: "silence_end" });
+          }
+        },
+      });
+
       timerId = window.setInterval(() => {
         seconds += 1;
-        if (recording) button.textContent = `停止并识别 ${formatSeconds(seconds)}`;
+        if (recording) button.textContent = `停止 ${formatSeconds(seconds)}`;
       }, 1000);
 
       loadWhisperPipeline((_pct, msg) => {
@@ -502,6 +714,11 @@ export function initVoiceInput() {
   if (typeof window !== "undefined") {
     window.LuminaVoice = {
       bind: (opts) => {
+        const c = createController(opts);
+        if (c && !ctrls.includes(c)) ctrls.push(c);
+        return c;
+      },
+      bindOne: (opts) => {
         const c = createController(opts);
         if (c && !ctrls.includes(c)) ctrls.push(c);
         return c;

@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { demoMemories, memoryRepository, searchMemoriesAsync, type Memory, type SearchArgs } from "./repository";
 import { disableBrowserOnnxEmbedder, enableBrowserOnnxEmbedder } from "./onnx-embedder";
+import type { CompanionPayload, State, TraceStatus } from "./companion";
 import {
   checkCardFreshness,
   computeMemoryFingerprint,
@@ -14,7 +15,7 @@ import {
 } from "./recall-cards";
 
 type Status = "supported" | "conflict" | "unknown";
-interface Comparison { memoryId: string; clueId: string; status: Status; sources: {field: string; quote: string}[] }
+interface Comparison { memoryId: string; clueId: string; sourceField?: string; status: Status; sources: {field: string; quote: string}[] }
 interface RecallResult {
   clues: {id: string; text: string}[]; comparisons: Comparison[];
   candidates: {memoryId: string; supported: number; conflicts: number; complete: boolean}[];
@@ -70,7 +71,27 @@ const savedCards = ref<SavedRecallCard[]>([]);
 const freshnessMap = ref<Record<string, CardFreshnessReport>>({});
 const resolutionNote = ref("");
 const cardSavedNote = ref("");
+const lastSavedCard = ref<SavedRecallCard | null>(null);
 let runId = 0;
+
+function companionCloud(state: State, { accepted = 0, rejected = 0, actions, message }:
+  { accepted?: number; rejected?: number; actions?: CompanionPayload["actions"]; message?: string } = {}) {
+  const { localScanned, localMatched, cloudPayloadBytes, engine } = telemetry.value;
+  const matchState = thinkingSteps.value.find((step) => step.key === "search")?.state;
+  const status: TraceStatus = state === "think" ? "running" : "done";
+  window.LuminaCompanion?.setState(state, {
+    message,
+    quoteCount: accepted,
+    actions,
+    traceSummary: { scanned: localScanned, hit: localMatched, sentBytes: cloudPayloadBytes, accepted, rejected },
+    steps: [
+      { id: "scan", label: "本机扫描 IndexedDB", detail: demo.value ? "合成案例 · " + localScanned + " 条" : localScanned + " 条", status: "done" },
+      { id: "search", label: "端侧混合检索", detail: matchState === "pending" ? (state === "think" ? "等待检索请求" : "本次未执行") : engine + " · 命中 " + localMatched + " 条", status: matchState === "done" ? "done" : matchState === "active" ? "running" : "warn" },
+      { id: "cloud", label: "云端推理工具链", detail: cloudPayloadBytes + " 字节 · 0 原图 / 0 音频", status },
+      { id: "gate", label: "逐字引文硬闸门", detail: "放行 " + accepted + " 条 / 拦截 " + rejected + " 条", status: rejected ? "blocked" : status },
+    ],
+  });
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -98,8 +119,30 @@ const cards = computed(() => (result.value?.candidates ?? []).map((c) => ({ ...c
 const canCompare = computed(() => cards.value.length >= 2 && Boolean(result.value?.clues.length));
 const compareMemories = computed(() => (comparing.value?.map((id) => snapshot.value.find((m) => m.id === id)).filter((m): m is Memory => Boolean(m))) ?? []);
 const statusLabel: Record<Status, string> = { supported: "原文支持", conflict: "明确冲突", unknown: "没有足够证据" };
-const fieldName = (field: string) => ({ user_note: "用户原话", user_supplement: "用户补充", user_mood: "自选心情", record_date: "记录日期", image_scene: "图像分析·场景", image_light: "图像分析·光线", image_subjects: "图像分析·主体", image_text: "图像分析·文字" }[field] ?? (field.startsWith("oral_story_") ? "家庭口述原话" : field.startsWith("user_turn_") ? "用户对话原话" : field));
-const verdict = computed(() => !result.value ? "" : result.value.status === "matched" ? "一条记录与当前线索吻合" : result.value.status === "uncertain" ? "有相关记录，暂时无法确认是哪一次" : "现有记录无法确认这段经历");
+function fieldName(field: string) {
+  const oral = /^oral:(.+):((?:\d{4}-\d{2}-\d{2})|日期未知)(?::(\d+))?(?:_part_(\d+))?$/.exec(field);
+  if (oral) return `${oral[1]} · ${oral[2]}${oral[3] ? ` · 第 ${oral[3]} 段` : ""}${oral[4] ? ` · 片段 ${Number(oral[4]) + 1}` : ""}`;
+  return { user_note: "用户原话", user_supplement: "用户补充", user_mood: "自选心情", record_date: "记录日期", image_scene: "图像分析·场景", image_light: "图像分析·光线", image_subjects: "图像分析·主体", image_text: "图像分析·文字" }[field] ?? (field.startsWith("oral_story_") ? "家庭口述原话" : field.startsWith("user_turn_") ? "用户对话原话" : field);
+}
+const verdict = computed(() => {
+  const current = result.value;
+  if (!current) return "";
+  if (current.status === "matched") return "一条记录与当前线索吻合";
+  if (current.status === "uncertain") {
+    const disagrees = current.candidates.some((candidate) =>
+      current.clues.some((clue) => oralDisagreement(candidate.memoryId, clue.id)));
+    return disagrees ? "同一张口述卡有相反讲述，暂无法确认" : "有相关记录，暂时无法确认是哪一次";
+  }
+  return "现有记录无法确认这段经历";
+});
+function oralDisagreement(memoryId: string, clueId: string) {
+  const accounts = result.value?.comparisons.filter((item) =>
+    item.sourceField && item.memoryId === memoryId && item.clueId === clueId) ?? [];
+  const speaker = (field?: string) => /^oral:(.+?):(?:\d{4}-\d{2}-\d{2}|日期未知)/.exec(field ?? "")?.[1];
+  return accounts.some((item) => item.status === "supported" && speaker(item.sourceField) &&
+    accounts.some((other) => other.status === "conflict" && speaker(other.sourceField) &&
+      speaker(item.sourceField) !== speaker(other.sourceField)));
+}
 const evidence = computed(() => (result.value?.comparisons ?? []).filter((c) => c.memoryId === selected.value && (!selectedClue.value || c.clueId === selectedClue.value)));
 const highlightedQuote = ref<{ memoryId: string; field: string; quote: string } | null>(null);
 const quickClues = computed(() => demo.value ? [
@@ -135,6 +178,9 @@ async function findLocal() {
   if (busy.value || localSearching.value) return;
   const clue = query.value.trim();
   if (!clue) { error.value = "先写一句你记得的片段。"; return; }
+  window.LuminaCompanion?.setState("think", { steps: [
+    { id: "scan", label: "本机扫描 IndexedDB", detail: "", status: "running" },
+  ] });
   localSearching.value = true;
   error.value = "";
   statusText.value = "";
@@ -143,6 +189,7 @@ async function findLocal() {
   localResults.value = null;
   try {
     const rows = demo.value ? demoMemories() : await memoryRepository.list();
+    const localSteps = [{ id: "scan", label: demo.value ? "读取合成案例" : "本机扫描 IndexedDB", detail: rows.length + " 条 · 0 字节上传", status: "done" as const }];
     const originals = rows.map((memory) => ({
       ...memory,
       sources: memory.sources.filter((source) => source.origin === "user"),
@@ -150,17 +197,23 @@ async function findLocal() {
     })).filter((memory) => memory.sources.length);
     if (!originals.length) {
       statusText.value = "这台设备还没有可查的原文。可以先记一条，或打开合成案例。";
+      window.LuminaCompanion?.setState("calm", { message: statusText.value, steps: localSteps });
       return;
     }
-    const { matches, searched } = await searchMemoriesAsync(originals, { terms: [clue], limit: 5 });
+    const { matches, searched, total } = await searchMemoriesAsync(originals, { terms: [clue], limit: 5 });
     const byId = new Map(originals.map((memory) => [memory.id, memory]));
     localResults.value = { query: clue, memories: matches.map(({ id }) => byId.get(id)!) };
     statusText.value = `已在本机查找 ${searched} 条原文。`;
+    window.LuminaCompanion?.setState("calm", {
+      message: "本机查找完成，命中 " + total + " 条记录。",
+      steps: [...localSteps, { id: "search", label: "端侧混合检索", detail: "命中 " + total + " 条", status: "done" }],
+    });
     await nextTick();
     const smallScreen = window.matchMedia("(max-width: 720px)").matches;
     localHeading.value?.focus({ preventScroll: !smallScreen });
   } catch {
-    error.value = "暂时无法在本机查找。请稍后重试。";
+    error.value = "本机数据暂时无法读取，请联网刷新一次。";
+    window.LuminaCompanion?.setState("calm", { message: error.value });
     statusText.value = "";
   } finally {
     localSearching.value = false;
@@ -235,21 +288,33 @@ async function toggleOnnx() {
 
 async function post(path: string, body: unknown, signal: AbortSignal): Promise<Step> {
   const payload = JSON.stringify(body);
-  telemetry.value.cloudPayloadBytes += new TextEncoder().encode(payload).length;
+  const bytes = new TextEncoder().encode(payload).length;
+  if (bytes > 16 * 1024 * 1024) throw new Error("本次核验资料超过请求大小上限，请缩小查找范围。");
   const timeout = new AbortController();
   const abort = () => timeout.abort();
   signal.addEventListener("abort", abort, { once: true });
   if (signal.aborted) timeout.abort();
   const timer = window.setTimeout(() => timeout.abort(), 100_000);
   try {
+    if (timeout.signal.aborted) throw new DOMException("Aborted", "AbortError");
+    telemetry.value.cloudPayloadBytes += bytes;
+    companionCloud("think");
     const response = await fetch(`/api/recall/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, signal: timeout.signal });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error?.message || `请求失败（${response.status}）`);
     return data;
   } finally { clearTimeout(timer); signal.removeEventListener("abort", abort); }
 }
-function stop() { runId++; controller.value?.abort(); controller.value = null; busy.value = false; statusText.value = "已停止。可以调整线索后重新查找。"; }
-function comparisonFor(memoryId: string, clueId: string) { return result.value?.comparisons.find((c) => c.memoryId === memoryId && c.clueId === clueId); }
+function stop() {
+  const wasBusy = busy.value;
+  runId++; controller.value?.abort(); controller.value = null; busy.value = false;
+  statusText.value = "已停止。可以调整线索后重新查找。";
+  if (wasBusy) window.LuminaCompanion?.setState("calm", { message: statusText.value });
+}
+function comparisonFor(memoryId: string, clueId: string) { return result.value?.comparisons.find((c) => !c.sourceField && c.memoryId === memoryId && c.clueId === clueId); }
+function comparisonLabel(memoryId: string, clueId: string) {
+  return oralDisagreement(memoryId, clueId) ? "讲述相反" : statusLabel[comparisonFor(memoryId, clueId)?.status ?? "unknown"];
+}
 function pickMemory(id: string) { if (selected.value !== id) highlightedQuote.value = null; selected.value = id; }
 function pickClue(id: string) { selectedClue.value = selectedClue.value === id ? "" : id; }
 function toggleCompare() {
@@ -336,9 +401,14 @@ function saveCurrentRecallCard() {
     quotes,
   };
   saveRecallCard(card);
+  lastSavedCard.value = card;
   resolutionNote.value = "";
   cardSavedNote.value = "已存入「可核验回忆卡」（已绑定原文指纹）";
   void refreshSavedCards();
+}
+
+function openPostcardForCard(card: SavedRecallCard) {
+  (window as { LuminaPostcard?: { openForRecallCard?: (c: SavedRecallCard) => void } }).LuminaPostcard?.openForRecallCard?.(card);
 }
 
 function reopenSavedCard(card: SavedRecallCard) {
@@ -403,11 +473,23 @@ async function run(keepCorrections = false) {
   localResults.value = null;
   busy.value = true;
   const currentRun = ++runId;
+  window.LuminaCompanion?.setState("think", { steps: [
+    { id: "scan", label: "本机扫描 IndexedDB", detail: "", status: "running" },
+  ] });
   let rows: Memory[];
   try { rows = demo.value ? demoMemories() : await memoryRepository.list(); }
-  catch { busy.value = false; error.value = "本地数据库未能读取，记录没有改动。请重试。"; return; }
+  catch {
+    if (currentRun !== runId) return;
+    busy.value = false; error.value = "本机数据暂时无法读取，请联网刷新一次。";
+    window.LuminaCompanion?.setState("calm", { message: error.value });
+    return;
+  }
   if (currentRun !== runId) return;
-  if (!rows.length) { busy.value = false; error.value = "这台设备还没有记录。先记一条，或试用合成案例。"; return; }
+  if (!rows.length) {
+    busy.value = false; error.value = "这台设备还没有记录。先记一条，或试用合成案例。";
+    window.LuminaCompanion?.setState("calm", { message: error.value });
+    return;
+  }
   snapshot.value = rows;
   busy.value = true; error.value = ""; result.value = null; trace.value = []; selected.value = ""; selectedClue.value = ""; highlightedQuote.value = null; readIds.clear(); comparing.value = null;
   cardSavedNote.value = "";
@@ -444,8 +526,10 @@ async function run(keepCorrections = false) {
           const args = call.args as unknown as SearchArgs;
           statusText.value = "正在本机查找相关记录…";
           setThinkingState("search", "active", onnxEnabled.value ? "BM25F + ONNX 语义计算中" : "BM25F + 96维融合中");
+          companionCloud("think");
           const fragmentRecall = new URLSearchParams(window.location.search).get("fragment-recall") === "1";
           const found = await searchMemoriesAsync(snapshot.value, args, "hybrid", fragmentRecall); output = found;
+          if (currentRun !== runId) return { callId: call.id, result: null };
           telemetry.value.localScanned = Math.max(telemetry.value.localScanned, found.searched);
           telemetry.value.localMatched = Math.max(telemetry.value.localMatched, found.total);
           summary = `检索 ${found.searched} 条，命中 ${found.total} 条，返回 ${found.matches.length} 条`;
@@ -462,29 +546,67 @@ async function run(keepCorrections = false) {
         trace.value.push({ name: call.name, args: JSON.stringify(call.args), result: summary, time: Math.round(performance.now()-started) });
         return { callId: call.id, result: output };
       }));
+      if (currentRun !== runId) return;
       statusText.value = "正在对照原文，并检查引用和语义…";
       setThinkingState("verify", "active", "逐字核验 + 独立零温审批中");
       step = await post("continue", { sessionId: step.sessionId, results: outputs }, aborter.signal);
     }
     if (currentRun !== runId) return;
     if (!step.result) throw new Error("没有收到完整的证据结果，请重试。");
-    // 页面再查一次记录ID与逐字引文，拒绝不存在的来源。
+    // 以渲染前的本机原文为准，处理核验期间删除或编辑记录的情况。
+    const currentRows = new Map((demo.value ? rows : await memoryRepository.list()).map((row) => [row.id, row]));
+    if (currentRun !== runId) return;
+    let locallyRejected = 0;
     for (const item of step.result.comparisons) {
-      const memory = snapshot.value.find((m) => m.id === item.memoryId);
-      if (!readIds.has(item.memoryId) || !memory || item.sources.some((quote) => !memory.sources.some((s) => s.field === quote.field && s.origin !== "image_model" && s.text.includes(quote.quote)))) {
-        throw new Error("证据与本地原文不一致，本次结果未展示。请重新查找。");
-      }
+      const memory = currentRows.get(item.memoryId);
+      if (!readIds.has(item.memoryId) || !memory ||
+          (item.sourceField && !memory.sources.some((s) => s.field === item.sourceField && s.origin === "user")) ||
+          item.sources.some((quote) => !quote.quote.trim() || (item.sourceField && quote.field !== item.sourceField) ||
+            !memory.sources.some((s) => s.field === quote.field &&
+              (s.origin === "user" || (s.field === "record_date" && s.origin === "metadata" && s.text === quote.quote)) &&
+              s.text.includes(quote.quote)))) locallyRejected++;
+    }
+    if (locallyRejected) {
+      companionCloud("stop", { rejected: step.result.rejected + locallyRejected });
+      throw new Error("证据与本地原文不一致，本次结果未展示。请重新查找。");
     }
     setThinkingState("parse", "done");
-    setThinkingState("search", "done");
-    setThinkingState("read", "done", `已精读 ${readIds.size} 条`);
+    if (readIds.size) setThinkingState("read", "done", `已精读 ${readIds.size} 条`);
     setThinkingState("verify", "done", `放行 ${step.result.checkedQuotes} 处 / 拦截 ${step.result.rejected} 项`);
     result.value = step.result;
+    snapshot.value = rows.map((row) => currentRows.get(row.id) ?? row);
     selected.value = step.result.candidates[0]?.memoryId ?? "";
+    const { checkedQuotes: accepted, rejected } = step.result;
+    const actionKeys = new Set<string>();
+    const actions: NonNullable<CompanionPayload["actions"]> = [];
+    const comparisons = [...step.result.comparisons].sort((a, b) => Number(Boolean(b.sourceField)) - Number(Boolean(a.sourceField)));
+    for (const item of comparisons) for (const { field, quote } of item.sources) {
+      if (field === "record_date") continue;
+      const key = JSON.stringify([item.memoryId, field, quote]);
+      if (actionKeys.has(key)) continue;
+      actionKeys.add(key);
+      const label = item.sourceField
+        ? fieldName(field) + (item.status === "supported" ? " · 原话支持" : " · 另有说法")
+        : "定位原话 · " + fieldName(field);
+      actions.push({ label, onTrigger: () => {
+        window.LuminaCompanion?.collapse({ preserveResult: true });
+        (window as { LuminaUI?: { openReviewChat?: (options: { instant: boolean }) => void } }).LuminaUI?.openReviewChat?.({ instant: true });
+        void jumpToQuote(item.memoryId, field, quote);
+      } });
+    }
+    companionCloud(rejected ? "stop" : accepted ? "verified" : "calm", {
+      accepted, rejected, actions, message: !rejected && !accepted ? "我翻了一遍，这次还没找到能对上这条线索的原话。" : undefined,
+    });
+    if (!demo.value) {
+      const conflicts = step.result.candidates.filter(({ memoryId }) =>
+        step.result!.clues.some(({ id }) => oralDisagreement(memoryId, id))).map(({ memoryId }) => memoryId);
+      window.LuminaCompanion?.rememberOralConflicts(conflicts);
+    }
     statusText.value = `已完成 ${trace.value.length} 次本地工具执行；${( (performance.now()-started)/1000 ).toFixed(1)} 秒。`;
   } catch (cause) {
     if (currentRun !== runId) return;
     error.value = aborter.signal.aborted ? "已停止检索。" : cause instanceof DOMException && cause.name === "AbortError" ? "请求超时，请稍后重试。" : cause instanceof Error ? cause.message : "检索失败，请稍后重试。";
+    if (window.LuminaCompanion?.getState() === "think") window.LuminaCompanion.setState("calm", { message: error.value });
     statusText.value = "这次没有生成结论，也没有修改日记。";
   } finally {
     window.clearInterval(ticker);
@@ -539,7 +661,7 @@ defineExpose({ openDemo: () => setDemo(true) });
           <button id="erLocalSearchBtn" :class="isOnline ? 'er-link er-local-btn' : 'er-primary'" type="button" :disabled="busy || localSearching || onnxLoading" @click="findLocal">{{ localSearching ? '正在本机查找…' : isOnline ? '本机查找（离线）' : '本机查找（断网可用）' }}</button>
           <button v-if="busy" class="er-link" type="button" @click="stop">停止</button>
         </div>
-        <p id="er-data-note">{{ isOnline ? '在线默认用 AI 逐字核对原文；也可点「本机查找」零网络纯本机检索。' : '当前处于离线状态：已自动切为本机查找为主入口（0 网络请求）。' }}</p>
+        <p id="er-data-note">{{ isOnline ? 'AI 核对会发送查询线索及命中候选的文字字段，可能含原文。照片原图与音频均不上传。也可选择「本机查找」。' : '当前离线，可用「本机查找」读取这台设备上的原文。' }}</p>
       </div>
       <div class="er-quick-clues" aria-label="快捷示例线索">
         <span class="er-quick-label">试试问</span>
@@ -617,7 +739,7 @@ defineExpose({ openDemo: () => setDemo(true) });
         <div v-for="memory in compareMemories" :key="memory.id" class="er-proof er-compare-side">
           <div class="er-compare-meta">
             <span class="er-date">{{ memory.date }}</span>
-            <span class="er-tag" :data-status="comparisonFor(memory.id, clue.id)?.status ?? 'unknown'">{{ statusLabel[comparisonFor(memory.id, clue.id)?.status ?? 'unknown'] }}</span>
+            <span class="er-tag" :data-status="comparisonFor(memory.id, clue.id)?.status ?? 'unknown'">{{ comparisonLabel(memory.id, clue.id) }}</span>
           </div>
           <blockquote v-for="(source, i) in (comparisonFor(memory.id, clue.id)?.sources ?? [])" :key="i" class="er-quote-clickable" @click="jumpToQuote(memory.id, source.field, source.quote)">
             <span class="er-ink-quote" :data-status="comparisonFor(memory.id, clue.id)?.status">{{ source.quote }}</span>
@@ -630,8 +752,8 @@ defineExpose({ openDemo: () => setDemo(true) });
     </section>
     <div v-if="result" class="er-grid">
       <aside class="er-panel er-clues"><h3>你的线索</h3><p class="er-hint">点选一条，查看候选与原文如何对应。</p><button v-for="clue in result.clues" :key="clue.id" class="er-clue" :class="{active:selectedClue===clue.id}" :aria-pressed="selectedClue===clue.id" @click="pickClue(clue.id)">{{ clue.text }}</button><div v-if="corrections.length" class="er-corrections"><h4>本轮纠正</h4><p v-for="(item,i) in corrections" :key="i">{{ item }}</p></div></aside>
-      <section class="er-panel er-candidates"><h3>候选记忆 <span>{{ cards.length }}</span></h3><p v-if="!cards.length" class="er-hint">没有读到可用候选。可以删除不确定的日期或换一个场景词。</p><button v-for="card in cards" :key="card.memoryId" class="er-memory" :class="{active:selected===card.memoryId}" :aria-pressed="selected===card.memoryId" @click="pickMemory(card.memoryId)"><span class="er-date">{{ card.memory.date }}</span><strong>{{ card.memory.title }}</strong><span class="er-hint">{{ card.supported }} 条线索有支持 · {{ card.conflicts }} 条明确冲突</span><span v-for="clue in result.clues.filter(c=>!selectedClue||c.id===selectedClue)" :key="clue.id" class="er-matrix"><span>{{ clue.text }}</span><span class="er-tag" :data-status="comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'">{{ statusLabel[comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'] }}</span></span></button></section>
-      <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><h3>原始证据</h3><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="item.clueId" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}</h4><span class="er-tag" :data-status="item.status">{{ statusLabel[item.status] }}</span><p v-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i" class="er-quote-clickable" @click="jumpToQuote(chosen.id, source.field, source.quote)"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(chosen.id, source.field, source.quote)">定位原文 ↗</button></cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p><template v-for="(part, pi) in splitHighlight(source.text, source.field)" :key="pi"><mark v-if="part.hit" class="er-quote-hl">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details><div class="er-save-card-box"><label for="erResolutionNote">裁决或补充备注（可选）</label><div class="er-search-row"><input id="erResolutionNote" v-model="resolutionNote" maxlength="200" placeholder="例如：已确认是秋天看晚霞那次"><button id="erSaveCardBtn" class="er-link er-save-card-btn" type="button" @click="saveCurrentRecallCard">📌 收入可核验回忆卡</button></div><p v-if="cardSavedNote" class="er-save-note" role="status">{{ cardSavedNote }}</p></div></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
+      <section class="er-panel er-candidates"><h3>候选记忆 <span>{{ cards.length }}</span></h3><p v-if="!cards.length" class="er-hint">没有读到可用候选。可以删除不确定的日期或换一个场景词。</p><button v-for="card in cards" :key="card.memoryId" class="er-memory" :class="{active:selected===card.memoryId}" :aria-pressed="selected===card.memoryId" @click="pickMemory(card.memoryId)"><span class="er-date">{{ card.memory.date }}</span><strong>{{ card.memory.title }}</strong><span class="er-hint">{{ card.supported }} 条线索有支持 · {{ card.conflicts }} 条明确冲突<template v-if="result.clues.some(clue => oralDisagreement(card.memoryId, clue.id))"> · 有相反讲述</template></span><span v-for="clue in result.clues.filter(c=>!selectedClue||c.id===selectedClue)" :key="clue.id" class="er-matrix"><span>{{ clue.text }}</span><span class="er-tag" :data-status="comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'">{{ comparisonLabel(card.memoryId, clue.id) }}</span></span></button></section>
+      <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><h3>原始证据</h3><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="JSON.stringify([item.clueId, item.sourceField])" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}<template v-if="item.sourceField"> · {{ fieldName(item.sourceField) }}</template></h4><span class="er-tag" :data-status="item.status">{{ item.sourceField ? statusLabel[item.status] : comparisonLabel(item.memoryId, item.clueId) }}</span><p v-if="!item.sourceField && oralDisagreement(item.memoryId, item.clueId)" class="er-hint">两段原话对同一线索的说法相反，可分别查看下方引用。</p><p v-else-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i" class="er-quote-clickable" @click="jumpToQuote(chosen.id, source.field, source.quote)"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(chosen.id, source.field, source.quote)">定位原文 ↗</button></cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p><template v-for="(part, pi) in splitHighlight(source.text, source.field)" :key="pi"><mark v-if="part.hit" class="er-quote-hl">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details><div class="er-save-card-box"><label for="erResolutionNote">裁决或补充备注（可选）</label><div class="er-search-row"><input id="erResolutionNote" v-model="resolutionNote" maxlength="200" placeholder="例如：已确认是秋天看晚霞那次"><button id="erSaveCardBtn" class="er-link er-save-card-btn" type="button" @click="saveCurrentRecallCard">📌 收入可核验回忆卡</button></div><p v-if="cardSavedNote" class="er-save-note" role="status">{{ cardSavedNote }} <button v-if="lastSavedCard" class="er-link" type="button" @click="openPostcardForCard(lastSavedCard)">🎨 绘意象明信片</button></p></div></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
     </div>
     <section v-if="result" class="er-refine"><h3>{{ result.clarification?.question || '有什么线索需要调整？' }}</h3><div class="er-options"><button v-for="(option,i) in result.clarification?.options ?? []" :key="i" class="er-option" :disabled="busy" @click="refine(option.text)">{{ option.label }}</button></div><form @submit.prevent="correction.trim()&&refine(correction.trim())"><label for="er-correction">补充或纠正线索</label><div class="er-search-row"><input id="er-correction" v-model="correction" :disabled="busy" maxlength="500" placeholder="例如：更确定是小林，下雨这条先不算"><button id="erRefineVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy" aria-pressed="false" title="离线语音补充或纠正线索">🎙 语音纠正</button><button class="er-primary" :disabled="busy||!correction.trim()">调整后重新查找</button></div><div id="erRefineVoiceStatus" class="er-voice-status" hidden role="status" aria-live="polite"></div></form><p class="er-hint">每次调整都会重新执行检索；原始日记不会改变。</p></section>
     <section v-if="savedCards.length" id="erSavedCards" class="er-saved-cards" aria-label="已保存的可核验回忆卡">
@@ -650,6 +772,7 @@ defineExpose({ openDemo: () => setDemo(true) });
           <blockquote v-for="(q, qi) in card.quotes.filter(x => x.quote).slice(0, 2)" :key="qi" class="er-saved-quote">“{{ q.quote }}”</blockquote>
           <div class="er-saved-actions">
             <button class="er-link" type="button" :disabled="busy" @click="reopenSavedCard(card)">重新核验</button>
+            <button class="er-link" type="button" @click="openPostcardForCard(card)">🎨 绘意象明信片</button>
             <button v-if="!card.demo" class="er-link" type="button" @click="openOriginalFromCard(card)">查看原文</button>
             <button class="er-link" type="button" @click="deleteSavedCard(card.id)">删除</button>
           </div>

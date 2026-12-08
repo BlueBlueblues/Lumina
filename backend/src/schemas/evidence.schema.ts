@@ -32,6 +32,7 @@ export const resultSchema = z.object({
   clues: z.array(z.object({ id: z.string().max(30), text: z.string().min(1).max(200) })).min(1).max(8),
   comparisons: z.array(z.object({
     memoryId: z.string().max(140), clueId: z.string().max(30),
+    sourceField: z.string().max(80).startsWith("oral:").optional(),
     status: z.enum(["supported", "conflict", "unknown"]),
     sources: z.array(z.preprocess((value) => {
       if (value && typeof value === "object") {

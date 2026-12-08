@@ -8,31 +8,51 @@ export function validateEvidence(result: EvidenceResult, memories: EvidenceMemor
   let rejected = 0;
   const comparisons: EvidenceResult["comparisons"] = [];
   for (const item of result.comparisons) {
-    const key = `${item.memoryId}:${item.clueId}`;
+    const key = JSON.stringify([item.memoryId, item.clueId, item.sourceField ?? null]);
     const memory = byId.get(item.memoryId);
     if (!memory || !clueIds.has(item.clueId) || seen.has(key)) { rejected++; continue; }
+    if (item.sourceField && !memory.sources.some(source => source.field === item.sourceField && source.origin === "user")) { rejected++; continue; }
     seen.add(key);
     const clue = result.clues.find(c => c.id === item.clueId)!;
     const date = dateSupport(clue.text, memory.date, today);
-    if (date && memory.sources.some(s=>s.field==="record_date" && s.origin==="metadata" && s.text===memory.date)) {
+    if (!item.sourceField && date && memory.sources.some(s=>s.field==="record_date" && s.origin==="metadata" && s.text===memory.date)) {
+      rejected += item.sources.filter((source) => source.field !== "record_date" || source.quote !== memory.date).length;
       comparisons.push({ ...item, status: date, sources: [{field:"record_date",quote:memory.date}] });
       continue;
     }
-    const sources = item.sources.filter((quote) => memory.sources.some((source) =>
+    const sources = item.sources.filter((quote) => (!item.sourceField || quote.field === item.sourceField) && memory.sources.some((source) =>
       source.field === quote.field && source.origin === "user" &&
       quote.quote.trim().length > 0 && source.text.includes(quote.quote),
     ) && relationIsPossible(clue.text, quote.quote, item.status));
     const valid = item.status === "unknown" || sources.length > 0;
-    if (!valid || sources.length !== item.sources.length) rejected++;
+    rejected += Math.max(item.sources.length - sources.length, valid ? 0 : 1);
     comparisons.push({ ...item, status: valid ? item.status : "unknown", sources: valid && item.status !== "unknown" ? sources : [] });
   }
   for (const memory of memories) for (const clue of result.clues) {
-    if (!seen.has(`${memory.id}:${clue.id}`)) {
+    if (!seen.has(JSON.stringify([memory.id, clue.id, null]))) {
       const date=memory.sources.some(s=>s.field==="record_date" && s.origin==="metadata" && s.text===memory.date) ? dateSupport(clue.text,memory.date,today) : null;
       comparisons.push({ memoryId: memory.id, clueId: clue.id, status: date ?? "unknown", sources: date ? [{field:"record_date",quote:memory.date}] : [] });
     }
   }
   return { ...result, comparisons, rejected };
+}
+
+export function reconcileOralComparisons(comparisons: EvidenceResult["comparisons"]) {
+  const accounts = comparisons.filter((item) => item.sourceField && item.status !== "unknown");
+  for (const item of comparisons) {
+    if (item.sourceField) continue;
+    const related = accounts.filter((account) => account.memoryId === item.memoryId && account.clueId === item.clueId);
+    const supporting = related.find((account) => account.status === "supported");
+    const conflicting = related.find((account) => account.status === "conflict");
+    if (supporting && conflicting) {
+      item.status = "unknown";
+      item.sources = [];
+    } else if (item.status === "unknown" && (supporting || conflicting)) {
+      const account = (supporting ?? conflicting)!;
+      item.status = account.status;
+      item.sources = account.sources;
+    }
+  }
 }
 
 const NEGATION = /没有|没(?:有|去|和|与|下|看|见|到|在|买|吃|聊|来|带|拍|提)|不是|不在|不去|不会|不能|不再|并未|并非|从未|未曾|不曾|未去|未见|未到|未下|无(?=雨|雪)|不要|别去|别再/g;
@@ -65,7 +85,7 @@ export function relationIsPossible(clue: string, quote: string, status: string) 
   const keys = terms(clue);
   const negativeClue = new RegExp(NEGATION.source).test(clue);
   const negativeChunks = [...quote.matchAll(new RegExp(`([^，,。！？；\n]{0,12})(?:${NEGATION.source})([^，,。！？；\n]{0,40})`,"g"))];
-  const negativeQuote = negativeChunks.some(m=>keys.some(key=>(m[1]??"").includes(key)||(m[2]??"").includes(key)));
+  const negativeQuote = negativeChunks.some((chunk) => keys.some((key) => chunk[0].includes(key)));
   const semanticOpposite = hasSemanticOpposite(clue, quote);
   if (status === "conflict" && semanticOpposite && !negativeClue) return true;
   if (status === "conflict") return keys.some(key=>quote.includes(key)) && negativeClue !== negativeQuote;

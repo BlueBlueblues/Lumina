@@ -1,0 +1,252 @@
+/* Poolside Companion Capsule & Rain Veil */
+body[data-screen="cover"] .pc-wrap {
+  display: none !important;
+}
+
+.pc-wrap {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  font-family: inherit;
+}
+
+.pc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  background: linear-gradient(155deg, rgba(252, 249, 242, 0.82), rgba(235, 244, 240, 0.7));
+  color: #1f332b;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: 0 10px 28px rgba(12, 32, 28, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.35s ease, color 0.35s ease;
+}
+.pc-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 32px rgba(12, 32, 28, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+}
+.pc-pill[data-active="true"] {
+  border-color: rgba(74, 128, 108, 0.45);
+  background: linear-gradient(155deg, rgba(240, 249, 245, 0.9), rgba(220, 238, 231, 0.82));
+}
+
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .pc-wrap .pc-pill,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-pill {
+  background: linear-gradient(155deg, rgba(16, 40, 56, 0.76), rgba(12, 32, 46, 0.68));
+  color: #eef6fb;
+  border-color: rgba(178, 214, 232, 0.3);
+  box-shadow: 0 10px 28px rgba(4, 14, 22, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.pc-popover {
+  width: 264px;
+  padding: 13px 14px 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  background: linear-gradient(160deg, rgba(252, 249, 243, 0.92), rgba(242, 246, 243, 0.88));
+  color: #1f312a;
+  backdrop-filter: blur(20px) saturate(1.25);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  box-shadow: 0 18px 44px rgba(10, 28, 24, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+.pc-popover[hidden] { display: none !important; }
+
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-popover {
+  background: linear-gradient(160deg, rgba(18, 42, 58, 0.9), rgba(13, 33, 47, 0.86));
+  color: #ecf5fa;
+  border-color: rgba(178, 214, 232, 0.28);
+}
+
+.pc-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.pc-pop-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 0;
+}
+.pc-pop-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(31, 49, 42, 0.16);
+  background: rgba(255, 255, 255, 0.6);
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-pop-close {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.pc-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(40, 68, 56, 0.12);
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-row {
+  border-top-color: rgba(210, 232, 244, 0.14);
+}
+
+.pc-row-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pc-label {
+  font-size: 12px;
+  opacity: 0.82;
+  white-space: nowrap;
+}
+.pc-seg {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.pc-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(40, 68, 56, 0.18);
+  background: rgba(255, 255, 255, 0.56);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pc-chip[aria-pressed="true"] {
+  background: #2f5447;
+  color: #faf8f0;
+  border-color: #2f5447;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-chip {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(210, 232, 244, 0.24);
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-chip[aria-pressed="true"] {
+  background: #77b5cc;
+  color: #0b202d;
+  border-color: #77b5cc;
+}
+
+.pc-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pc-vol-row input[type="range"] {
+  flex: 1;
+  accent-color: #2f5447;
+  cursor: pointer;
+}
+.pc-vol-val {
+  font-size: 11.5px;
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-timer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pc-main-btn {
+  flex: 1;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #2d5144, #3d6b5a);
+  color: #faf8f0;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-main-btn {
+  background: linear-gradient(135deg, #5d9bb3, #427d96);
+  color: #081924;
+}
+.pc-reset-btn {
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(40, 68, 56, 0.2);
+  background: rgba(255, 255, 255, 0.56);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Soft drizzle overlay linked to capsule rain sound */
+#koiScene[data-capsule-rain="on"]::after {
+  content: "";
+  position: fixed;
+  inset: -40px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.34;
+  background-image: repeating-linear-gradient(
+    102deg,
+    transparent 0px,
+    transparent 24px,
+    rgba(222, 240, 248, 0.26) 25px,
+    transparent 26px
+  );
+  background-size: 140px 140px;
+  animation: pcRainFall 1.35s linear infinite;
+}
+@keyframes pcRainFall {
+  from { transform: translate3d(18px, -42px, 0); }
+  to { transform: translate3d(-18px, 42px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #koiScene[data-capsule-rain="on"]::after {
+    animation: none;
+    opacity: 0.18;
+  }
+}
+body.no-motion #koiScene[data-capsule-rain="on"]::after,
+body.reduce-motion #koiScene[data-capsule-rain="on"]::after {
+  animation: none;
+  opacity: 0.18;
+}
+
+/* Yield cleanly on narrow screens, elder mode, or open full overlays on mobile */
+body.elder .pc-pill {
+  min-height: 44px;
+  font-size: 14.5px;
+  padding: 8px 16px;
+}
+@media (max-width: 640px) {
+  .pc-wrap {
+    right: 12px;
+    bottom: 12px;
+  }
+  .pc-popover {
+    width: min(264px, calc(100vw - 24px));
+  }
+  body:has(.overlay:not([hidden])) .pc-wrap,
+  body:has(.lp-backdrop:not([hidden])) .pc-wrap {
+    opacity: 0.32;
+    pointer-events: none;
+  }
+}

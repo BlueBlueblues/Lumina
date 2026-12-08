@@ -5,6 +5,7 @@ import { config, corsOrigins } from "./config.js";
 import { closePool, isDatabaseConfigured } from "./database/connection.js";
 import { AppError } from "./lib/errors.js";
 import { deepSeek } from "./providers/deepseek.provider.js";
+import { isImageConfigured } from "./services/postcard.service.js";
 import { aiRoutes } from "./routes/ai.routes.js";
 import { luminaRoutes } from "./routes/lumina.routes.js";
 import { syncRoutes } from "./routes/sync.routes.js";
@@ -80,6 +81,7 @@ app.get("/api/health", async () => ({
   time: new Date().toISOString(),
   syncConfigured: isDatabaseConfigured(),
   aiConfigured: deepSeek.configured,
+  imageConfigured: isImageConfigured(),
 }));
 
 if (config.ENABLE_LEGACY_AI_ROUTES) {

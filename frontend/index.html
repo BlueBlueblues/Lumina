@@ -3271,7 +3271,7 @@
   <div class="menuGroupTitle">同步与系统</div>
   <button type="button" role="menuitem" data-act="sync" id="menuSync">云同步<span class="menuState" id="menuSyncState" aria-hidden="true"></span></button>
   <button type="button" role="menuitem" data-act="motion" aria-pressed="false">减少动效</button>
-  <button type="button" role="menuitem" data-act="privacy-mcp" id="menuMcpPrivacy"><span class="menuMain">MCP 授权与离线自检</span><span class="menuSub">查看断网离线状态与外部 AI 只读权限</span></button>
+  <button type="button" role="menuitem" data-act="privacy-mcp" id="menuMcpPrivacy"><span class="menuMain">MCP 只读演示与离线自检</span><span class="menuSub">查看断网状态和测试 MCP 工具</span></button>
   <button type="button" role="menuitem" data-act="status"><span class="menuMain">运行状态</span><span class="menuSub">查看 AI 接口与本机存储是否正常</span></button>
 </div>
 
@@ -3982,17 +3982,18 @@
       <section class="mcpCol" aria-label="MCP 只读授权沙箱">
         <h3>2. MCP 只读授权与沙箱实测</h3>
         <div class="mcpPolicyBox">
-          <label class="mcpCheck"><input type="checkbox" id="mcpReadOnlyToggle" checked> 允许外部 Agent 通过 MCP <b>只读检索</b></label>
+          <label class="mcpCheck"><input type="checkbox" id="mcpReadOnlyToggle" checked> 启用本页的 MCP <b>只读演示</b></label>
           <div class="mcpPolicyRow">
-            <label for="mcpScopeSelect">授权范围</label>
+            <label for="mcpScopeSelect">演示范围</label>
             <select id="mcpScopeSelect">
               <option value="7d">最近 7 天记录</option>
               <option value="30d" selected>最近 30 天记录</option>
               <option value="all">全部本地时间范围</option>
             </select>
           </div>
-          <label class="mcpCheck"><input type="checkbox" id="mcpExcludeDemoToggle" checked> 仅暴露正式日记（排除合成示例）</label>
-          <div class="mcpLockPill">🔒 写操作 / 删除权限永久锁定关闭</div>
+          <label class="mcpCheck"><input type="checkbox" id="mcpExcludeDemoToggle" checked> 模拟排除合成示例</label>
+          <p>本地设置仅用于沙箱演示。撤销外部访问请在凭据签发处撤销或轮换 Bearer token。</p>
+          <div class="mcpLockPill">🔒 当前服务仅提供只读工具</div>
         </div>
 
         <div class="mcpToolBadges" id="mcpToolBadges"></div>
@@ -4193,8 +4194,8 @@
 
 
 
-<script src="./src/mood-wheel.js?v=20261207-v3"></script>
-<script src="/assets/af751d4c956b679eafd2.js?v=20261207-v3"></script>
+<script src="./src/mood-wheel.js?v=20261207-v4"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261208-persona"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
@@ -4215,13 +4216,13 @@
 <script id="koi-runtime" src="/assets/63e1f09fc0b324422bd8.js"></script>
 
 
-<script type="module" src="./src/lumina-bridge.js?v=20261202-e2ee"></script>
+<script type="module" src="./src/lumina-bridge.js?v=20261207-v4"></script>
 
 
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261207-oral1">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261208-shiguang">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261207-oral1"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261208-shiguang-phase-two"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261207-v3"></script>
@@ -4236,11 +4237,17 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   });
 }
 </script>
-<link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v3">
-<script type="module" src="./src/mcp-privacy-panel.js?v=20261206-p0"></script>
-<script type="module" src="./src/voice-input.js?v=20261206-er"></script>
+<link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
+<script type="module" src="./src/mcp-privacy-panel.js?v=20261207-v4"></script>
+<script type="module" src="./src/voice-input.js?v=20261208-agent2"></script>
+<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261208-agent2">
+<script type="module" src="./src/shiguang-companion.js?v=20261208-soul1"></script>
 <script defer src="./src/button-ui.js?v=20261206c"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261207-oral1"></script>
+<link rel="stylesheet" href="./src/postcard-ui.css?v=20261207-v7">
+<script type="module" src="./src/postcard-ui.js?v=20261207-v6"></script>
+<link rel="stylesheet" href="./src/poolside-capsule.css?v=20261207-v5">
+<script defer src="./src/poolside-capsule.js?v=20261207-v5"></script>
 </body>
 
 

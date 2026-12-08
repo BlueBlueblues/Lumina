@@ -52,7 +52,7 @@ function getMemoryFragments(allMemories: Memory[]): Map<string, FragmentItem[]> 
   for (const mem of allMemories) {
     const items: FragmentItem[] = [];
     for (const src of mem.sources) {
-      if (src.origin !== "user" || !/^(?:user_(?:note|supplement|turn_\d+)|oral_story_\d+)(?:_part_\d+)?$/.test(src.field)) {
+      if (src.origin !== "user" || !(/^(?:user_(?:note|supplement|turn_\d+)|oral_story_\d+)(?:_part_\d+)?$/.test(src.field) || src.field.startsWith("oral:"))) {
         continue;
       }
       for (const match of src.text.matchAll(/[^。！？!?\r\n]+[。！？!?]*/g)) {
@@ -157,33 +157,40 @@ export function toMemory(record: RecordInput): Memory {
   const add = (field: string, value: unknown, origin: Source["origin"]) => {
     if (typeof value === "string" && value.trim()) { for(let offset=0;offset<value.length;offset+=8000) sources.push({field:value.length>8000?`${field}_part_${offset/8000}`:field,text:value.slice(offset,offset+8000),origin}); }
   };
-  add("user_note", record.note, "user");
+  const oralStories = (record.oralStories ?? []).slice(0, 30);
+  if (record.kind !== "oral" || oralStories.length === 0 || !/^\[[^\n]+ · \d{4}-\d{2}-\d{2} 口述\] /.test(record.note ?? "")) {
+    add("user_note", record.note, "user");
+  }
   add("user_supplement", record.extra, "user");
   for (const [i, turn] of (record.chat ?? []).slice(0, 100).entries()) if (turn.role === "me") add(`user_turn_${i}`, turn.text, "user");
   add("user_mood", record.mood?.label, "user");
   const parsed = new Date(record.ts ?? "");
   const date = Number.isNaN(parsed.getTime()) ? "日期未知" : `${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,"0")}-${String(parsed.getDate()).padStart(2,"0")}`;
-  const oralSummaries: string[] = [];
-  for (const [i, story] of (record.oralStories ?? []).slice(0, 30).entries()) {
-    const parts: string[] = [];
-    if (story.answers?.whoTook?.trim()) parts.push(`拍摄者：${story.answers.whoTook.trim()}`);
-    if (story.answers?.whoElse?.trim()) parts.push(`同行人：${story.answers.whoElse.trim()}`);
-    if (story.answers?.vivid?.trim()) parts.push(`最清楚的细节：${story.answers.vivid.trim()}`);
-    if (story.note?.trim()) parts.push(story.note.trim());
-    if (parts.length) {
-      const speaker = (story.speaker || "家人").trim();
-      const recordedAt = (story.recordedAt || date).trim();
-      const line = `[${speaker} · ${recordedAt} 口述] ${parts.join("；")}`;
-      oralSummaries.push(line);
-      add(`oral_story_${i}`, line, "user");
-    }
+  const oralFields = new Map<string, number>();
+  let oralTitle = "";
+  for (const story of oralStories) {
+    const parts = [story.note, story.answers?.whoTook, story.answers?.whoElse, story.answers?.vivid].filter((part) => part?.trim());
+    if (!parts.length) continue;
+    const speaker = story.speaker?.trim().slice(0, 20) || "家人";
+    const recordedAt = /^\d{4}-\d{2}-\d{2}$/.test(story.recordedAt ?? "") ? story.recordedAt : date;
+    const field = `oral:${speaker}:${recordedAt}`;
+    const occurrence = (oralFields.get(field) ?? 0) + 1;
+    oralFields.set(field, occurrence);
+    add(occurrence === 1 ? field : `${field}:${occurrence}`, parts.join("\n"), "user");
+    oralTitle ||= parts[0] ?? "";
   }
   if (date !== "日期未知") add("record_date", date, "metadata");
   add("image_scene", record.facts?.scene, "image_model");
   add("image_light", record.facts?.light, "image_model");
   add("image_subjects", record.facts?.subjects?.join("、"), "image_model");
   add("image_text", record.facts?.text_spans?.join("\n"), "image_model");
-  return { id: record.id, date, title: (record.note || record.chat?.find((t) => t.role === "me")?.text || oralSummaries[0] || "一条记录").slice(0, 80), sources, generated: String(record.final || record.draft || "").slice(0, 2_000) };
+  return {
+    id: record.id,
+    date,
+    title: (oralTitle || record.note || record.chat?.find((t) => t.role === "me")?.text || "一条记录").slice(0, 80),
+    sources,
+    generated: record.kind === "oral" && oralStories.length ? "" : String(record.final || record.draft || "").slice(0, 2_000),
+  };
 }
 
 function formatSearchOutput(
@@ -258,7 +265,14 @@ export async function searchMemoriesAsync(
   return formatSearchOutput(memories, filtered, ranked, args, mode, fragmentRecall);
 }
 
-export const memoryRepository = { list: async () => { await window.LuminaRecords?.ready; return (window.LuminaRecords?.list() ?? []).map(toMemory); } };
+export const memoryRepository = {
+  async list() {
+    const records = window.LuminaRecords;
+    if (!records) throw new Error("本机数据暂时无法读取，请联网刷新一次。");
+    await records.ready;
+    return records.list().map(toMemory);
+  },
+};
 
 export function demoMemories(): Memory[] {
   const year = new Date().getFullYear() - 1;

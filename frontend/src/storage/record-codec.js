@@ -31,11 +31,29 @@ function mainText(record) {
 }
 
 function deriveTitle(record) {
+  if (record.kind === "oral") {
+    const first = record.oralStories?.[0];
+    if (first) {
+      const text = first.note || first.answers?.vivid || first.answers?.whoTook || first.answers?.whoElse || "";
+      if (text.trim()) return text.trim().replace(/\s+/g, " ").slice(0, 24);
+    }
+  }
   const text = mainText(record);
   if (text) return text.replace(/\s+/g, " ").slice(0, 24);
   const facts = record.facts ?? {};
   if (facts.scene) return String(facts.scene).slice(0, 24);
-  return record.kind === "text" ? "文字记录" : "照片记录";
+  return record.kind === "oral" ? "家庭口述" : record.kind === "text" ? "文字记录" : "照片记录";
+}
+
+export function formatOralStories(stories) {
+  return (stories ?? []).map(({ speaker, recordedAt, answers, note }) => {
+    const parts = [];
+    if (answers?.whoTook) parts.push(`拍摄者：${answers.whoTook}`);
+    if (answers?.whoElse) parts.push(`同行人：${answers.whoElse}`);
+    if (answers?.vivid) parts.push(`最清楚的细节：${answers.vivid}`);
+    if (note) parts.push(note);
+    return `[${speaker} · ${recordedAt} 口述] ${parts.join("；")}`;
+  }).join("\n");
 }
 
 function factsToLines(facts) {
@@ -124,7 +142,7 @@ function moodFromLabel(label) {
 
 export function recordToMemory(record, existing, deviceId) {
   const createdAt = Date.parse(record.ts) || Date.now();
-  const content = mainText(record);
+  const content = (record.kind === "oral" && formatOralStories(record.oralStories)) || mainText(record);
   const aiFacts = [
     ...factsToLines(record.facts),
     META_PREFIX + buildMetaText(record),
@@ -134,16 +152,16 @@ export function recordToMemory(record, existing, deviceId) {
   return {
     id: record.id,
     title: deriveTitle(record),
-    content: content || record.facts?.scene || (record.kind === "text" ? "文字记录" : "照片记录"),
+    content: content || record.facts?.scene || deriveTitle(record),
     recordDate: dayKey(createdAt),
     mood: moodLabel || null,
     tags: [],
     aiFacts,
     supplement: record.note || record.extra || null,
-    original: { version: 1, note: String(record.note ?? ""), extra: String(record.extra ?? ""), chat: Array.isArray(record.chat) ? record.chat.map((t) => ({ role: t.role === "me" ? "me" : "it", text: String(t.text ?? ""), ...(t.question ? { question: String(t.question) } : {}) })) : [] },
+    original: normalizeOriginal(record),
     hasPhoto: Boolean(record.thumb) || record.kind === "photo",
     createdAt,
-    updatedAt: createdAt,
+    updatedAt: Number.isFinite(record.updatedAt) ? Math.max(createdAt, record.updatedAt) : createdAt,
     revision: existing?.revision ?? 0,
     deviceId: existing?.deviceId ?? deviceId,
     deletedAt: null,
@@ -155,11 +173,16 @@ export function memoryToRecord(memory, local) {
   const facts = meta?.facts ?? local?.facts ?? null;
   const palette = meta?.palette ?? local?.palette ?? [];
   const mood = meta?.mood ?? local?.mood ?? moodFromLabel(memory.mood);
-  const kind = memory.hasPhoto ? "photo" : local?.kind ?? "text";
+  const oralStories = memory.original?.oralStories ?? local?.oralStories;
+  const kind = memory.original?.kind === "oral" || local?.kind === "oral"
+    ? "oral"
+    : memory.hasPhoto ? "photo" : local?.kind ?? "text";
 
   return {
     id: memory.id,
     ts: new Date(memory.createdAt).toISOString(),
+    ...(oralStories ? { oralStories } : {}),
+    ...(kind === "oral" || oralStories ? { updatedAt: memory.updatedAt } : {}),
     kind,
     thumb: local?.thumb ?? null,
     palette,
@@ -179,7 +202,31 @@ export function memoryToRecord(memory, local) {
 
 export function normalizeOriginal(value) {
   if (!value) return null;
-  return { version: 1, note: value.note ?? "", extra: value.extra ?? "", chat: (value.chat ?? []).map(t=>({ role:t.role, text:t.text, ...(t.question ? {question:t.question} : {}) })) };
+  const original = {
+    version: 1,
+    note: String(value.note ?? ""),
+    extra: String(value.extra ?? ""),
+    chat: Array.isArray(value.chat) ? value.chat.map((turn) => ({
+      role: turn.role === "me" ? "me" : "it",
+      text: String(turn.text ?? ""),
+      ...(turn.question ? { question: String(turn.question) } : {}),
+    })) : [],
+  };
+  if (value.kind === "oral") original.kind = "oral";
+  if (Array.isArray(value.oralStories)) {
+    original.oralStories = value.oralStories.map(({ id, speaker, recordedAt, answers, note, mood }) => ({
+      id,
+      speaker: String(speaker ?? "").trim() || "家人",
+      recordedAt,
+      answers: { whoTook: answers?.whoTook, whoElse: answers?.whoElse, vivid: answers?.vivid },
+      ...(note === undefined ? {} : { note }),
+      ...(mood ? { mood: {
+        phi: mood.phi, r: mood.r, valence: mood.valence, arousal: mood.arousal,
+        anchor: mood.anchor, label: mood.label, color: mood.color,
+      } } : {}),
+    }));
+  }
+  return original;
 }
 
 export function syncFieldsChanged(existing, next) {

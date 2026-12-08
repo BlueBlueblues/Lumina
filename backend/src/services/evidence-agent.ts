@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AppError } from "../lib/errors.js";
 import { deepSeek } from "../providers/deepseek.provider.js";
 import { recallMemorySchema, resultSchema, searchArgsSchema, type EvidenceMemory } from "../schemas/evidence.schema.js";
-import {validateEvidence, buildClarification, dateSupport, pruneUnanchoredContextualClaims } from "./evidence-validation.js";
+import {validateEvidence, buildClarification, dateSupport, pruneUnanchoredContextualClaims, reconcileOralComparisons } from "./evidence-validation.js";
 
 const tools: ChatCompletionTool[] = [
   { type: "function", function: { name: "search_memories", description: "在浏览器本地查找真实日记候选。terms 使用人物、场景、物品等独立短词，以 OR 召回，不要把全部线索当作必须满足，防止漏掉互相矛盾的记忆。日期模糊或可能记错时可不限制日期。", parameters: {
@@ -21,6 +21,7 @@ const PROMPT = `你是光影志的证据回忆助手。帮助用户核对记录�
 无须澄清时 clarification=null。每条当前有效线索对每个已读取候选分别判断；线索最多8条。以最新澄清为准，已撤回的线索不再当作有效条件。不要把澄清本身当作记录证据。
 supported=引用直接支持；conflict=引用明确否定或同一事件明确不兼容；unknown=未提及或无法判断。没写下雨不是没下雨，没写朋友不是独自一人，不能把缺失当冲突。
 sources 必须引用 user 或 metadata 来源。image_model 是未核对的图像推断，只能提示、不能确证；generated 是AI改写，绝不能当原文证据。
+oral: 开头的字段各是一段独立讲述。除了记录级判断，对有明确支持或冲突的口述另输出一条 comparison，sourceField 填该段完整字段名，sources 只引用该段原话。记录级判断省略 sourceField。comparisons 总数最多 64 条，优先保留同一线索的相反讲述。讲述日期是记录口述的日期，不作为事件日期。
 不要因为引用中包含相同关键词就认为支持；注意否定、人物关系、时间范围。日期线索须与 record_date 核对。
 没有候选时仍给出有效 clues，comparisons=[]，clarification 可建议放宽线索。不要创造候选、ID、原文或确定答案。`;
 
@@ -155,16 +156,23 @@ async function finish(sessionId: string, session: Session) {
     }
   }
   const contextualPruned = pruneUnanchoredContextualClaims(checked.clues, checked.comparisons, request.today);
+  reconcileOralComparisons(checked.comparisons);
   const candidates = memories.map((memory) => {
-    const comparisons = checked.comparisons.filter((c) => c.memoryId === memory.id);
+    const comparisons = checked.comparisons.filter((c) => c.memoryId === memory.id && !c.sourceField);
     const supported = comparisons.filter((c) => c.status === "supported").length;
     const conflicts = comparisons.filter((c) => c.status === "conflict").length;
     return { memoryId: memory.id, supported, conflicts, complete: comparisons.length === checked.clues.length && supported === checked.clues.length };
   }).sort((a,b) => b.supported - a.supported || a.conflicts - b.conflicts);
   const complete = candidates.filter((c) => c.complete);
-  const status = complete.length === 1 ? "matched" : candidates.some((c) => c.supported > 0) ? "uncertain" : "no_evidence";
+  const hasOralSupport = checked.comparisons.some((item) => item.sourceField && item.status === "supported");
+  const status = complete.length === 1 ? "matched" : candidates.some((c) => c.supported > 0) || hasOralSupport ? "uncertain" : "no_evidence";
   // 澄清问题只能来自当前对勘，用户的选择触发一次新的真实搜索。
   const clarification = buildClarification(checked, status);
+  const checkedQuotes = new Set(checked.comparisons.flatMap((item) => item.sources
+    .filter((source) => source.field !== "record_date")
+    .map((source) => JSON.stringify([item.memoryId, source.field, source.quote])))).size;
+  const rejected = checked.rejected + semanticRejected + contextualPruned;
+  const state = rejected > 0 ? "stop" : checkedQuotes > 0 ? "verified" : "calm";
   sessions.delete(sessionId);
-  return { phase: "done", result: { clues: checked.clues, comparisons: checked.comparisons, candidates, status, clarification, checkedQuotes: claims.reduce((n,c) => n + c.sources.length, 0), rejected: checked.rejected + semanticRejected + contextualPruned } };
+  return { phase: "done", result: { clues: checked.clues, comparisons: checked.comparisons, candidates, status, clarification, checkedQuotes, rejected, state } };
 }

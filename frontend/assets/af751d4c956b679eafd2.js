@@ -744,7 +744,13 @@
     };
 
     if (document.startViewTransition && !opts.instant) {
-      document.startViewTransition(run);
+      const fromCover = S.view === 'cover';
+      if (fromCover) document.body.setAttribute('data-entering', '');
+      const transition = document.startViewTransition(run);
+      if (fromCover) {
+        const finishEntry = () => document.body.removeAttribute('data-entering');
+        transition.finished.then(finishEntry, finishEntry);
+      }
     } else {
       run();
       const el = $('#screen-' + name);
@@ -1134,7 +1140,7 @@
 
   async function saveOralRecord() {
     window.LuminaVoice?.stopAll?.();
-    const speaker = ($('#oralSpeakerInput')?.value || O.speaker || '家人').trim();
+    const speaker = ($('#oralSpeakerInput')?.value || O.speaker || '').trim() || '家人';
     const recordedAt = ($('#oralDateInput')?.value || dayKey(new Date())).trim();
     const whoTook = ($('#oralQ1')?.value || '').trim();
     const whoElse = ($('#oralQ2')?.value || '').trim();
@@ -1186,6 +1192,7 @@
     if (S.archiveTab === 'analysis') renderAnalysis();
     else renderRecordsPane();
     toast('已留存家庭口述卡（可在详情页继续补充家人原话）');
+    window.dispatchEvent(new CustomEvent('lumina:record-saved', { detail: { record: rec } }));
     openDetail(rec.id);
   }
 
@@ -1405,6 +1412,7 @@
     if (!await store.add(rec)) { $('#tSave').disabled = false; return; }   // 写不进去时 store.write 已经提示过，别再报“成功”
     closeRecordOverlay();
     toast('已经留下来了');
+    window.dispatchEvent(new CustomEvent('lumina:record-saved', { detail: { record: rec } }));
     S.archiveTab = 'records';
     S.arc = 'timeline';
     S.filter = 'all';
@@ -1707,6 +1715,7 @@
     if (!await store.add(rec)) return;   // 写不进去时 store.write 已经提示过，别再报“成功”
     closeRecordOverlay();
     toast('已经留下来了');
+    window.dispatchEvent(new CustomEvent('lumina:record-saved', { detail: { record: rec } }));
     S.archiveTab = 'records';
     S.arc = 'timeline';
     S.filter = 'all';
@@ -1971,7 +1980,10 @@
       const f = fmt(rec.ts);
       const m = moodOf(rec);
       const preview = (recText(rec) || '').slice(0, 34);
-      tipEl.innerHTML =
+      if (anchorEl.dataset.rhythmSummary) {
+        tipEl.innerHTML = '<div><strong>' + escapeHtml(anchorEl.dataset.rhythmSummary) +
+          '</strong><em>打开当日最后一条记录 →</em></div>';
+      } else tipEl.innerHTML =
         (rec.thumb ? '<img src="' + rec.thumb + '" alt="">' : '') +
         '<div><strong>' + f.m + '月' + f.d + '日 · ' + escapeHtml(m.label || '未标注') + '</strong>' +
         '<span>' + escapeHtml(preview || '（无文字内容）') + '</span>' +
@@ -2052,7 +2064,7 @@
     const iw = W - PL - PR, ih = H - PT - PB;
     const midY = PT + ih / 2;
     const valOf = (r) => {
-      if (!r.mood) return 0;
+      if (!r.mood || !Number.isFinite(r.mood.phi) || !Number.isFinite(r.mood.r)) return null;
       const rad = (r.mood.phi * Math.PI) / 180;
       return Math.max(-1, Math.min(1, r.mood.r * Math.cos(rad)));
     };
@@ -2064,15 +2076,16 @@
       const dayRecs = byDay[k] || [];
       const x = PL + (i / 29) * iw;
       if (dayRecs.length) {
-        const avgV = dayRecs.reduce((sum, rec) => sum + valOf(rec), 0) / dayRecs.length;
+        const values = dayRecs.map(valOf).filter((value) => value !== null);
+        const avgV = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
         const latestRec = dayRecs[dayRecs.length - 1];
-        slots.push({ d, k, x, y: midY - avgV * (ih / 2 - 7), rec: latestRec, count: dayRecs.length, empty: false });
+        slots.push({ d, k, x, y: midY - (avgV ?? 0) * (ih / 2 - 7), avgV, marked: values.length, rec: latestRec, count: dayRecs.length, empty: false });
       } else {
         slots.push({ d, k, x, y: midY, rec: null, count: 0, empty: true });
       }
     }
 
-    const activePts = slots.filter((s) => !s.empty);
+    const activePts = slots.filter((s) => !s.empty && s.avgV !== null);
     const segments = [];
     for (let i = 1; i < activePts.length; i++) {
       const prev = activePts[i - 1], cur = activePts[i];
@@ -2094,13 +2107,15 @@
         const tip = mdLabel + ' · 当天未记录（留白，非低情绪）';
         return '<circle class="moodDot--empty" cx="' + s.x.toFixed(1) + '" cy="' + midY.toFixed(1) + '" r="3.2" fill="none" stroke="rgba(100,116,139,0.52)" stroke-width="1.4"><title>' + escapeHtml(tip) + '</title></circle>';
       }
-      const m = moodOf(s.rec);
-      const tip = mdLabel + ' · ' + m.label + (s.count > 1 ? '（共 ' + s.count + ' 条）' : '');
-      return '<circle class="moodDot" tabindex="0" role="button" data-rec-id="' + escapeHtml(s.rec.id) + '" aria-label="' + escapeHtml(tip) + '" cx="' + s.x.toFixed(1) + '" cy="' + s.y.toFixed(1) + '" r="5.5" fill="' + m.color + '" stroke="#ffffff" stroke-width="1.5"><title>' + escapeHtml(tip) + '</title></circle>';
+      const category = s.avgV === null ? '未标注心情' : s.avgV > .05 ? '偏喜乐' : s.avgV < -.05 ? '偏低落' : '平和';
+      const color = s.avgV === null ? '#fff' : s.avgV > .05 ? '#39715a' : s.avgV < -.05 ? '#486886' : '#64748b';
+      const summary = s.avgV === null ? category : '日均 ' + s.avgV.toFixed(2) + ' · ' + category;
+      const tip = mdLabel + ' · ' + summary + ' · ' + s.count + ' 条记录' + (s.marked < s.count ? '（' + s.marked + ' 条标注）' : '');
+      return '<circle class="moodDot" tabindex="0" role="button" data-rec-id="' + escapeHtml(s.rec.id) + '" data-rhythm-summary="' + escapeHtml(tip) + '" aria-label="' + escapeHtml(tip) + '" cx="' + s.x.toFixed(1) + '" cy="' + s.y.toFixed(1) + '" r="5.5" fill="' + color + '" stroke="' + (s.avgV === null ? '#64748b' : '#fff') + '" stroke-width="1.5"><title>' + escapeHtml(tip) + '</title></circle>';
     }).join('');
 
     box.innerHTML = '<div class="rhythmLegend">' +
-      '<span class="rhythmLegendItem"><i class="rhythmDotSample"></i> 有记录（点圆点查看 / 修正心情）</span>' +
+      '<span class="rhythmLegendItem"><i class="rhythmDotSample"></i> 每日点位取已标注记录的均值（点圆点查看当日最后一条）</span>' +
       '<span class="rhythmLegendItem"><i class="rhythmEmptySample"></i> 未记录（留白，不计作低情绪）</span>' +
       '</div>' +
       '<svg class="rhythmSvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="近30天情绪时间节律">' +
@@ -2124,14 +2139,14 @@
     photos.forEach((r) => { const f = recFacts(r); cnt[f.scene] = (cnt[f.scene] || 0) + 1; });
     const totalPhotos = Math.max(1, photos.length);
     Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 6).forEach((k) => {
-      const share = Math.round((cnt[k] / totalPhotos) * 100);
-      const barWidth = Math.max(12, share);
+      const share = (cnt[k] / totalPhotos) * 100;
+      const shareLabel = share < 0.1 ? '不足 0.1%' : Number(share.toFixed(1)) + '%';
       const row = document.createElement('button');
       row.type = 'button';
       row.className = 'srow srow--btn';
       row.title = '查看所有发生在「' + k + '」的记录';
       row.innerHTML = '<span>' + escapeHtml(k) + '</span><span class="sbar"><i style="width:' +
-        barWidth + '%"></i></span><span>' + cnt[k] + ' 次 (' + share + '%) →</span>';
+        share + '%"></i></span><span>' + cnt[k] + ' 次 (' + shareLabel + ') →</span>';
       row.onclick = () => {
         S.scene = k;
         S.day = null;
@@ -2611,7 +2626,7 @@
   }
 
   /* ================= 详情 ================= */
-  function openDetail(id) {
+  function openDetail(id, { promptFamily = false } = {}) {
     const r = store.read().find((x) => x.id === id);
     if (!r) return;
     const f = fmt(r.ts);
@@ -2702,7 +2717,9 @@
     const moodFixHtml = '<div class="detailMoodFix"><div class="detailMoodFixLabel">修正当时心情（同步更新节律与主页）</div><div class="detailMoodPills">' +
       moodFixes.map((mf, i) => '<button class="detailMoodPill" type="button" data-mfix="' + i + '">' + mf.label + '</button>').join('') +
       '</div></div>';
-    const rawNoteForEdit = String(r.note || (r.chat && r.chat.filter((t) => t.role === 'me').map((t) => t.text).join('\n')) || r.final || '');
+    const editFirstStory = isOral && stories.length > 0;
+    const rawNoteForEdit = editFirstStory ? stories[0].note || '' :
+      String(r.note || (r.chat && r.chat.filter((t) => t.role === 'me').map((t) => t.text).join('\n')) || r.final || '');
     const editBoxHtml = '<div class="detailEditBox" id="detailEditBox" hidden>' +
       '<textarea class="detailEditTextarea" id="detailEditInput" maxlength="2000">' + escapeHtml(rawNoteForEdit) + '</textarea>' +
       '<div class="detailEditRow"><button class="btn ghost sm" type="button" id="detailEditCancel">取消</button><button class="btn primary sm" type="button" id="detailEditSave">保存修订并刷新指纹</button></div>' +
@@ -2714,11 +2731,12 @@
       '<span>' + f.full + ' ' + f.hm + '</span><span>·</span><span>' + m.label + '</span>' +
       (isOral ? '<span>·</span><span>家庭口述卡</span>' : isText ? '<span>·</span><span>文字记录</span>' : '') +
       (r.demo ? '<span>·</span><span>示例记录</span>' : '') +
-      '</div>' + moodFixHtml + oralSectionHtml + body + oralAddBoxHtml + editBoxHtml +
+      '</div>' + moodFixHtml + oralSectionHtml + body + oralAddBoxHtml + editBoxHtml + '<div class="detailPostcardSlot" id="detailPostcardSlot" hidden></div>' +
       '<div class="detailAct">' +
       (S.view === 'archive' ? '<button class="btn sm" type="button" id="detailBackArchive">← 返回档案</button>' : '') +
       '<button class="btn sm" type="button" id="btnAddFamilyStory">＋ 家人补充一段原话</button>' +
-      '<button class="btn sm" type="button" id="btnEditOriginalNote">✏ 修订原话</button>' +
+      '<button class="btn sm" type="button" id="btnPostcard">🎨 意象明信片</button>' +
+      '<button class="btn sm" type="button" id="btnEditOriginalNote">✏ ' + (editFirstStory ? '修订首段原话' : '修订原话') + '</button>' +
       '<button class="btn sm" type="button" data-same="' + f.key + '">那天还写了什么</button>' +
       '<button class="btn sm" type="button" data-reflect="1">看看这一段</button>' +
       '<button class="danger" type="button" data-del="' + r.id + '">删除这一条</button>' +
@@ -2743,6 +2761,14 @@
       };
     }
     mountSpeakerChips($('#detailOralSpeakers'), addOralSpeaker, '妈妈', () => {});
+    if (promptFamily && addOralBox && addOralInput && addOralToggle) {
+      addOralBox.classList.add('sg-family-prompt');
+      addOralBox.insertAdjacentHTML('afterbegin',
+        '<h3>邀请另一位家人补充</h3><ol><li>你记得当时在哪里吗？</li><li>你还记得谁在场吗？</li><li>哪个细节印象最深？</li></ol>');
+      if (addOralSpeaker) addOralSpeaker.value = '';
+      addOralInput.placeholder = '从记得的细节开始，说几句就好。';
+      addOralToggle.click();
+    }
     const cancelOralAdd = $('#detailOralCancel');
     if (cancelOralAdd && addOralBox) cancelOralAdd.onclick = () => { addOralBox.hidden = true; };
     const saveOralAdd = $('#detailOralSave');
@@ -2751,13 +2777,14 @@
         window.LuminaVoice?.stopAll?.();
         const text = addOralInput.value.trim();
         if (!text) return toast('先填一句家人的补充原话');
-        const speaker = (addOralSpeaker?.value || '家人').trim();
+        const speaker = (addOralSpeaker?.value || '').trim() || '家人';
         rememberSpeaker(speaker);
         const recordedAt = ($('#detailOralDate')?.value || dayKey(new Date())).trim();
         const list = store.read();
         const target = list.find((x) => x.id === id);
         if (!target) return;
         const arr = Array.isArray(target.oralStories) ? target.oralStories.slice() : [];
+        if (arr.length >= 30) return toast('每张口述卡可留存 30 段讲述，请新建一张口述卡补充');
         arr.push({
           id: 'os_' + Date.now().toString(36),
           speaker,
@@ -2766,6 +2793,8 @@
           note: text,
         });
         target.oralStories = arr;
+        if (target.kind === 'oral') target.final = window.LuminaRecords.formatOralStories(arr);
+        target.updatedAt = Date.now();
         if (!await store.write(list)) return;
         window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'local' } }));
         openDetail(id);
@@ -2817,13 +2846,19 @@
         const list = store.read();
         const target = list.find((x) => x.id === id);
         if (!target) return;
-        if (target.note || !target.chat?.length) target.note = nextText;
-        else if (target.chat?.length) {
-          const meTurn = target.chat.find((t) => t.role === 'me');
-          if (meTurn) meTurn.text = nextText;
+        if (editFirstStory && target.oralStories?.[0]) {
+          target.oralStories[0].note = nextText;
+          target.note = window.LuminaRecords.formatOralStories(target.oralStories.slice(0, 1));
+          target.final = window.LuminaRecords.formatOralStories(target.oralStories);
+          target.updatedAt = Date.now();
+        } else {
+          if (!target.note) {
+            const meTurn = target.chat?.find((t) => t.role === 'me');
+            if (meTurn) meTurn.text = nextText;
+          }
           target.note = nextText;
+          if (target.final === r.note || !target.final) target.final = nextText;
         }
-        if (target.final === r.note || !target.final) target.final = nextText;
         if (!await store.write(list)) return;
         window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'local' } }));
         openDetail(id);
@@ -2834,6 +2869,9 @@
       };
     }
 
+    const btnPostcard = $('#btnPostcard');
+    if (btnPostcard) btnPostcard.onclick = () => { window.LuminaPostcard?.openForRecord?.(r); };
+    window.LuminaPostcard?.renderDetailSlot?.($('#detailPostcardSlot'), r);
     const same = $('#detailBody').querySelector('[data-same]');
     if (same) same.onclick = () => {
       $('#detail').hidden = true;
@@ -3458,9 +3496,9 @@
     },
     toast,
     openDetail,
-    openReviewChat() {
+    openReviewChat({ instant = false } = {}) {
       setReviewTab('chat');
-      showView('review');
+      showView('review', { instant });
     },
     openCloud() {
       const status = $('#statusSheet');

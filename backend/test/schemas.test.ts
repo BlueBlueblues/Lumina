@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { memorySyncSchema } from "../src/schemas/memory.schema.js";
+import { memorySyncSchema, originalRecordSchema } from "../src/schemas/memory.schema.js";
 import {
   luminaObserveRequestSchema,
   luminaWriteRequestSchema,
@@ -30,6 +30,22 @@ function validMemory() {
 }
 
 describe("memory schemas", () => {
+  it("retains bounded oral stories in the original v1 schema", () => {
+    const legacy = { version: 1, note: "", extra: "", chat: [] };
+    const story = { id: "os_a", speaker: "外婆", recordedAt: "2026-12-01", answers: { vivid: "红灯笼" }, note: "带着竹篮。" };
+    const original = { ...legacy, kind: "oral", oralStories: [story, { ...story, id: "os_b", speaker: "妈妈" }] };
+    expect(originalRecordSchema.parse(legacy)).toEqual(legacy);
+    expect(memorySyncSchema.parse({ ...validMemory(), original }).original).toEqual(original);
+    expect(originalRecordSchema.safeParse({ ...original, oralStories: [{ ...story, note: "字".repeat(2001) }] }).success).toBe(false);
+    expect(originalRecordSchema.safeParse({ ...original, oralStories: Array(31).fill(story) }).success).toBe(false);
+  });
+
+  it("allows larger validly framed ciphertext while retaining the cleartext cap", () => {
+    const text = "a".repeat(220_000);
+    expect(memorySyncSchema.safeParse({ ...validMemory(), content: text }).success).toBe(false);
+    expect(memorySyncSchema.safeParse({ ...validMemory(), content: `LUMINA_E2EE_V1:${"a".repeat(16)}.${text}` }).success).toBe(true);
+  });
+
   it("accepts a complete memory payload", () => {
     const parsed = memorySyncSchema.parse(validMemory());
     expect(parsed.tags).toEqual(["雨天"]);

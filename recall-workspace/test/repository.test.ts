@@ -83,8 +83,8 @@ it("recalls memories via local synonym clusters and CJK bigrams when exact words
         },
       ],
     });
-    expect(mem.sources.find((s) => s.field === "oral_story_0" && s.origin === "user")?.text).toContain("外婆 · 2026-11-11 口述");
-    expect(mem.sources.find((s) => s.field === "oral_story_1" && s.origin === "user")?.text).toContain("妈妈 · 2026-11-12 口述");
+    expect(mem.sources.find((s) => s.field === "oral:外婆:2026-11-11" && s.origin === "user")?.text).toContain("刚下过一场轻雨。");
+    expect(mem.sources.find((s) => s.field === "oral:妈妈:2026-11-12" && s.origin === "user")?.text).toContain("那天没下雨");
     const r = searchMemories([mem], { terms: ["胶片机", "桂花"], limit: 5 });
     expect(r.matches[0]?.id).toBe("oral-rec-1");
   });

@@ -39,7 +39,7 @@ async function detectLocalModelCaches() {
     const names = await window.caches.keys();
     let whisperReady = false;
     let onnxReady = false;
-    let shellReady = names.some((n) => n.startsWith("lumina-shell"));
+    const shellReady = Boolean(navigator.serviceWorker?.controller) && names.some((n) => n.startsWith("lumina-shell-"));
     for (const name of names) {
       const cache = await window.caches.open(name);
       const reqs = await cache.keys();
@@ -75,7 +75,7 @@ async function runPrivacyAudit() {
       cls: online ? "ok" : "warn",
       detail: cacheInfo.shellReady
         ? "Service Worker 离线外壳已就绪，断网刷新页面仍可打开。"
-        : "离线外壳就绪中，首次访问后自动缓存全部静态资源。",
+        : "离线外壳就绪中，首次访问后自动缓存核心页面和模块。",
     },
     {
       label: "本机 IndexedDB 记忆与回忆卡",
@@ -92,16 +92,16 @@ async function runPrivacyAudit() {
     {
       label: "Web Crypto E2EE 密钥隔离",
       badge: syncEnabled
-        ? (e2eeText || "端到端密文同步开启")
+        ? (e2eeText || "查看云同步面板")
         : (webCryptoOk ? "本地专属 · extractable: false 就绪" : "本地专属模式"),
       cls: "ok",
-      detail: "云同步启用时使用浏览器 AES-GCM-256 不可导出密钥，服务器仅存密文信封。",
+      detail: "开启端到端加密后，浏览器用 AES-GCM-256 不可导出密钥加密待同步的记录，服务器保存密文信封。",
     },
     {
-      label: "本会话原始音画上传计数",
+      label: "语音转写与回忆核对的数据边界",
       badge: "音频 0 次 · 原图 0 张",
       cls: "ok",
-      detail: "语音识别全程端侧转写；「聊着找」仅发送脱敏文本线索与候选摘要。",
+      detail: "语音在本机转写。使用 AI 核对时会发送查询线索和命中候选的文字字段，可能含原文。",
     },
   ];
 
@@ -117,7 +117,7 @@ async function loadMcpTools() {
   const badges = document.getElementById("mcpToolBadges");
   if (!badges) return;
   if (!navigator.onLine) {
-    badges.innerHTML = '<span class="mcpBadge warn">当前处于离线状态 · 外部 MCP 通道已物理隔离</span>';
+    badges.innerHTML = '<span class="mcpBadge warn">当前处于离线状态 · 本页无法联网调用 MCP</span>';
     return;
   }
   try {
@@ -144,8 +144,8 @@ async function runMcpRpcDemo(mode) {
   const policy = loadPolicy();
   if (!policy.readOnlyEnabled && mode === "verify") {
     statusEl.className = "mcpBadge warn";
-    statusEl.textContent = "已关闭外部 MCP 授权 · 本地拒绝发出调用";
-    out.textContent = "策略拦截：你在本面板关闭了「只读检索授权」，外部 Agent 无法调用任何记忆接口。";
+    statusEl.textContent = "只读演示已关闭 · 本页未发送请求";
+    out.textContent = "要让外部客户端失去访问权限，请在凭据签发处撤销或轮换 Bearer token。";
     return;
   }
 
@@ -182,7 +182,7 @@ async function runMcpRpcDemo(mode) {
 
   if (!navigator.onLine) {
     statusEl.className = "mcpBadge warn";
-    statusEl.textContent = "离线隔离中 · MCP 网络请求未发出";
+    statusEl.textContent = "当前离线 · 本页未发送 MCP 请求";
     return;
   }
 

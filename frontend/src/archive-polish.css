@@ -120,6 +120,10 @@ html body[data-screen="archive"] #archiveAnalysis .sbar {
   background: rgba(23, 27, 33, 0.10);
 }
 
+html body[data-screen="archive"] #archiveAnalysis .sbar > i {
+  min-width: 4%;
+}
+
 html body[data-screen="archive"] .viewTabs {
   background: rgba(250, 248, 242, 0.80);
   backdrop-filter: blur(12px);
@@ -1415,6 +1419,13 @@ body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .homeRecal
   padding: 6px 14px !important;
   font-size: 12px !important;
   min-height: 34px !important;
+}
+.mwAiPrivacy {
+  flex-basis: 100%;
+  margin: 0;
+  color: #3d5148;
+  font-size: 12px;
+  line-height: 1.55;
 }
 .mwAiTip {
   padding: 8px 11px;
