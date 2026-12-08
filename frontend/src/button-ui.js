@@ -4,8 +4,8 @@
 (function () {
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
-  const TRACK_SELECTOR = ".tabs, .viewTabs, .periodChips, #koiMoodBar";
-  const ITEM_SELECTOR = ".tab, .viewTab, .period, button[data-mood]";
+  const TRACK_SELECTOR = ".tabs, .viewTabs, .periodChips, #koiMoodBar, .sg-mode-switch";
+  const ITEM_SELECTOR = ".tab, .viewTab, .period, button[data-mood], .sg-mode-btn";
   const tracks = new Set();
 
   function positionTrack(track, instant) {
@@ -19,7 +19,7 @@
     }
 
     const active = track.querySelector(
-      ':scope > .tab.active, :scope > .viewTab.active, :scope > .period.active, :scope > button[data-mood][aria-pressed="true"]',
+      ':scope > .tab.active, :scope > .viewTab.active, :scope > .period.active, :scope > button[data-mood][aria-pressed="true"], :scope > .sg-mode-btn[aria-pressed="true"]',
     );
     if (!active) {
       delete pill.dataset.mood;
@@ -69,6 +69,10 @@
 
   const classObserver = new MutationObserver((mutations) => {
     for (const m of mutations) {
+      if (m.type === "childList" && m.addedNodes.length > 0) {
+        document.querySelectorAll(TRACK_SELECTOR).forEach(registerTrack);
+        continue;
+      }
       const target = m.target;
       if (!(target instanceof Element)) continue;
       if (target.matches(ITEM_SELECTOR) && target.parentElement?.matches(TRACK_SELECTOR)) {
@@ -95,6 +99,7 @@
     document.querySelectorAll(TRACK_SELECTOR).forEach(registerTrack);
 
     classObserver.observe(document.body, {
+      childList: true,
       subtree: true,
       attributes: true,
       attributeFilter: ["class", "aria-pressed", "hidden", "data-screen"],

@@ -5,33 +5,35 @@ body[data-screen="cover"] .pc-wrap {
 
 .pc-wrap {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 42;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 78;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
+  gap: 12px;
   font-family: inherit;
 }
 
 .pc-pill {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
-  padding: 7px 14px;
+  min-height: 40px;
+  padding: 7px 15px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.48);
-  background: linear-gradient(155deg, rgba(252, 249, 242, 0.82), rgba(235, 244, 240, 0.7));
-  color: #1f332b;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.74) 0%, rgba(246, 244, 238, 0.54) 100%);
+  color: #1c262f;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  backdrop-filter: blur(16px) saturate(1.25);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
-  box-shadow: 0 10px 28px rgba(12, 32, 28, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.35s ease, color 0.35s ease;
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.05);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.96), inset 0 -1px 1px rgba(20, 40, 46, 0.06), 0 6px 18px rgba(14, 34, 40, 0.10);
+  transition: transform 0.26s cubic-bezier(0.32, 1.25, 0.50, 1), box-shadow 0.24s ease, border-color 0.24s ease, background 0.35s ease, color 0.35s ease;
 }
 .pc-pill:hover {
   transform: translateY(-1px);
@@ -51,15 +53,15 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-pil
 }
 
 .pc-popover {
-  width: 264px;
-  padding: 13px 14px 12px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.52);
-  background: linear-gradient(160deg, rgba(252, 249, 243, 0.92), rgba(242, 246, 243, 0.88));
-  color: #1f312a;
-  backdrop-filter: blur(20px) saturate(1.25);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25);
-  box-shadow: 0 18px 44px rgba(10, 28, 24, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  width: 272px;
+  padding: 14px 15px 13px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  background: linear-gradient(160deg, rgba(255, 254, 251, 0.78) 0%, rgba(248, 245, 238, 0.66) 100%);
+  color: #162028;
+  backdrop-filter: blur(26px) saturate(195%) brightness(1.05);
+  -webkit-backdrop-filter: blur(26px) saturate(195%) brightness(1.05);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.96), inset 0 -1px 2px rgba(20, 42, 48, 0.06), 0 22px 54px rgba(12, 30, 36, 0.20);
 }
 .pc-popover[hidden] { display: none !important; }
 
@@ -124,18 +126,29 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-row
   flex-wrap: wrap;
 }
 .pc-chip {
-  padding: 4px 9px;
+  position: relative;
+  overflow: hidden;
+  padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(40, 68, 56, 0.18);
-  background: rgba(255, 255, 255, 0.56);
-  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.74) 0%, rgba(246, 244, 238, 0.54) 100%);
+  color: #1c262f;
   font-size: 12px;
+  backdrop-filter: blur(14px) saturate(185%) brightness(1.04);
+  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.04);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.94), 0 3px 10px rgba(14, 34, 40, 0.07);
   cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.32, 1.25, 0.50, 1), border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+.pc-chip:hover:not([aria-pressed="true"]) {
+  border-color: rgba(201, 162, 94, 0.64);
+  transform: translateY(-1px);
 }
 .pc-chip[aria-pressed="true"] {
-  background: #2f5447;
-  color: #faf8f0;
-  border-color: #2f5447;
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.82) 0%, rgba(11, 27, 34, 0.72) 100%);
+  border-color: rgba(244, 224, 178, 0.68);
+  color: #fcfaf4;
+  box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.68), 0 6px 16px rgba(10, 26, 32, 0.22);
 }
 body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-chip {
   background: rgba(255, 255, 255, 0.1);
@@ -171,28 +184,47 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-chi
   gap: 6px;
 }
 .pc-main-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   flex: 1;
-  padding: 7px 11px;
+  padding: 8px 14px;
   border-radius: 999px;
-  border: none;
-  background: linear-gradient(135deg, #2d5144, #3d6b5a);
-  color: #faf8f0;
+  border: 1px solid rgba(244, 224, 178, 0.66);
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.78) 0%, rgba(11, 27, 34, 0.68) 55%, rgba(19, 46, 54, 0.78) 100%);
+  backdrop-filter: blur(18px) saturate(200%) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(200%) brightness(1.06);
+  color: #fcfaf4;
   font-size: 12.5px;
   font-weight: 500;
+  box-shadow: inset 0 2px 1px rgba(255, 253, 246, 0.72), inset 0 -1.5px 2px rgba(201, 162, 94, 0.30), 0 10px 24px rgba(8, 24, 30, 0.22);
   cursor: pointer;
+  transition: transform 0.26s cubic-bezier(0.32, 1.25, 0.50, 1), box-shadow 0.24s ease, border-color 0.24s ease;
 }
-body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .pc-wrap .pc-main-btn {
-  background: linear-gradient(135deg, #5d9bb3, #427d96);
-  color: #081924;
+.pc-main-btn:hover {
+  border-color: rgba(255, 240, 200, 0.90);
+  transform: translateY(-1px) scale(1.015);
+  box-shadow: inset 0 2px 1.5px rgba(255, 255, 255, 0.88), 0 14px 28px rgba(8, 24, 30, 0.30), 0 0 18px rgba(231, 197, 128, 0.22);
 }
+.pc-main-btn:active { transform: scale(0.96); }
 .pc-reset-btn {
-  padding: 7px 10px;
+  position: relative;
+  overflow: hidden;
+  padding: 8px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(40, 68, 56, 0.2);
-  background: rgba(255, 255, 255, 0.56);
-  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.74) 0%, rgba(246, 244, 238, 0.54) 100%);
+  backdrop-filter: blur(14px) saturate(185%) brightness(1.04);
+  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.04);
+  color: #1c262f;
   font-size: 12px;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.94), 0 3px 10px rgba(14, 34, 40, 0.08);
   cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+.pc-reset-btn:hover {
+  border-color: rgba(201, 162, 94, 0.64);
+  transform: translateY(-1px);
 }
 
 /* Soft drizzle overlay linked to capsule rain sound */
@@ -239,7 +271,7 @@ body.elder .pc-pill {
 @media (max-width: 640px) {
   .pc-wrap {
     right: 12px;
-    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
   }
   .pc-popover {
     width: min(264px, calc(100vw - 24px));

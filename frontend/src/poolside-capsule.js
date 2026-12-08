@@ -366,9 +366,17 @@
   const volLabel = wrap.querySelector("#pcVolLabel");
   const timerToggle = wrap.querySelector("#pcTimerToggle");
 
+  function syncDockMetrics() {
+    const w = Math.ceil(pill.getBoundingClientRect().width || pill.offsetWidth || 116);
+    if (w > 0) {
+      document.documentElement.style.setProperty("--lumina-pc-pill-w", `${w}px`);
+    }
+  }
+
   function render() {
     popover.hidden = !state.expanded;
     pill.setAttribute("aria-expanded", String(state.expanded));
+    document.body.classList.toggle("pc-popover-open", state.expanded);
 
     const meta = SOUND_META[state.sound] || SOUND_META.off;
     const isActive = state.sound !== "off" || state.timerRunning;
@@ -400,6 +408,7 @@
       : state.remainingSec < state.minutes * 60
         ? `▶ 继续 · ${formatMmSs(state.remainingSec)}`
         : "▶ 开始静心书写";
+    requestAnimationFrame(syncDockMetrics);
   }
 
   pill.addEventListener("click", () => {
@@ -452,6 +461,28 @@
       render();
     }
   });
+
+  document.addEventListener("pointerdown", (e) => {
+    if (state.expanded && e.target instanceof Element && !wrap.contains(e.target)) {
+      state.expanded = false;
+      render();
+    }
+  });
+
+  window.addEventListener("lumina:close-poolside", () => {
+    if (state.expanded) {
+      state.expanded = false;
+      render();
+    }
+  });
+
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(syncDockMetrics).observe(pill);
+  }
+  window.addEventListener("resize", syncDockMetrics, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncDockMetrics).catch(() => {});
+  }
 
   render();
 })();

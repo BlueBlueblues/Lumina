@@ -422,6 +422,7 @@ function setState(next, data = {}) {
 function open() {
   if (onCover()) return;
   ensureInitialGreeting();
+  window.dispatchEvent(new CustomEvent("lumina:close-poolside"));
   panel.hidden = false;
   document.body.classList.add("shiguang-open");
   badge.setAttribute("aria-expanded", "true");

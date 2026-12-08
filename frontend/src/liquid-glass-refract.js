@@ -26,11 +26,11 @@
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
   const HERO_SELECTOR =
-    ".coverEnter, .primary, .btn.primary, #koiMoodBar, .tabs, .viewTabs, .periodChips";
+    ".coverEnter, .primary, .btn.primary, .er-primary, .sg-send-btn, .pc-main-btn, #koiMoodBar, .tabs, .viewTabs, .periodChips, .sg-mode-switch, .pc-pill, .sg-badge";
   const CARD_SELECTOR =
     ".panel, .entry";
   const SPECULAR_SELECTOR =
-    ".coverEnter, .primary, .btn, .panel, .entry, #koiMoodBar, .tabs, .viewTabs, .periodChips";
+    ".coverEnter, .primary, .btn, .panel, .entry, .er-primary, .er-link, .er-option, .er-quick-pill, .sg-badge, .sg-icon-btn, .sg-close, .sg-prompt-chip, .sg-act-btn, .sg-mic-btn, .sg-send-btn, .pc-pill, .pc-chip, .pc-main-btn, .pc-reset-btn, #koiMoodBar, .tabs, .viewTabs, .periodChips, .sg-mode-switch";
 
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")

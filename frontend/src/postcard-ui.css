@@ -134,18 +134,20 @@
   flex-wrap: wrap;
 }
 .lp-type-btn {
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(44, 70, 58, 0.22);
-  background: rgba(255, 255, 255, 0.72);
-  color: #283c33;
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.74) 0%, rgba(246, 244, 238, 0.54) 100%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.94), 0 4px 12px rgba(14, 34, 40, 0.08);
+  color: #1c262f;
   font-size: 12.5px;
   cursor: pointer;
 }
 .lp-type-btn[aria-pressed="true"] {
-  background: #2f5246;
-  color: #faf8f0;
-  border-color: #2f5246;
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.82) 0%, rgba(11, 27, 34, 0.74) 100%);
+  color: #fcfaf4;
+  border-color: rgba(244, 224, 178, 0.68);
+  box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.68), 0 6px 16px rgba(10, 26, 32, 0.22);
 }
 
 .lp-details {

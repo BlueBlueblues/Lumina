@@ -1,20 +1,21 @@
 .shiguang {
-  --sg-ink: #233e37;
-  --sg-muted: #5a6d65;
-  --sg-paper: rgba(250, 244, 232, 0.96);
-  --sg-surface: rgba(255, 252, 245, 0.92);
-  --sg-line: rgba(154, 152, 128, 0.48);
-  --sg-accent: #2c5f4e;
+  --sg-ink: #162028;
+  --sg-muted: #4b5864;
+  --sg-paper: linear-gradient(160deg, rgba(255, 254, 251, 0.80) 0%, rgba(247, 244, 236, 0.68) 100%);
+  --sg-surface: rgba(255, 254, 250, 0.68);
+  --sg-line: rgba(255, 255, 255, 0.78);
+  --sg-accent: #1d464f;
   --sg-warn: #aa5b42;
-  --sg-button: #fffaf0;
+  --sg-button: linear-gradient(160deg, rgba(255, 254, 250, 0.76) 0%, rgba(246, 244, 238, 0.56) 100%);
   position: fixed;
   z-index: 80;
-  inset-inline-end: max(16px, env(safe-area-inset-right));
-  /* Dock cleanly above the bottom-right .pc-wrap poolside pill (bottom: 18px; height: 38px) */
-  inset-block-end: max(70px, calc(env(safe-area-inset-bottom) + 68px));
+  /* Dock side-by-side to the left of .pc-wrap so opening .pc-popover above never overlaps .sg-badge */
+  inset-inline-end: calc(max(16px, env(safe-area-inset-right)) + var(--lumina-pc-pill-w, 122px) + 10px);
+  inset-block-end: max(15px, env(safe-area-inset-bottom));
   color: var(--sg-ink);
   font-family: var(--sans, system-ui, -apple-system, sans-serif);
   line-height: 1.5;
+  transition: inset-inline-end 0.2s ease, opacity 0.2s ease;
 }
 
 body[data-screen="cover"] .shiguang,
@@ -49,28 +50,32 @@ body.shiguang-open .pc-wrap {
 /* Collapsed floating companion dock */
 .sg-badge {
   position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 12px 4px 4px;
-  border: 1.5px solid #9e5945;
+  gap: 7px;
+  min-height: 42px;
+  padding: 3px 13px 3px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
   border-radius: 999px;
-  background: linear-gradient(145deg, rgba(252, 247, 236, 0.96), rgba(242, 237, 222, 0.94));
-  box-shadow: 0 8px 24px rgba(10, 36, 29, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.76) 0%, rgba(246, 244, 238, 0.56) 100%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.96), inset 0 -1px 1px rgba(20, 40, 46, 0.06), 0 8px 22px rgba(14, 34, 40, 0.12);
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
+  transition: transform 0.26s cubic-bezier(0.32, 1.25, 0.50, 1), box-shadow 0.24s ease, border-color 0.24s ease;
 }
 
 .sg-badge:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(10, 36, 29, 0.3);
+  border-color: rgba(201, 162, 94, 0.68);
+  transform: translateY(-2px) scale(1.015);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.98), 0 12px 28px rgba(14, 34, 40, 0.18);
 }
 
 .sg-badge-avatar {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1.5px solid #9e5945;
+  border: 1px solid rgba(201, 162, 94, 0.68);
   background: #faf1db url("../assets/shiguang/shiguang-badge-128.webp") center / cover no-repeat;
   background-image: image-set(
     url("../assets/shiguang/shiguang-badge-128.webp") 1x,
@@ -115,12 +120,12 @@ body.shiguang-open .pc-wrap {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--sg-line);
-  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 24px;
   background: var(--sg-paper);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 22px 64px rgba(12, 32, 24, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(28px) saturate(195%) brightness(1.05);
+  -webkit-backdrop-filter: blur(28px) saturate(195%) brightness(1.05);
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.96), inset 0 -1.5px 2px rgba(20, 42, 48, 0.06), 0 26px 64px rgba(12, 30, 36, 0.24);
   font-size: 13.5px;
   box-sizing: border-box;
 }
@@ -134,9 +139,9 @@ body.shiguang-open .pc-wrap {
   display: flex;
   align-items: stretch;
   gap: 10px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--sg-line);
-  background: linear-gradient(155deg, rgba(255, 250, 238, 0.95), rgba(242, 238, 224, 0.9));
+  padding: 11px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.62);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.48) 0%, rgba(248, 245, 238, 0.30) 100%);
   flex-shrink: 0;
 }
 
@@ -279,12 +284,25 @@ body.shiguang-open .pc-wrap {
 
 .sg-icon-btn,
 .sg-close {
-  min-height: 28px;
-  padding: 2px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--sg-line);
+  position: relative;
+  overflow: hidden;
+  min-height: 29px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.80);
   background: var(--sg-button);
+  backdrop-filter: blur(14px) saturate(185%) brightness(1.05);
+  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.05);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.96), 0 4px 12px rgba(14, 34, 40, 0.08);
   font-size: 12px;
+  color: #1c262f;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.sg-icon-btn:hover:not(:disabled),
+.sg-close:hover:not(:disabled) {
+  border-color: rgba(201, 162, 94, 0.64);
+  transform: translateY(-1px);
 }
 
 .sg-hero-summary {
@@ -305,25 +323,41 @@ body.shiguang-open .pc-wrap {
 }
 
 .sg-mode-switch {
+  position: relative;
   display: inline-flex;
-  padding: 2px;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
   border-radius: 999px;
-  border: 1px solid var(--sg-line);
-  background: rgba(232, 228, 210, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: linear-gradient(180deg, rgba(255, 254, 250, 0.56) 0%, rgba(244, 240, 232, 0.42) 100%);
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.05);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.90), 0 4px 14px rgba(14, 38, 42, 0.10);
+  isolation: isolate;
 }
 
 .sg-mode-btn {
+  position: relative;
+  z-index: 1;
   border: 0;
   background: transparent;
-  padding: 2px 9px;
+  padding: 3px 11px;
   border-radius: 999px;
   font-size: 11.5px;
-  color: var(--sg-muted);
+  color: #46535f;
+  white-space: nowrap;
+  transition: color 0.22s ease;
 }
 
 .sg-mode-btn[aria-pressed="true"] {
-  background: #2c5f4e;
-  color: #faf7ef;
+  color: #fcfaf4;
+  font-weight: 500;
+}
+
+.sg-mode-switch:not(.lui-ready) .sg-mode-btn[aria-pressed="true"] {
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.80) 0%, rgba(11, 27, 34, 0.72) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 253, 246, 0.65), 0 4px 12px rgba(10, 26, 32, 0.20);
 }
 
 /* Scrollable Multi-Turn Conversation Stream */
@@ -345,18 +379,25 @@ body.shiguang-open .pc-wrap {
 }
 
 .sg-prompt-chip {
-  padding: 5px 10px;
+  position: relative;
+  overflow: hidden;
+  padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(44, 95, 78, 0.24);
-  background: rgba(255, 252, 245, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.76) 0%, rgba(246, 244, 238, 0.56) 100%);
+  backdrop-filter: blur(14px) saturate(185%) brightness(1.05);
+  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.05);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.96), 0 4px 12px rgba(14, 34, 40, 0.08);
   font-size: 12px;
-  color: #264d40;
+  color: #1c262f;
   text-align: left;
-  transition: background 0.15s ease;
+  transition: transform 0.24s cubic-bezier(0.32, 1.25, 0.50, 1), border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .sg-prompt-chip:hover {
-  background: rgba(44, 95, 78, 0.08);
+  border-color: rgba(201, 162, 94, 0.64);
+  transform: translateY(-1px) scale(1.01);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.98), 0 7px 16px rgba(14, 34, 40, 0.12);
 }
 
 .sg-turn {
@@ -376,10 +417,11 @@ body.shiguang-open .pc-wrap {
 
 .sg-bubble {
   max-width: 100%;
-  padding: 9px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--sg-line);
-  background: var(--sg-surface);
+  padding: 10px 13px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.74) 0%, rgba(248, 245, 238, 0.56) 100%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.92), 0 4px 14px rgba(14, 34, 40, 0.06);
   font-size: 13.5px;
   overflow-wrap: break-word;
   word-break: break-word;
@@ -387,10 +429,11 @@ body.shiguang-open .pc-wrap {
 
 .sg-turn--user .sg-bubble {
   max-width: 86%;
-  background: #2c5f4e;
-  color: #faf7ef;
-  border-color: #2c5f4e;
-  border-bottom-right-radius: 4px;
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.84) 0%, rgba(11, 27, 34, 0.74) 100%);
+  color: #fcfaf4;
+  border: 1px solid rgba(244, 224, 178, 0.52);
+  box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.52), 0 8px 18px rgba(8, 24, 30, 0.18);
+  border-bottom-right-radius: 5px;
 }
 
 .sg-turn--agent .sg-bubble {
@@ -534,16 +577,23 @@ body.shiguang-open .pc-wrap {
 }
 
 .sg-act-btn {
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(44, 95, 78, 0.3);
+  position: relative;
+  overflow: hidden;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.80);
   background: var(--sg-button);
+  backdrop-filter: blur(14px) saturate(185%);
+  -webkit-backdrop-filter: blur(14px) saturate(185%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.95), 0 4px 12px rgba(14, 34, 40, 0.08);
   font-size: 12px;
-  color: #214e3f;
+  color: #1c262f;
+  transition: transform 0.22s ease, border-color 0.22s ease;
 }
 
 .sg-act-btn:hover {
-  background: rgba(44, 95, 78, 0.08);
+  border-color: rgba(201, 162, 94, 0.64);
+  transform: translateY(-1px);
 }
 
 /* Foldable Execution Trace inside bubble */
@@ -578,9 +628,9 @@ body.shiguang-open .pc-wrap {
 
 /* Bottom Pinned Composer */
 .sg-composer {
-  padding: 9px 12px 10px;
-  border-top: 1px solid var(--sg-line);
-  background: rgba(248, 243, 229, 0.98);
+  padding: 10px 12px 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.62);
+  background: linear-gradient(180deg, rgba(255, 254, 250, 0.44) 0%, rgba(246, 243, 235, 0.56) 100%);
   flex-shrink: 0;
 }
 
@@ -593,11 +643,12 @@ body.shiguang-open .pc-wrap {
 .sg-input {
   flex: 1;
   min-width: 0;
-  min-height: 36px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--sg-line);
-  background: #fffdf8;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 2px rgba(14, 34, 40, 0.06);
   color: var(--sg-ink);
   font: inherit;
   font-size: 13px;
@@ -605,31 +656,51 @@ body.shiguang-open .pc-wrap {
 
 .sg-mic-btn,
 .sg-send-btn {
-  min-height: 36px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--sg-line);
-  background: var(--sg-button);
+  position: relative;
+  overflow: hidden;
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 999px;
   font-size: 12.5px;
   white-space: nowrap;
+  transition: transform 0.24s cubic-bezier(0.32, 1.25, 0.50, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.sg-mic-btn {
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: var(--sg-button);
+  backdrop-filter: blur(14px) saturate(185%) brightness(1.05);
+  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.05);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.96), 0 4px 12px rgba(14, 34, 40, 0.08);
+  color: #1c262f;
+}
+.sg-mic-btn:hover:not(:disabled) {
+  border-color: rgba(201, 162, 94, 0.64);
+  transform: translateY(-1px);
 }
 
 .sg-mic-btn.recording {
   border-color: #aa5b42;
-  background: #fdf0ea;
+  background: rgba(253, 240, 234, 0.92);
   color: #8f3e26;
 }
 
 .sg-mic-btn.cancelling {
   border-color: #8a6c2a;
-  background: #fdf7e6;
+  background: rgba(253, 247, 230, 0.92);
   color: #6b521c;
 }
 
 .sg-send-btn {
-  background: #2c5f4e;
-  border-color: #2c5f4e;
-  color: #faf7ef;
+  isolation: isolate;
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.78) 0%, rgba(11, 27, 34, 0.68) 55%, rgba(19, 46, 54, 0.78) 100%);
+  border: 1px solid rgba(244, 224, 178, 0.66);
+  color: #fcfaf4;
+  box-shadow: inset 0 2px 1px rgba(255, 253, 246, 0.72), inset 0 -1.5px 2px rgba(201, 162, 94, 0.30), 0 8px 20px rgba(8, 24, 30, 0.22);
+}
+.sg-send-btn:hover:not(:disabled) {
+  border-color: rgba(255, 240, 200, 0.90);
+  transform: translateY(-1px) scale(1.015);
 }
 
 .sg-voice-status {
@@ -733,8 +804,8 @@ body.no-motion .shiguang .sg-stage::after {
 
 @media (max-width: 640px) {
   .shiguang {
-    inset-inline-end: 12px;
-    inset-block-end: max(64px, calc(env(safe-area-inset-bottom) + 60px));
+    inset-inline-end: calc(12px + var(--lumina-pc-pill-w, 114px) + 10px);
+    inset-block-end: max(12px, env(safe-area-inset-bottom));
   }
   .sg-panel {
     top: auto;

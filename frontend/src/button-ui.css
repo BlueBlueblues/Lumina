@@ -439,7 +439,7 @@ body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home #koiMoodBa
 .coverEnter,
 .primary,
 .btn.primary,
-html.koi-live .er-workspace .er-primary {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary {
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -482,7 +482,7 @@ html.koi-live .er-workspace .er-primary {
 .coverEnter::after,
 .primary::after,
 .btn.primary::after,
-html.koi-live .er-workspace .er-primary::after {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -502,7 +502,7 @@ html.koi-live .er-workspace .er-primary::after {
 .coverEnter::before,
 .primary::before,
 .btn.primary::before,
-html.koi-live .er-workspace .er-primary::before {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary::before {
   content: "";
   position: absolute;
   inset: -45% auto -45% -70%;
@@ -540,8 +540,8 @@ html.koi-live .er-workspace .er-primary::before {
 .primary:focus-visible:not(:disabled)::before,
 .btn.primary:hover:not(:disabled)::before,
 .btn.primary:focus-visible:not(:disabled)::before,
-html.koi-live .er-workspace .er-primary:hover:not(:disabled)::before,
-html.koi-live .er-workspace .er-primary:focus-visible:not(:disabled)::before {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary:hover:not(:disabled)::before,
+html.koi-live #evidenceWorkspace .er-workspace .er-primary:focus-visible:not(:disabled)::before {
   animation: none;
   opacity: 1;
   transform: translateX(330%) skewX(-18deg);
@@ -550,7 +550,7 @@ html.koi-live .er-workspace .er-primary:focus-visible:not(:disabled)::before {
 .coverEnter:hover:not(:disabled),
 .primary:hover:not(:disabled),
 .btn.primary:hover:not(:disabled),
-html.koi-live .er-workspace .er-primary:hover:not(:disabled) {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary:hover:not(:disabled) {
   background: linear-gradient(
     155deg,
     rgba(30, 68, 78, 0.82) 0%,
@@ -569,14 +569,14 @@ html.koi-live .er-workspace .er-primary:hover:not(:disabled) {
 .coverEnter:hover:not(:disabled)::after,
 .primary:hover:not(:disabled)::after,
 .btn.primary:hover:not(:disabled)::after,
-html.koi-live .er-workspace .er-primary:hover:not(:disabled)::after {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary:hover:not(:disabled)::after {
   opacity: 1;
 }
 
 .coverEnter:active:not(:disabled),
 .primary:active:not(:disabled),
 .btn.primary:active:not(:disabled),
-html.koi-live .er-workspace .er-primary:active:not(:disabled) {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary:active:not(:disabled) {
   transform: translateY(0) scale(0.955);
   transition-duration: 0.10s;
 }
@@ -584,7 +584,7 @@ html.koi-live .er-workspace .er-primary:active:not(:disabled) {
 .coverEnter > *,
 .primary > *,
 .btn.primary > *,
-html.koi-live .er-workspace .er-primary > * {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary > * {
   position: relative;
   z-index: 1;
 }
@@ -605,7 +605,7 @@ html.koi-live .er-workspace .er-primary > * {
 .primary[disabled],
 .btn.primary:disabled,
 .btn.primary[disabled],
-html.koi-live .er-workspace .er-primary:disabled {
+html.koi-live #evidenceWorkspace .er-workspace .er-primary:disabled {
   opacity: 0.44;
   cursor: not-allowed;
   transform: none;
@@ -616,8 +616,11 @@ html.koi-live .er-workspace .er-primary:disabled {
 .menuBtn,
 .calNav,
 .emptyAct,
-html.koi-live .er-workspace .er-link,
-html.koi-live .er-workspace .er-option,
+html.koi-live #evidenceWorkspace .er-workspace .er-link,
+html.koi-live #evidenceWorkspace .er-workspace .er-option,
+html.koi-live #evidenceWorkspace .er-workspace .er-quick-pill,
+html.koi-live #evidenceWorkspace .er-workspace .er-source-link,
+html.koi-live #evidenceWorkspace .er-workspace .er-quote-jump,
 .reviewMore,
 .fchip,
 .oralChip,
@@ -712,8 +715,11 @@ html.koi-live .er-workspace .er-option,
 .menuBtn:hover:not(:disabled),
 .calNav:hover:not(:disabled),
 .emptyAct:hover:not(:disabled),
-html.koi-live .er-workspace .er-link:hover:not(:disabled),
-html.koi-live .er-workspace .er-option:hover:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-link:hover:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-option:hover:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-quick-pill:hover:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-source-link:hover:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-quote-jump:hover:not(:disabled),
 .reviewMore:hover:not(:disabled),
 .fchip:hover:not(.active),
 .oralChip:hover:not(.active),
@@ -736,8 +742,11 @@ html.koi-live .er-workspace .er-option:hover:not(:disabled),
 .menuBtn:active:not(:disabled),
 .calNav:active:not(:disabled),
 .emptyAct:active:not(:disabled),
-html.koi-live .er-workspace .er-link:active:not(:disabled),
-html.koi-live .er-workspace .er-option:active:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-link:active:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-option:active:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-quick-pill:active:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-source-link:active:not(:disabled),
+html.koi-live #evidenceWorkspace .er-workspace .er-quote-jump:active:not(:disabled),
 .reviewMore:active:not(:disabled),
 .fchip:active,
 .oralChip:active,
@@ -1067,7 +1076,7 @@ body.no-motion #koiMoodBar button[data-mood] {
   .coverEnter::before,
   .primary::before,
   .btn.primary::before,
-  html.koi-live .er-workspace .er-primary::before {
+  html.koi-live #evidenceWorkspace .er-workspace .er-primary::before {
     animation: none !important;
     display: none !important;
   }
@@ -1085,4 +1094,85 @@ body.no-motion #koiMoodBar button[data-mood] {
   #koiMoodBar button[data-mood] {
     transition: none !important;
   }
+}
+
+html.koi-live #evidenceWorkspace .er-workspace .er-link,
+html.koi-live #evidenceWorkspace .er-workspace .er-option,
+html.koi-live #evidenceWorkspace .er-workspace .er-quick-pill,
+html.koi-live #evidenceWorkspace .er-workspace .er-source-link,
+html.koi-live #evidenceWorkspace .er-workspace .er-quote-jump {
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 1px rgba(20, 40, 46, 0.06),
+    0 4px 14px rgba(14, 34, 40, 0.08) !important;
+  color: #1c262f !important;
+  text-shadow: none !important;
+}
+html.koi-live #evidenceWorkspace .er-workspace .er-quick-pill {
+  min-height: 36px !important;
+  padding: 6px 13px !important;
+  font-size: 12.5px !important;
+}
+html.koi-live #evidenceWorkspace .er-workspace .er-quote-jump {
+  padding: 2px 9px !important;
+  min-height: 24px !important;
+  font-size: 11px !important;
+  margin-left: 6px;
+}
+html.koi-live #evidenceWorkspace .er-workspace .er-source-link {
+  padding: 6px 14px !important;
+  min-height: 34px !important;
+  font-size: 12.5px !important;
+}
+html.koi-live #evidenceWorkspace .er-workspace .er-onnx-btn[aria-pressed="true"],
+html.koi-live #evidenceWorkspace .er-workspace .er-reader[aria-pressed="true"],
+html.koi-live #evidenceWorkspace .er-workspace .er-voice-btn[aria-pressed="true"] {
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.80) 0%, rgba(11, 27, 34, 0.72) 100%) !important;
+  border-color: rgba(244, 224, 178, 0.68) !important;
+  color: #fcfaf4 !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.68), 0 6px 16px rgba(10, 26, 32, 0.22) !important;
+}
+html.koi-live .sg-mode-switch > .lui-pill {
+  top: 3px;
+  bottom: 3px;
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.82) 0%, rgba(11, 27, 34, 0.74) 100%);
+  border: 1px solid rgba(244, 224, 178, 0.60);
+  box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.65), 0 4px 12px rgba(10, 26, 32, 0.22);
+}
+html.koi-live .sg-mode-switch.lui-ready .sg-mode-btn[aria-pressed="true"] {
+  color: #fcfaf4 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-search,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-verdict,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-panel,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-refine,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-compare,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-trace {
+  background: linear-gradient(155deg, rgba(16, 38, 52, 0.58) 0%, rgba(9, 24, 34, 0.44) 54%, rgba(14, 34, 46, 0.54) 100%) !important;
+  border-color: rgba(206, 228, 244, 0.30) !important;
+  color: #f6f3ec !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace :is(h2, h3, h4, label) {
+  color: #f8f5ee !important;
+  text-shadow: 0 1px 10px rgba(6, 18, 28, 0.6) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace :is(p, small, .er-hint, .er-quick-label, .er-date) {
+  color: #c8dae6 !important;
+  text-shadow: none !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace :is(.er-link, .er-option, .er-quick-pill, .er-source-link, .er-quote-jump) {
+  background: linear-gradient(155deg, rgba(20, 48, 66, 0.72) 0%, rgba(12, 32, 46, 0.62) 100%) !important;
+  border-color: rgba(178, 214, 232, 0.32) !important;
+  color: #eef6fb !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.22), 0 6px 16px rgba(4, 14, 22, 0.28) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-quick-pill b {
+  color: #9ae0cf !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace textarea,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace input {
+  background: rgba(12, 30, 44, 0.66) !important;
+  border-color: rgba(206, 228, 244, 0.28) !important;
+  color: #f6f9fc !important;
 }
