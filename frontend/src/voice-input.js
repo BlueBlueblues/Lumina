@@ -154,7 +154,7 @@ async function loadTransformersRuntime() {
   return { mod, localVendor: hasVendor };
 }
 
-function resetAsrWorker(reason = "已取消本地识别。") {
+function resetAsrWorker(reason = "已取消语音输入。") {
   if (asrWorker) {
     try {
       asrWorker.terminate();
@@ -211,7 +211,7 @@ function ensureAsrWorker() {
       if (job) {
         window.clearTimeout(job.timer);
         pendingWorkerJobs.delete(data.id);
-        job.reject(new Error(data.message || "本地语音转写失败"));
+        job.reject(new Error(data.message || "语音识别未完成"));
       }
     }
   });
@@ -228,7 +228,7 @@ function runWorkerJob(type, payload, onProgress, { signal, timeoutMs = TRANSCRIB
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
       pendingWorkerJobs.delete(id);
-      resetAsrWorker("本地识别超时，已自动重置引擎，请重试或改用打字。");
+      resetAsrWorker("识别超时，已自动重置，请重试或改用打字。");
     }, timeoutMs);
 
     const onAbort = () => {
@@ -243,7 +243,7 @@ function runWorkerJob(type, payload, onProgress, { signal, timeoutMs = TRANSCRIB
         pending?.reject(err);
         return;
       }
-      resetAsrWorker("已取消本地识别。");
+      resetAsrWorker("已取消语音输入。");
     };
 
     if (signal?.aborted) {
@@ -326,7 +326,7 @@ export async function loadWhisperPipeline(onProgress) {
       },
     });
     modelReady = true;
-    onProgress?.(100, "本机 Whisper 已就绪 · 断网可用");
+    onProgress?.(100, "离线语音已就绪");
     return pipe;
   })().catch((err) => {
     pipelinePromise = null;
@@ -356,7 +356,7 @@ export async function transcribePcmWithWhisper(pcm16k, onProgress, options = {})
   }
 
   const transcriber = await loadWhisperPipeline(onProgress);
-  onProgress?.(99, "正在本机离线识别中文语音（音频不离端）…");
+  onProgress?.(99, "正在转写语音…");
   const out = await transcriber(speechPcm, {
     language: "chinese",
     task: "transcribe",
@@ -629,8 +629,8 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
         setBtnVisual(button, "square", "取消识别");
         setStatus(
           modelReady
-            ? "正在本机离线识别中文语音（0 音频上传）…"
-            : "正在加载离线语音模型（首次缓存后秒开）…",
+            ? "正在转写语音…"
+            : "首次使用，正在准备离线语音包…",
           true,
         );
 
@@ -643,15 +643,15 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
           if (text) {
             appendSentence(target, text);
             onResult?.(text);
-            setStatus("本机 Whisper-Tiny 识别完成（音频未离端 · 断网可用）。");
+            setStatus("语音转写完成");
           } else {
             setStatus("未检测到清晰人声，已跳过识别，请靠近麦克风再试。");
           }
         } catch (err) {
           if (err?.name === "AbortError") {
-            setStatus(err.message || "已取消本地识别。");
+            setStatus(err.message || "已取消语音输入。");
           } else {
-            setStatus(err instanceof Error ? err.message : "本地语音转写失败，请重试。");
+            setStatus(err instanceof Error ? err.message : "语音识别未完成，请重试或改用打字。");
           }
         } finally {
           activeAbort = null;
@@ -668,7 +668,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
       button.classList.add("recording");
       button.setAttribute("aria-pressed", "true");
       setBtnVisual(button, "square", "停止 00:00");
-      const readyNote = modelReady ? "本机模型已就绪 · 断网可用" : "正在后台预热本机语音引擎…";
+      const readyNote = modelReady ? "语音输入已就绪" : "首次使用，正在准备离线语音包…";
       setStatus(`正在等开口（${readyNote} · 无声 4 秒自动停止）`, true);
       startMeter(micStream);
 

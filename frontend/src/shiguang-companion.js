@@ -46,8 +46,8 @@ root.innerHTML = [
   '    <p class="sg-hero-summary" role="status"></p>',
   '    <div class="sg-mode-row">',
   '      <div class="sg-mode-switch" role="group" aria-label="对话方式">',
-  '        <button class="sg-mode-btn" type="button" data-mode="cloud" aria-pressed="true">端云陪伴</button>',
-  '        <button class="sg-mode-btn" type="button" data-mode="local" aria-pressed="false">仅离线查</button>',
+  '        <button class="sg-mode-btn" type="button" data-mode="cloud" aria-pressed="true">在线陪伴</button>',
+  '        <button class="sg-mode-btn" type="button" data-mode="local" aria-pressed="false">离线模式</button>',
   '      </div>',
   '      <span class="sg-mood-pill" data-mood-pill><span class="sg-mood-dot"></span><span data-mood-label>青瓷平静</span></span>',
   '    </div>',
@@ -78,7 +78,7 @@ root.innerHTML = [
   '    <button class="sg-send-btn" type="submit">发送</button>',
   '  </form>',
   '  <div class="sg-voice-status" hidden></div>',
-  '  <div class="sg-foot-row"><p class="sg-privacy-foot">照片原图与录音永远不上传；切「仅离线查」全程 0 联网</p><button class="sg-passport-link" type="button" data-passport-btn>通行证</button></div>',
+  '  <div class="sg-foot-row"><p class="sg-privacy-foot">随时聊聊，或切到离线模式安静翻旧记</p><button class="sg-passport-link" type="button" data-passport-btn>通行证</button></div>',
   '</footer>',
   '</section>',
 ].join("");
@@ -635,14 +635,22 @@ function appendAgentTurn(res, { replaceId = null } = {}) {
     bubble.append(actRow);
   }
 
-  if (res.traceSteps?.length) {
+  const showTrace =
+    Boolean(res.traceSteps?.length) &&
+    (res.intent !== "chat" ||
+      (res.traceSummary?.scanned ?? 0) > 0 ||
+      (res.quotes?.length ?? 0) > 0 ||
+      (res.cards?.length ?? 0) > 0);
+  if (showTrace) {
     const details = document.createElement("details");
     details.className = "sg-trace";
     const summary = document.createElement("summary");
     const ts = res.traceSummary;
     summary.textContent = ts
-      ? `端云执行轨 · 扫 ${ts.scanned ?? 0} 条 · 发 ${ts.sentBytes ?? 0} B · 放行 ${ts.accepted ?? 0} / 拦 ${ts.rejected ?? 0}`
-      : "端云执行步骤";
+      ? res.modeUsed === "local" || (ts.sentBytes ?? 0) === 0
+        ? `离线检索 · 查阅 ${ts.scanned ?? 0} 条 · 命中 ${ts.hit ?? 0} 条`
+        : `核验轨迹 · 查阅 ${ts.scanned ?? 0} 条 · 放行 ${ts.accepted ?? 0} / 拦 ${ts.rejected ?? 0}`
+      : "核验步骤";
     const ol = document.createElement("ol");
     for (const step of res.traceSteps) {
       const li = document.createElement("li");
@@ -1365,7 +1373,7 @@ inputEl.addEventListener("blur", () => {
 
 new MutationObserver(() => {
   if (micBtn.classList.contains("recording")) {
-    enterListen("我在听，录音只留在本机…");
+    enterListen("我在听，慢慢说就好…");
   } else if (!micBtn.classList.contains("cancelling")) {
     leaveListen();
   }
@@ -1380,10 +1388,10 @@ for (const btn of modeButtons) {
     if (!busyTurn) {
       if (effectiveMode() === "local") {
         stateBeforeListen = "offline";
-        setState("offline", { message: "已切到仅离线查，我在本机陪你翻看旧记，全程 0 联网。", internalTurn: true });
+        setState("offline", { message: "已切到离线模式，断网也能翻看旧记。", internalTurn: true });
       } else {
         stateBeforeListen = "calm";
-        setState("calm", { message: "已切回端云陪伴，今天想聊点什么？", internalTurn: true });
+        setState("calm", { message: "已切回在线陪伴，今天想聊点什么？", internalTurn: true });
       }
     }
   });
