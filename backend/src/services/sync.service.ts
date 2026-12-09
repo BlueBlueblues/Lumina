@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type { PoolClient } from "pg";
 import { config } from "../config.js";
 import { getPool } from "../database/connection.js";
@@ -13,8 +13,11 @@ import {
 import type { MemorySync } from "../schemas/memory.schema.js";
 import type {
   DisableRequest,
+  PassportLoginRequest,
+  PassportRegisterRequest,
   PushChange,
   ResolveRequest,
+  ShiguangStatePutRequest,
 } from "../schemas/sync.schema.js";
 
 export interface DeviceAuth {
@@ -789,4 +792,278 @@ export async function disableSync(
     [auth.deviceId, auth.vaultId],
   );
   return { disabled: true, purged: false };
+}
+
+const DUMMY_AUTH_HASH_HEX = "0".repeat(64);
+
+function normalizeUsername(username: string): string {
+  return username.trim().toLowerCase();
+}
+
+function safeEqualHex(leftHex: string, rightHex: string): boolean {
+  const left = Buffer.from(leftHex, "hex");
+  const right = Buffer.from(rightHex, "hex");
+  if (left.length !== right.length || left.length === 0) return false;
+  return timingSafeEqual(left, right);
+}
+
+/** Validates that a Shiguang backup string uses client-side LUMINA_E2EE_V1 envelope. */
+export function isValidShiguangCipher(value: unknown): value is string {
+  if (typeof value !== "string" || !value.startsWith("LUMINA_E2EE_V1:")) return false;
+  const body = value.slice("LUMINA_E2EE_V1:".length);
+  const dot = body.indexOf(".");
+  return dot > 8 && body.length - dot > 8;
+}
+
+/** Computes a deterministic non-revealing salt when a username does not exist. */
+export function computeFakePassportSalt(
+  username: string,
+  pepper = config.TOKEN_PEPPER,
+): string {
+  return createHash("sha256")
+    .update(`${pepper}:fake-passport-salt:${normalizeUsername(username)}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export interface PassportAuthResult {
+  mode: "register" | "login";
+  vaultId: string;
+  deviceId: string;
+  deviceToken: string;
+  username: string;
+  kdfSalt: string;
+  e2eeEnabled: boolean;
+  recoveryCode?: string;
+  shiguangUpdatedAt?: number | null;
+}
+
+export async function registerPassport(
+  input: PassportRegisterRequest,
+  existingAuth?: DeviceAuth | null,
+): Promise<PassportAuthResult> {
+  const cleanName = input.username.trim();
+  const normalized = normalizeUsername(cleanName);
+  const authHash = hashSecret(input.authVerifier.toLowerCase());
+  const kdfSalt = input.kdfSalt.toLowerCase();
+  const deviceId = randomUUID();
+  const deviceToken = randomToken();
+
+  return withTransaction(async (client) => {
+    const taken = await client.query<{ id: string }>(
+      "SELECT id FROM sync_vaults WHERE lower(passport_username) = $1 LIMIT 1",
+      [normalized],
+    );
+    if (taken.rows[0]) {
+      throw new AppError(409, "username_taken", "该用户名已被使用，请换一个或直接登录。");
+    }
+
+    if (existingAuth) {
+      const lockedVault = await client.query<{
+        id: string;
+        passport_username: string | null;
+      }>(
+        "SELECT id, passport_username FROM sync_vaults WHERE id = $1 FOR UPDATE",
+        [existingAuth.vaultId],
+      );
+      const current = lockedVault.rows[0];
+      if (!current) {
+        throw new AppError(404, "vault_not_found", "同步空间不存在。");
+      }
+      if (current.passport_username) {
+        throw new AppError(409, "passport_already_bound", "当前同步空间已绑定通行证。");
+      }
+      await client.query(
+        `UPDATE sync_vaults
+         SET passport_username = $2,
+             passport_auth_hash = $3,
+             passport_kdf_salt = $4,
+             e2ee_enabled = true,
+             updated_at = now()
+         WHERE id = $1`,
+        [existingAuth.vaultId, cleanName, authHash, kdfSalt],
+      );
+      await client.query(
+        "INSERT INTO sync_devices (id, vault_id, name, token_hash) VALUES ($1, $2, $3, $4)",
+        [deviceId, existingAuth.vaultId, input.deviceName, hashSecret(deviceToken)],
+      );
+      return {
+        mode: "register",
+        vaultId: existingAuth.vaultId,
+        deviceId,
+        deviceToken,
+        username: cleanName,
+        kdfSalt,
+        e2eeEnabled: true,
+        shiguangUpdatedAt: null,
+      };
+    }
+
+    const vaultId = randomUUID();
+    const recoveryCode = randomRecoveryCode();
+    await client.query(
+      `INSERT INTO sync_vaults (
+         id, recovery_hash, e2ee_enabled,
+         passport_username, passport_auth_hash, passport_kdf_salt
+       ) VALUES ($1, $2, true, $3, $4, $5)`,
+      [
+        vaultId,
+        hashSecret(normalizeCode(recoveryCode)),
+        cleanName,
+        authHash,
+        kdfSalt,
+      ],
+    );
+    await client.query(
+      "INSERT INTO sync_devices (id, vault_id, name, token_hash) VALUES ($1, $2, $3, $4)",
+      [deviceId, vaultId, input.deviceName, hashSecret(deviceToken)],
+    );
+
+    return {
+      mode: "register",
+      vaultId,
+      deviceId,
+      deviceToken,
+      recoveryCode,
+      username: cleanName,
+      kdfSalt,
+      e2eeEnabled: true,
+      shiguangUpdatedAt: null,
+    };
+  });
+}
+
+export async function getPassportChallenge(
+  username: string,
+): Promise<{ kdfSalt: string }> {
+  const result = await getPool().query<{ passport_kdf_salt: string | null }>(
+    "SELECT passport_kdf_salt FROM sync_vaults WHERE lower(passport_username) = $1 LIMIT 1",
+    [normalizeUsername(username)],
+  );
+  const kdfSalt = result.rows[0]?.passport_kdf_salt || computeFakePassportSalt(username);
+  return { kdfSalt };
+}
+
+export async function loginPassport(
+  input: PassportLoginRequest,
+): Promise<PassportAuthResult> {
+  const normalized = normalizeUsername(input.username);
+  const candidateHash = hashSecret(input.authVerifier.toLowerCase());
+  const deviceId = randomUUID();
+  const deviceToken = randomToken();
+
+  return withTransaction(async (client) => {
+    const result = await client.query<{
+      id: string;
+      passport_username: string | null;
+      passport_auth_hash: string | null;
+      passport_kdf_salt: string | null;
+      e2ee_enabled: boolean;
+      shiguang_updated_at: Date | null;
+    }>(
+      `SELECT id, passport_username, passport_auth_hash, passport_kdf_salt, e2ee_enabled, shiguang_updated_at
+       FROM sync_vaults
+       WHERE lower(passport_username) = $1
+       LIMIT 1`,
+      [normalized],
+    );
+    const row = result.rows[0];
+    const matched = safeEqualHex(
+      candidateHash,
+      row?.passport_auth_hash || DUMMY_AUTH_HASH_HEX,
+    );
+    if (!row || !row.passport_auth_hash || !matched) {
+      throw new AppError(
+        401,
+        "invalid_passport_credentials",
+        "用户名或口令不正确，或该通行证尚未创建。",
+      );
+    }
+
+    await client.query(
+      "INSERT INTO sync_devices (id, vault_id, name, token_hash) VALUES ($1, $2, $3, $4)",
+      [deviceId, row.id, input.deviceName, hashSecret(deviceToken)],
+    );
+
+    return {
+      mode: "login",
+      vaultId: row.id,
+      deviceId,
+      deviceToken,
+      username: row.passport_username || input.username.trim(),
+      kdfSalt: row.passport_kdf_salt || "",
+      e2eeEnabled: Boolean(row.e2ee_enabled),
+      shiguangUpdatedAt: row.shiguang_updated_at ? row.shiguang_updated_at.getTime() : null,
+    };
+  });
+}
+
+export async function getPassportProfile(auth: DeviceAuth): Promise<{
+  vaultId: string;
+  deviceId: string;
+  deviceName: string;
+  username: string | null;
+  e2eeEnabled: boolean;
+  shiguangUpdatedAt: number | null;
+}> {
+  const result = await getPool().query<{
+    passport_username: string | null;
+    e2ee_enabled: boolean;
+    shiguang_updated_at: Date | null;
+  }>(
+    "SELECT passport_username, e2ee_enabled, shiguang_updated_at FROM sync_vaults WHERE id = $1 LIMIT 1",
+    [auth.vaultId],
+  );
+  const row = result.rows[0];
+  return {
+    vaultId: auth.vaultId,
+    deviceId: auth.deviceId,
+    deviceName: auth.deviceName,
+    username: row?.passport_username ?? null,
+    e2eeEnabled: Boolean(row?.e2ee_enabled),
+    shiguangUpdatedAt: row?.shiguang_updated_at ? row.shiguang_updated_at.getTime() : null,
+  };
+}
+
+export async function getShiguangState(auth: DeviceAuth): Promise<{
+  ciphertext: string | null;
+  updatedAt: number | null;
+}> {
+  const result = await getPool().query<{
+    shiguang_cipher: string | null;
+    shiguang_updated_at: Date | null;
+  }>(
+    "SELECT shiguang_cipher, shiguang_updated_at FROM sync_vaults WHERE id = $1 LIMIT 1",
+    [auth.vaultId],
+  );
+  const row = result.rows[0];
+  return {
+    ciphertext: row?.shiguang_cipher ?? null,
+    updatedAt: row?.shiguang_updated_at ? row.shiguang_updated_at.getTime() : null,
+  };
+}
+
+export async function saveShiguangState(
+  auth: DeviceAuth,
+  input: ShiguangStatePutRequest,
+): Promise<{ ok: true; updatedAt: number }> {
+  if (!isValidShiguangCipher(input.ciphertext)) {
+    throw new AppError(
+      409,
+      "e2ee_required",
+      "拾光云端备份必须先在本地完成端到端加密（LUMINA_E2EE_V1:）。",
+    );
+  }
+  const ts = new Date(input.updatedAt ?? Date.now());
+  const result = await getPool().query<{ shiguang_updated_at: Date }>(
+    `UPDATE sync_vaults
+     SET shiguang_cipher = $2,
+         shiguang_updated_at = $3,
+         updated_at = now()
+     WHERE id = $1
+     RETURNING shiguang_updated_at`,
+    [auth.vaultId, input.ciphertext, ts],
+  );
+  const updatedAt = result.rows[0]?.shiguang_updated_at?.getTime() ?? ts.getTime();
+  return { ok: true, updatedAt };
 }

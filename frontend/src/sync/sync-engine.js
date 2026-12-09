@@ -523,3 +523,38 @@ function normalizeContent(memory) {
 function sameContent(left, right) {
   return normalizeContent(left) === normalizeContent(right);
 }
+
+
+export async function installPassportVaultSession({
+  vaultId,
+  deviceId,
+  deviceToken,
+  deviceName = "",
+  e2eeKey,
+}) {
+  await kvSet(K.token, deviceToken);
+  await kvSet(K.vault, vaultId);
+  await kvSet(K.device, deviceId);
+  await kvSet(K.cursor, 0);
+  await kvSet(K.lastAt, null);
+  await kvSet(K.vaultE2ee, "1");
+  if (deviceName) await kvSet(K.deviceName, deviceName);
+  if (e2eeKey) await kvSet(K.e2eeKey, e2eeKey);
+  await resetAllRevisions();
+  await clearConflicts();
+  await removeConflictItems();
+  await enqueueAllLocalMemories();
+}
+
+export async function clearLocalSyncCredentials() {
+  await kvDelete(K.token);
+  await kvDelete(K.vault);
+  await kvDelete(K.device);
+  await kvDelete(K.cursor);
+  await kvDelete(K.lastAt);
+  await kvDelete(K.e2eeKey);
+  await kvDelete(K.vaultE2ee);
+  await resetAllRevisions();
+  await clearConflicts();
+  await removeConflictItems();
+}

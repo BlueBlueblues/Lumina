@@ -70,4 +70,13 @@ CREATE TABLE IF NOT EXISTS sync_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_sync_events_vault_id ON sync_events (vault_id, id);
+
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS passport_username text;
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS passport_auth_hash text;
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS passport_kdf_salt text;
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS shiguang_cipher text;
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS shiguang_updated_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_vaults_passport_username
+  ON sync_vaults (lower(passport_username))
+  WHERE passport_username IS NOT NULL;
 `;

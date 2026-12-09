@@ -141,6 +141,10 @@ export const shiguangChatRequestSchema = z.object({
     pondWeather: z.string().max(40).optional(),
     emotionSummary: z.string().max(240).optional(),
     familyHint: z.string().max(240).optional(),
+    userMemories: z.array(z.object({
+      key: z.string().trim().min(1).max(40),
+      value: z.string().trim().min(1).max(160),
+    })).max(20).optional(),
   }).default({}),
   toolContext: z.object({
     intent: z.enum(["chat", "emotion_review", "family_scan", "interview_prep", "memory_verify"]).default("chat"),

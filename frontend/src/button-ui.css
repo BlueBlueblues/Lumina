@@ -1240,3 +1240,96 @@ button:has(> .lm-ico),
 .sg-badge-label {
   font-variant-numeric: tabular-nums;
 }
+
+
+/* ==================== V1.7 全站「靛蓝暮雨（sad）」对比度兜底修复 ==================== */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .menuBtn {
+  background: linear-gradient(155deg, rgba(22, 48, 66, 0.86) 0%, rgba(12, 28, 42, 0.78) 100%) !important;
+  border-color: rgba(182, 214, 236, 0.36) !important;
+  color: #eef5fb !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.20), 0 6px 16px rgba(4, 14, 22, 0.32) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs .tab.active,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review .viewTab.active,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .viewTab.active {
+  color: #16232e !important;
+  font-weight: 700;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .period.active {
+  color: #fcfaf4 !important;
+  font-weight: 700;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs:not(.lui-ready) .tab.active {
+  color: #f8f5ee !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* 回看工作台（#evidenceWorkspace）与已保存回忆卡（.er-saved-cards）在暮雨模式全面切换为深青墨玉高对比度界面 */
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace {
+  color: #eaf2f8 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-search,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-saved-cards,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-local-results {
+  background: linear-gradient(155deg, rgba(16, 38, 52, 0.78) 0%, rgba(10, 24, 36, 0.72) 100%) !important;
+  border-color: rgba(182, 214, 236, 0.30) !important;
+  color: #eaf2f8 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-saved-card,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-clue,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-memory {
+  background: rgba(20, 42, 58, 0.86) !important;
+  border-color: rgba(176, 210, 232, 0.28) !important;
+  color: #eef5fb !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-saved-quote,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-proof blockquote,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-local-record div {
+  background: rgba(12, 28, 40, 0.88) !important;
+  border-left-color: #7ad0b9 !important;
+  color: #e6f0f7 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-saved-query,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-saved-note,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-eyebrow,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-stage,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-saved-head h3 > span,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-local-record time {
+  color: #c2d6e6 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-tag {
+  background: rgba(154, 178, 198, 0.20) !important;
+  color: #e2eef7 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-tag[data-status="supported"],
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-tag[data-status="valid"] {
+  background: rgba(66, 152, 114, 0.28) !important;
+  color: #9ae6c5 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-tag[data-status="conflict"],
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-tag[data-status="modified"] {
+  background: rgba(196, 108, 74, 0.28) !important;
+  color: #f6b9a2 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-search textarea::placeholder {
+  color: #9cb4c7 !important;
+}
+
+/* V1.7b Review outer container sad dark glass */
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #reviewChat,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace {
+  background: linear-gradient(155deg, rgba(13, 30, 44, 0.84) 0%, rgba(8, 20, 32, 0.80) 100%) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(182, 214, 236, 0.28) !important;
+  border-radius: 20px !important;
+  padding: 20px 22px 26px !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.16), 0 22px 54px rgba(4, 14, 24, 0.42) !important;
+  color: #eaf2f8 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-demo {
+  background: rgba(68, 52, 22, 0.78) !important;
+  border-color: rgba(229, 184, 105, 0.42) !important;
+  color: #f6e4bc !important;
+}

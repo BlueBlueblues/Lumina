@@ -93,3 +93,37 @@ export type PushChange = z.infer<typeof pushChangeSchema>;
 export type PullQuery = z.infer<typeof pullQuerySchema>;
 export type ResolveRequest = z.infer<typeof resolveRequestSchema>;
 export type DisableRequest = z.infer<typeof disableRequestSchema>;
+
+export const passportUsernameSchema = z
+  .string()
+  .trim()
+  .min(2, "用户名至少需要 2 个字符")
+  .max(32, "用户名不能超过 32 个字符")
+  .regex(/^[a-zA-Z0-9_\u4e00-\u9fff.-]+$/, "用户名仅支持中英文、数字、点、下划线或连字符");
+
+export const passportRegisterSchema = z.object({
+  username: passportUsernameSchema,
+  authVerifier: z.string().trim().regex(/^[0-9a-fA-F]{64}$/, "invalid auth verifier"),
+  kdfSalt: z.string().trim().regex(/^[0-9a-fA-F]{32,64}$/, "invalid kdf salt"),
+  deviceName: deviceNameSchema.default("我的浏览器"),
+});
+
+export const passportChallengeSchema = z.object({
+  username: passportUsernameSchema,
+});
+
+export const passportLoginSchema = z.object({
+  username: passportUsernameSchema,
+  authVerifier: z.string().trim().regex(/^[0-9a-fA-F]{64}$/, "invalid auth verifier"),
+  deviceName: deviceNameSchema.default("我的浏览器"),
+});
+
+export const shiguangStatePutSchema = z.object({
+  ciphertext: z.string().min(16).max(2 * 1024 * 1024),
+  updatedAt: z.number().int().nonnegative().optional(),
+});
+
+export type PassportRegisterRequest = z.infer<typeof passportRegisterSchema>;
+export type PassportChallengeRequest = z.infer<typeof passportChallengeSchema>;
+export type PassportLoginRequest = z.infer<typeof passportLoginSchema>;
+export type ShiguangStatePutRequest = z.infer<typeof shiguangStatePutSchema>;

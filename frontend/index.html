@@ -57,7 +57,7 @@
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261207-v3">
 
 <!-- button-ui start -->
-<link rel="stylesheet" href="./src/button-ui.css?v=20261209-v16">
+<link rel="stylesheet" href="./src/button-ui.css?v=20261209-v17b">
 </head>
 
 
@@ -3271,6 +3271,7 @@
   <div class="menuNote">备份含缩略图，不含原图</div>
   <div class="menuRule" role="separator"></div>
   <div class="menuGroupTitle">同步与系统</div>
+  <button type="button" role="menuitem" data-act="passport" id="menuPassport"><span class="menuMain">光影通行证<span class="menuState" id="menuPassportState" aria-hidden="true">未登录</span></span><span class="menuSub">免手机零知识登录 · 跨端同步日记与拾光记忆</span></button>
   <button type="button" role="menuitem" data-act="sync" id="menuSync">云同步<span class="menuState" id="menuSyncState" aria-hidden="true"></span></button>
   <button type="button" role="menuitem" data-act="motion" aria-pressed="false">减少动效</button>
   <button type="button" role="menuitem" data-act="privacy-mcp" id="menuMcpPrivacy"><span class="menuMain">MCP 只读演示与离线自检</span><span class="menuSub">查看断网状态和测试 MCP 工具</span></button>
@@ -4053,7 +4054,7 @@
       <label class="cloudField">设备名称<input id="cloudDeviceName" maxlength="80" placeholder="例如：书房的 Mac"></label>
 
 
-      <div class="cloudActions"><button class="btn primary" id="cloudCreate" type="button">创建同步空间</button></div>
+      <div class="cloudActions"><button class="btn primary" id="cloudOpenPassport" type="button">使用光影通行证（推荐 · 免配对码）</button><button class="btn" id="cloudCreate" type="button">创建匿名同步空间</button></div>
 
 
       <details><summary>用配对码加入已有同步空间</summary><div class="cloudInline"><input id="cloudJoinCode" placeholder="8 位配对码" autocomplete="off"><button class="btn sm" id="cloudJoin" type="button">加入</button></div></details>
@@ -4218,7 +4219,7 @@
 <script id="koi-runtime" src="/assets/63e1f09fc0b324422bd8.js"></script>
 
 
-<script type="module" src="./src/lumina-bridge.js?v=20261207-v4"></script>
+<script type="module" src="./src/lumina-bridge.js?v=20261209-v17"></script>
 
 
 <link rel="stylesheet" href="./recall-assets/style.css?v=20261209-v16">
@@ -4227,7 +4228,7 @@
 <script type="module" src="./recall-assets/workspace.js?v=20261209-v16"></script>
 
 
-<script src="./src/koi_interactive.js?v=20261207-v3"></script>
+<script src="./src/koi_interactive.js?v=20261209-v17"></script>
 
 <link rel="stylesheet" href="./src/click-effect.css?v=20261206-bafx1">
 <script type="module" src="./src/click-effect.js?v=20261206-bafx1"></script>
@@ -4241,10 +4242,11 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 </script>
 <link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
 <script type="module" src="./src/mcp-privacy-panel.js?v=20261208-v15"></script>
-<script type="module" src="./src/lumina-icons.js?v=20261209-v16"></script>
+<script type="module" src="./src/lumina-icons.js?v=20261209-v17"></script>
 <script type="module" src="./src/voice-input.js?v=20261209-v16"></script>
-<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261209-v16b">
-<script type="module" src="./src/shiguang-companion.js?v=20261209-v16b"></script>
+<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261209-v17">
+<script type="module" src="./src/sync/passport-ui.js?v=20261209-v17b"></script>
+<script type="module" src="./src/shiguang-companion.js?v=20261209-v17c"></script>
 <script defer src="./src/button-ui.js?v=20261208-lg2"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261208-lg2"></script>
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261208-lg2">

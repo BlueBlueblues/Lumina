@@ -5,20 +5,30 @@ import { createRateLimiter } from "../lib/rate-limit.js";
 import {
   disableRequestSchema,
   pairRequestSchema,
+  passportChallengeSchema,
+  passportLoginSchema,
+  passportRegisterSchema,
   pullQuerySchema,
   pushRequestSchema,
   resolveRequestSchema,
+  shiguangStatePutSchema,
 } from "../schemas/sync.schema.js";
 import {
   authenticate,
   createVault,
   disableSync,
+  getPassportChallenge,
+  getPassportProfile,
+  getShiguangState,
   issuePairingCode,
   joinVault,
+  loginPassport,
   pullChanges,
   pushChanges,
   recoverVault,
+  registerPassport,
   resolveConflict,
+  saveShiguangState,
 } from "../services/sync.service.js";
 
 function requireBearer(request: FastifyRequest): string {
@@ -56,6 +66,40 @@ export const syncRoutes: FastifyPluginAsync = async (app) => {
         return issuePairingCode(auth);
       }
     }
+  });
+
+  app.post("/passport/register", { preHandler: pairingRateLimit }, async (request) => {
+    const input = parseWith(passportRegisterSchema, request.body, "passport register");
+    const existingAuth = request.headers.authorization
+      ? await authenticate(requireBearer(request))
+      : null;
+    return registerPassport(input, existingAuth);
+  });
+
+  app.post("/passport/challenge", { preHandler: pairingRateLimit }, async (request) => {
+    const input = parseWith(passportChallengeSchema, request.body, "passport challenge");
+    return getPassportChallenge(input.username);
+  });
+
+  app.post("/passport/login", { preHandler: pairingRateLimit }, async (request) => {
+    const input = parseWith(passportLoginSchema, request.body, "passport login");
+    return loginPassport(input);
+  });
+
+  app.get("/passport/me", async (request) => {
+    const auth = await authenticate(requireBearer(request));
+    return getPassportProfile(auth);
+  });
+
+  app.get("/shiguang-state", async (request) => {
+    const auth = await authenticate(requireBearer(request));
+    return getShiguangState(auth);
+  });
+
+  app.put("/shiguang-state", async (request) => {
+    const auth = await authenticate(requireBearer(request));
+    const input = parseWith(shiguangStatePutSchema, request.body, "shiguang state");
+    return saveShiguangState(auth, input);
   });
 
   app.post("/push", async (request) => {

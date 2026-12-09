@@ -5,6 +5,23 @@ import { familyReminderMessage, oldNoteMessage, shiguangMessage, shiguangStates 
 import { buildEmotionBrief, runShiguangTurn } from "./agent/shiguang-agent.js";
 import { recordsRepository } from "./storage/records.js";
 import { iconSvg } from "./lumina-icons.js";
+import { getPassportStatus, tryAutoSyncShiguang } from "./sync/passport.js";
+import {
+  clearAllSessions,
+  createSession,
+  deleteMemory,
+  deleteSession,
+  extractCandidateMemories,
+  getActiveSessionId,
+  getMemoryOptIn,
+  listMemories,
+  listSessions,
+  saveSession,
+  setActiveSessionId,
+  setMemoryOptIn,
+  toggleMemory,
+  upsertMemory,
+} from "./storage/shiguang-store.js";
 
 const MODE_KEY = "lumina.shiguang.mode.v1";
 
@@ -41,6 +58,11 @@ root.innerHTML = [
   `  <button class="sg-tab-btn" type="button" role="tab" data-sg-tab="workshop" aria-selected="false">${iconSvg("layers")}<span>记忆工坊</span></button>`,
   '</nav>',
   '<div class="sg-stream" data-sg-view="chat" aria-live="polite">',
+  '  <div class="sg-session-bar">',
+  '    <select class="sg-session-select" aria-label="切换陪伴对话历史"></select>',
+  '    <button class="sg-session-btn" type="button" data-sess-new>+ 新建</button>',
+  '    <button class="sg-session-btn" type="button" data-sess-clear title="清空会话历史">清空</button>',
+  '  </div>',
   '  <div class="sg-prompts">',
   `    <button class="sg-prompt-chip" type="button" data-prompt="我最近情绪怎么样？">${iconSvg("activity")}<span>最近心情怎么样</span></button>`,
   `    <button class="sg-prompt-chip" type="button" data-prompt="看看家里还有哪段口述还没讲完或有冲突">${iconSvg("bookOpen")}<span>看看没讲完的故事</span></button>`,
@@ -56,7 +78,7 @@ root.innerHTML = [
   '    <button class="sg-send-btn" type="submit">发送</button>',
   '  </form>',
   '  <div class="sg-voice-status" hidden></div>',
-  '  <p class="sg-privacy-foot">照片原图与录音永远不上传；切「仅离线查」全程 0 联网</p>',
+  '  <div class="sg-foot-row"><p class="sg-privacy-foot">照片原图与录音永远不上传；切「仅离线查」全程 0 联网</p><button class="sg-passport-link" type="button" data-passport-btn>通行证</button></div>',
   '</footer>',
   '</section>',
 ].join("");
@@ -81,9 +103,93 @@ const workshopEl = root.querySelector(".sg-workshop");
 const composerEl = root.querySelector(".sg-composer");
 const moodLabelEl = root.querySelector("[data-mood-label]");
 const MOOD_THEME_LABELS = { happy: "暖杏晴光", calm: "青瓷平静", low: "烟青微雨", sad: "靛蓝暮雨" };
+const sessionSelectEl = root.querySelector(".sg-session-select");
+const sessionNewBtn = root.querySelector("[data-sess-new]");
+const sessionClearBtn = root.querySelector("[data-sess-clear]");
 let activeTab = "chat";
 let activeTurnAbort = null;
+let currentSession = null;
+let sessionsLoaded = false;
 const auditLog = [];
+
+async function saveTurnTextToJournal(text) {
+  const clean = String(text || "").trim();
+  if (!clean) return;
+  try {
+    await recordsRepository.ready;
+    const all = recordsRepository.list();
+    const rec = {
+      id: `sgj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ts: new Date().toISOString(),
+      kind: "text",
+      note: clean,
+      draft: clean,
+      final: clean,
+      chat: [{ role: "me", text: clean }],
+      mood: { phi: 305, r: 0.35, valence: 0.2, arousal: -0.1, anchor: "乐", label: "记事" },
+      trace: { calls: 0, requests: [], tools: [], fromShiguangChat: true },
+    };
+    await recordsRepository.replace([rec, ...all], { origin: "local" });
+    window.dispatchEvent(new CustomEvent("lumina:records-changed", { detail: { origin: "local" } }));
+    window.LuminaUI?.toast?.("已把你的这段原话收进今天日记");
+    recordAudit("对话转入日记", `收录「${clean.slice(0, 14)}…」`);
+  } catch {
+    window.LuminaUI?.toast?.("收入日记失败，请稍后重试");
+  }
+}
+
+async function refreshSessionPicker() {
+  if (!sessionSelectEl) return;
+  const list = await listSessions();
+  sessionSelectEl.innerHTML = "";
+  if (!list.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "今天的新对话";
+    sessionSelectEl.append(opt);
+    return;
+  }
+  for (const s of list) {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    const d = new Date(s.updatedAt || Date.now());
+    const mmdd = `${d.getMonth() + 1}/${d.getDate()}`;
+    opt.textContent = `${s.title || "陪伴对话"} (${mmdd})`;
+    if (currentSession && s.id === currentSession.id) opt.selected = true;
+    sessionSelectEl.append(opt);
+  }
+}
+
+function renderSessionTurns(sess) {
+  threadEl.innerHTML = "";
+  chatHistory.length = 0;
+  if (!sess?.turns?.length) {
+    ensureInitialGreeting();
+    return;
+  }
+  for (const t of sess.turns) {
+    if (t.role === "user") {
+      appendUserBubble(t.text);
+      chatHistory.push({ role: "user", text: t.text });
+    } else if (t.role === "assistant") {
+      appendAgentTurn(t.payload || { state: t.state || "calm", reply: t.text });
+      chatHistory.push({ role: "assistant", text: t.text });
+    }
+  }
+  if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
+}
+
+async function ensureSessionReady() {
+  if (sessionsLoaded && currentSession) return currentSession;
+  sessionsLoaded = true;
+  const list = await listSessions();
+  const activeId = getActiveSessionId();
+  currentSession = (activeId && list.find((s) => s.id === activeId)) || list[0] || await createSession("新的陪伴对话");
+  setActiveSessionId(currentSession.id);
+  renderSessionTurns(currentSession);
+  await refreshSessionPicker();
+  return currentSession;
+}
 
 function recordAudit(label, detail) {
   const now = new Date();
@@ -393,7 +499,27 @@ function appendUserBubble(text) {
   p.className = "sg-bubble-text";
   p.textContent = text;
   bubble.append(p);
-  turn.append(bubble);
+  const tools = document.createElement("div");
+  tools.className = "sg-user-tools";
+  const toJournalBtn = document.createElement("button");
+  toJournalBtn.type = "button";
+  toJournalBtn.className = "sg-mini-act";
+  toJournalBtn.textContent = "收进今日日记";
+  toJournalBtn.addEventListener("click", () => void saveTurnTextToJournal(text));
+  const rememberBtn = document.createElement("button");
+  rememberBtn.type = "button";
+  rememberBtn.className = "sg-mini-act";
+  rememberBtn.textContent = "记住这条";
+  rememberBtn.addEventListener("click", async () => {
+    await upsertMemory({ key: "手动记住", value: text, enabled: true, source: "manual" });
+    rememberBtn.textContent = "已记住";
+    rememberBtn.disabled = true;
+    recordAudit("写入长期记忆", text.slice(0, 16));
+    tryAutoSyncShiguang();
+    if (activeTab === "workshop") void renderWorkshop();
+  });
+  tools.append(toJournalBtn, rememberBtn);
+  turn.append(bubble, tools);
   threadEl.append(turn);
   scrollThreadBottom();
 }
@@ -622,6 +748,82 @@ async function renderWorkshop() {
 
   workshopEl.innerHTML = "";
 
+  // Card 0: Editable Long-Term Memory Capsules (Isolated from Evidence DB)
+  const memList = await listMemories();
+  const optIn = getMemoryOptIn();
+  const c0 = document.createElement("section");
+  c0.className = "sg-wk-card";
+  c0.innerHTML = `
+    <div class="sg-wk-head">
+      <h3 class="sg-wk-title">${iconSvg("sparkles")}<span>拾光记得的你</span></h3>
+      <span class="sg-wk-pill">仅陪伴 · 不入证据库</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--sg-muted);">
+      <span>${memList.filter((m) => m.enabled).length} 条生效中（刷新与跨端不丢）</span>
+      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+        <input type="checkbox" id="sgMemOptInChk" ${optIn ? "checked" : ""}> 自动记住
+      </label>
+    </div>`;
+  c0.querySelector("#sgMemOptInChk")?.addEventListener("change", (ev) => {
+    setMemoryOptIn(Boolean(ev.target.checked));
+  });
+  const rowsBox = document.createElement("div");
+  rowsBox.className = "sg-mem-rows";
+  if (memList.length) {
+    for (const mem of memList.slice(0, 12)) {
+      const row = document.createElement("div");
+      row.className = `sg-mem-row${mem.enabled ? "" : " is-disabled"}`;
+      const main = document.createElement("div");
+      main.className = "sg-mem-main";
+      const kEl = document.createElement("span");
+      kEl.className = "sg-mem-key";
+      kEl.textContent = mem.key;
+      const vEl = document.createElement("span");
+      vEl.className = "sg-mem-val";
+      vEl.textContent = mem.value;
+      main.append(kEl, vEl);
+      const ops = document.createElement("div");
+      ops.className = "sg-mem-ops";
+      const tBtn = document.createElement("button");
+      tBtn.type = "button";
+      tBtn.textContent = mem.enabled ? "停用" : "启用";
+      tBtn.addEventListener("click", async () => {
+        await toggleMemory(mem.id, !mem.enabled);
+        void renderWorkshop();
+      });
+      const dBtn = document.createElement("button");
+      dBtn.type = "button";
+      dBtn.textContent = "删除";
+      dBtn.addEventListener("click", async () => {
+        await deleteMemory(mem.id);
+        void renderWorkshop();
+      });
+      ops.append(tBtn, dBtn);
+      row.append(main, ops);
+      rowsBox.append(row);
+    }
+  } else {
+    const emptyMem = document.createElement("p");
+    emptyMem.className = "sg-wk-desc";
+    emptyMem.textContent = "可以对拾光说“记住叫我XX”或在下方手动添一条；这里仅作聊天陪伴语境。";
+    rowsBox.append(emptyMem);
+  }
+  c0.append(rowsBox);
+  const addForm = document.createElement("form");
+  addForm.className = "sg-mem-add";
+  addForm.innerHTML = `<input type="text" maxlength="100" placeholder="手动记一条偏好或近况，例如：喜欢喝乌龙茶" /><button type="submit" class="sg-session-btn">记下</button>`;
+  addForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const inp = addForm.querySelector("input");
+    const val = inp?.value?.trim();
+    if (!val) return;
+    await upsertMemory({ key: "手动记住", value: val, enabled: true, source: "manual" });
+    inp.value = "";
+    void renderWorkshop();
+  });
+  c0.append(addForm);
+  workshopEl.append(c0);
+
   // Card 1: Mood Pulse
   const c1 = document.createElement("section");
   c1.className = "sg-wk-card";
@@ -819,6 +1021,7 @@ async function renderWorkshop() {
 
 function open() {
   if (onCover()) return;
+  void ensureSessionReady();
   ensureInitialGreeting();
   window.dispatchEvent(new CustomEvent("lumina:close-poolside"));
   panel.hidden = false;
@@ -845,6 +1048,7 @@ async function ask(queryText) {
   if (!clean || busyTurn) return null;
   if (panel.hidden && !onCover()) open();
   if (activeTab !== "chat") setActiveTab("chat");
+  await ensureSessionReady();
   ensureInitialGreeting();
   appendUserBubble(clean);
 
@@ -859,9 +1063,26 @@ async function ask(queryText) {
   setState("think", { message: "我想一想，顺手翻一下你的记录…", internalTurn: true });
 
   try {
+    if (getMemoryOptIn()) {
+      const extracted = extractCandidateMemories(clean);
+      for (const cand of extracted) {
+        await upsertMemory({ ...cand, enabled: true, source: "auto" });
+      }
+      if (extracted.length) {
+        recordAudit("提取长期记忆", extracted.map((c) => `${c.key}:${c.value}`).join(" / ").slice(0, 28));
+      }
+    }
+    const activeMemories = (await listMemories())
+      .filter((m) => m.enabled)
+      .slice(0, 20)
+      .map(({ key, value }) => ({ key, value }));
+
     await recordsRepository.ready;
     const records = recordsRepository.list();
-    const ctx = getLiveSituationalContext(records);
+    const ctx = {
+      ...getLiveSituationalContext(records),
+      ...(activeMemories.length ? { userMemories: activeMemories } : {}),
+    };
     const res = await runShiguangTurn({
       query: clean,
       records,
@@ -892,10 +1113,38 @@ async function ask(queryText) {
     const ts = res.traceSummary;
     recordAudit(res.modeUsed === "local" ? "端侧本地检索" : "端云协同对话", ts ? `扫 ${ts.scanned ?? 0} 条 · 发 ${ts.sentBytes ?? 0} B` : "0 照片上传");
     const extraActions = Array.isArray(res.actions) ? [...res.actions] : [];
-    if (!extraActions.some((a) => a.type === "switch_workshop")) {
+    const hasWorkshopPayload = Boolean(res.sparkline || res.cards?.length || res.quotes?.length);
+    const isToolIntent = ["emotion_review", "family_scan", "interview_prep", "memory_verify"].includes(res.intent);
+    if (isToolIntent && hasWorkshopPayload && !extraActions.some((a) => a.type === "switch_workshop")) {
       extraActions.push({ label: "切到记忆工坊看全景", type: "switch_workshop" });
     }
     const finalRes = { ...res, actions: extraActions.slice(0, 3) };
+
+    if (currentSession) {
+      if (!currentSession.turns.length) currentSession.title = clean.slice(0, 14);
+      currentSession.turns.push({ role: "user", text: clean, ts: Date.now() });
+      currentSession.turns.push({
+        role: "assistant",
+        text: finalRes.reply,
+        state: finalRes.state,
+        ts: Date.now(),
+        payload: {
+          intent: finalRes.intent,
+          state: finalRes.state,
+          reply: finalRes.reply,
+          sparkline: finalRes.sparkline,
+          quotes: finalRes.quotes,
+          cards: finalRes.cards,
+          actions: finalRes.actions,
+          traceSteps: finalRes.traceSteps,
+          traceSummary: finalRes.traceSummary,
+        },
+      });
+      currentSession.updatedAt = Date.now();
+      await saveSession(currentSession);
+  tryAutoSyncShiguang();
+      await refreshSessionPicker();
+    }
     setState(finalRes.state, {
       message: finalRes.reply,
       traceSummary: finalRes.traceSummary,
@@ -1158,6 +1407,37 @@ for (const b of tabButtons) {
   b.addEventListener("click", () => setActiveTab(b.dataset.sgTab));
 }
 
+sessionSelectEl?.addEventListener("change", async () => {
+  const id = sessionSelectEl.value;
+  const list = await listSessions();
+  const target = list.find((s) => s.id === id);
+  if (target) {
+    currentSession = target;
+    setActiveSessionId(target.id);
+    renderSessionTurns(target);
+  }
+});
+
+sessionNewBtn?.addEventListener("click", async () => {
+  currentSession = await createSession("新的陪伴对话");
+  renderSessionTurns(currentSession);
+  await refreshSessionPicker();
+});
+
+sessionClearBtn?.addEventListener("click", async () => {
+  if (!confirm("确定清空拾光在本地保存的全部历史对话记录？（长期记忆与日记正文不受影响）")) return;
+  await clearAllSessions();
+  currentSession = await createSession("新的陪伴对话");
+  renderSessionTurns(currentSession);
+  await refreshSessionPicker();
+});
+
+window.addEventListener("lumina:shiguang-changed", async () => {
+  sessionsLoaded = false;
+  await ensureSessionReady();
+  if (!panel.hidden && activeTab === "workshop") void renderWorkshop();
+});
+
 const koiSceneEl = document.getElementById("koiScene");
 if (koiSceneEl && typeof MutationObserver === "function") {
   new MutationObserver(() => syncPondMood()).observe(koiSceneEl, { attributes: true, attributeFilter: ["data-weather"] });
@@ -1232,3 +1512,22 @@ new MutationObserver(() => {
 
 render();
 void scan({ quiet: true });
+
+const passportLinkBtn = root.querySelector("[data-passport-btn]");
+async function refreshPassportFoot() {
+  if (!passportLinkBtn) return;
+  try {
+    const st = await getPassportStatus();
+    passportLinkBtn.textContent = st.signedIn ? `@${st.username}` : "通行证登录";
+    passportLinkBtn.classList.toggle("is-signed", st.signedIn);
+  } catch {
+    passportLinkBtn.textContent = "通行证登录";
+  }
+}
+passportLinkBtn?.addEventListener("click", () => {
+  window.LuminaPassport?.open?.();
+});
+window.addEventListener("lumina:passport-changed", () => {
+  void refreshPassportFoot();
+});
+void refreshPassportFoot();

@@ -15,7 +15,7 @@ import { mcpRoutes } from "./routes/mcp.routes.js";
 const app = Fastify({
   logger: {
     level: config.LOG_LEVEL,
-    redact: ["req.headers.authorization", "req.headers.cookie"],
+    redact: ["req.headers.authorization", "req.headers.cookie", 'req.headers["x-lumina-device-token"]'],
   },
   bodyLimit: 16 * 1024 * 1024,
   trustProxy: config.TRUST_PROXY,
@@ -32,6 +32,7 @@ await app.register(helmet, {
 
 await app.register(cors, {
   origin: corsOrigins.includes("*") ? true : corsOrigins,
+  exposedHeaders: ["X-Lumina-Tier", "Retry-After"],
 });
 
 app.setNotFoundHandler((_request, reply) =>
@@ -71,12 +72,12 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   });
 });
 
-const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v1.5.0-20261209";
+const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v1.7.0-20261209";
 
 app.get("/api/health", async () => ({
   ok: true,
   service: "lumina-backend",
-  version: "1.5.0",
+  version: "1.7.0",
   build: BUILD_RELEASE,
   time: new Date().toISOString(),
   syncConfigured: isDatabaseConfigured(),

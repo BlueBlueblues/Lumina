@@ -39,4 +39,42 @@ export const syncApi = {
       token,
     });
   },
+
+  passportRegister(payload, token) {
+    return apiFetch("/api/sync/passport/register", {
+      method: "POST",
+      body: payload,
+      token,
+    });
+  },
+
+  passportChallenge(payload) {
+    return apiFetch("/api/sync/passport/challenge", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  passportLogin(payload) {
+    return apiFetch("/api/sync/passport/login", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  passportMe(token) {
+    return apiFetch("/api/sync/passport/me", { token });
+  },
+
+  getShiguangState(token) {
+    return apiFetch("/api/sync/shiguang-state", { token });
+  },
+
+  putShiguangState(payload, token) {
+    return apiFetch("/api/sync/shiguang-state", {
+      method: "PUT",
+      body: payload,
+      token,
+    });
+  },
 };

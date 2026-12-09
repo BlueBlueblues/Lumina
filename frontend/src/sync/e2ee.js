@@ -135,3 +135,116 @@ export async function decryptMemoryPayload(remote, vaultKey) {
     original: bundle.original ?? null,
   };
 }
+
+
+function toHex(bytes) {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let out = "";
+  for (let i = 0; i < view.length; i += 1) {
+    out += view[i].toString(16).padStart(2, "0");
+  }
+  return out;
+}
+
+export function generateKdfSaltHex() {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return toHex(bytes);
+}
+
+/**
+ * Dual-derives client authVerifier (64 hex chars) and non-extractable AES-GCM-256 CryptoKey
+ * from username + passphrase + kdfSalt via PBKDF2-SHA256 (310k) -> HKDF domain separation.
+ * The raw passphrase never leaves the browser.
+ */
+export async function derivePassportMaterial(username, passphrase, kdfSaltHex) {
+  const cleanUser = String(username ?? "").trim().toLowerCase();
+  const rawPass = String(passphrase ?? "");
+  const cleanSalt = String(kdfSaltHex ?? "").trim().toLowerCase();
+  if (!cleanUser || !rawPass) throw new Error("用户名与口令不能为空。");
+  if (!/^[0-9a-f]{32,64}$/.test(cleanSalt)) throw new Error("无效的通行证盐值。");
+  const cryptoSubtle = globalThis.crypto?.subtle;
+  if (!cryptoSubtle) throw new Error("当前浏览器环境不支持 Web Crypto API。");
+
+  const encoder = new TextEncoder();
+  const baseKey = await cryptoSubtle.importKey(
+    "raw",
+    encoder.encode(rawPass),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"],
+  );
+  const pbkdf2Salt = encoder.encode(`lumina-passport-v1:${cleanSalt}:${cleanUser}`);
+  const masterBits = await cryptoSubtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: pbkdf2Salt,
+      iterations: PBKDF2_ITERATIONS,
+      hash: "SHA-256",
+    },
+    baseKey,
+    256,
+  );
+  const hkdfKey = await cryptoSubtle.importKey(
+    "raw",
+    masterBits,
+    { name: "HKDF" },
+    false,
+    ["deriveBits", "deriveKey"],
+  );
+  const authBits = await cryptoSubtle.deriveBits(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: new Uint8Array(0),
+      info: encoder.encode("lumina-passport-auth-v1"),
+    },
+    hkdfKey,
+    256,
+  );
+  const vaultKey = await cryptoSubtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: new Uint8Array(0),
+      info: encoder.encode("lumina-passport-e2ee-v1"),
+    },
+    hkdfKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  return {
+    authVerifier: toHex(new Uint8Array(authBits)),
+    vaultKey,
+  };
+}
+
+export async function encryptJsonString(data, vaultKey) {
+  const key = await resolveCryptoKey(vaultKey);
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const encoded = new TextEncoder().encode(JSON.stringify(data));
+  const cipherBuf = await globalThis.crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encoded,
+  );
+  return `${E2EE_PREFIX}${toBase64(iv)}.${toBase64(new Uint8Array(cipherBuf))}`;
+}
+
+export async function decryptJsonString(envelope, vaultKey) {
+  if (typeof envelope !== "string" || !envelope.startsWith(E2EE_PREFIX)) {
+    throw new Error("云端拾光数据格式无效或未加密。");
+  }
+  const body = envelope.slice(E2EE_PREFIX.length);
+  const dot = body.indexOf(".");
+  if (dot <= 0) throw new Error("密文格式损坏。");
+  const iv = fromBase64(body.slice(0, dot));
+  const ciphertext = fromBase64(body.slice(dot + 1));
+  const key = await resolveCryptoKey(vaultKey);
+  const plainBuf = await globalThis.crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    ciphertext,
+  );
+  return JSON.parse(new TextDecoder().decode(plainBuf));
+}

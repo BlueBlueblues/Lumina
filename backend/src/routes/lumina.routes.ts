@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { sentenceSources, streamGroundedText } from "../services/grounded-writing.js";
 import { config } from "../config.js";
 import { parseWith } from "../lib/parse.js";
-import { createRateLimiter, getSharedAiRateLimiter } from "../lib/rate-limit.js";
+import { createRateLimiter, getSharedAiRateLimiter, type RequestWithTier } from "../lib/rate-limit.js";
 import {
   luminaInferMoodRequestSchema,
   luminaObserveRequestSchema,
@@ -31,7 +31,7 @@ import {
 } from "../services/postcard.service.js";
 
 export const luminaRoutes: FastifyPluginAsync = async (app) => {
-  const rateLimit = getSharedAiRateLimiter(config.AI_RATE_LIMIT_PER_MINUTE, config.AI_DAILY_LIMIT);
+  const rateLimit = getSharedAiRateLimiter(config.AI_RATE_LIMIT_PER_MINUTE, config.AI_DAILY_LIMIT, { guestPerMinute: 15, guestDailyPerIp: 80, passportPerMinute: config.AI_RATE_LIMIT_PER_MINUTE });
   const imageRateLimit = createRateLimiter(
     config.IMAGE_RATE_LIMIT_PER_MINUTE,
     config.IMAGE_DAILY_LIMIT,
@@ -79,7 +79,7 @@ export const luminaRoutes: FastifyPluginAsync = async (app) => {
     const controller=new AbortController();
     const abort=()=>controller.abort();
     reply.hijack();
-    reply.raw.writeHead(200,{"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-store","X-Accel-Buffering":"no"});
+    reply.raw.writeHead(200,{"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-store","X-Accel-Buffering":"no","X-Lumina-Tier":(request as RequestWithTier).luminaTier||"guest"});
     reply.raw.on("close",abort);
     const heartbeat=setInterval(()=>{if(!reply.raw.destroyed)reply.raw.write(": keepalive\n\n");},15_000); heartbeat.unref();
     const send=(event:string,data:unknown)=>{if(!reply.raw.destroyed)reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);};
@@ -147,6 +147,7 @@ export const luminaRoutes: FastifyPluginAsync = async (app) => {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Accel-Buffering": "no",
+      "X-Lumina-Tier": (request as RequestWithTier).luminaTier || "guest",
     });
     reply.raw.on("close", abort);
     const heartbeat = setInterval(() => {

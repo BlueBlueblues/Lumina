@@ -154,22 +154,96 @@
 
     initSparkles(w, h);
     for (const fish of fishes) {
-      fish.x *= w / oldWidth;
-      fish.y *= h / oldHeight;
+      const sx = w / oldWidth;
+      const sy = h / oldHeight;
+      fish.x *= sx;
+      fish.y *= sy;
+      if (Array.isArray(fish.joints)) {
+        for (const j of fish.joints) {
+          j.x *= sx;
+          j.y *= sy;
+        }
+      }
     }
     drops.length = rainRipples.length = touchRipples.length = 0;
+  }
+
+  /* 12 节角约束脊椎 + 仿生锦鲤宽度包络（借鉴 MIT: animal-proc-anim / fishdraw / ascii-koi） */
+  const SPINE_WIDTHS = [0.135, 0.215, 0.23, 0.21, 0.178, 0.146, 0.114, 0.084, 0.058, 0.039, 0.024, 0.014];
+  const KOI_VARIETIES = [
+    { name: 'kohaku',  base: ['#fbf4e6', '#e6dac1'], spots: ['#dc5430', '#c43e22'], fin: '#f7ecda', patches: [0.16, 0.42, 0.70] },
+    { name: 'yamabuki',base: ['#fae09c', '#dfb054'], spots: ['#e3942e'], fin: '#fcecc4', patches: [0.24, 0.56] },
+    { name: 'tancho',  base: ['#fcf9f2', '#e2ded2'], spots: ['#cf342a'], fin: '#f8f3ea', patches: [] },
+    { name: 'sanke',   base: ['#faf1df', '#dfd3be'], spots: ['#dc512e', '#32383e'], fin: '#f5ead6', patches: [0.18, 0.44, 0.68] },
+    { name: 'asagi',   base: ['#e6e1d3', '#607378'], spots: ['#d96543'], fin: '#dce5e4', patches: [0.30, 0.62] },
+    { name: 'kohaku2', base: ['#f9efe0', '#e4d5bc'], spots: ['#df6938', '#bd4227'], fin: '#f5e8d4', patches: [0.14, 0.48, 0.74] },
+    { name: 'kin',     base: ['#f6cf78', '#c68d3a'], spots: ['#7d562d'], fin: '#fae3ae', patches: [0.28, 0.60] },
+  ];
+
+  function constrainSpineAngle(cur, prev, maxBend) {
+    const diff = angleDiff(prev, cur);
+    return prev + clamp(diff, -maxBend, maxBend);
   }
 
   function makeFish(index) {
     const top = waterTop;
     const x = width * (.09 + (index + .5) * .82 / colors.length);
+    const y = index < 4 ? rand(top + 48, laneBottom) : rand(top + 65, Math.max(top + 70, bankAt(x) - 42));
+    const dir = rand(0, tau);
+    const length = rand(48, 68);
+    const segLen = length * 0.088;
+    const joints = [];
+    for (let k = 0; k < 12; k++) {
+      joints.push({
+        x: x - Math.cos(dir) * k * segLen,
+        y: y - Math.sin(dir) * k * segLen,
+      });
+    }
+    const variety = KOI_VARIETIES[index % KOI_VARIETIES.length];
+    const blotches = variety.patches.map((t, idx) => ({
+      t,
+      side: idx % 2 === 0 ? -1 : 1,
+      rx: rand(0.10, 0.16),
+      ry: rand(0.065, 0.105),
+      rot: rand(-0.42, 0.42),
+      color: variety.spots[idx % variety.spots.length],
+    }));
+    if (variety.name === 'sanke') {
+      blotches.push({ t: 0.36, side: 1, rx: 0.055, ry: 0.045, rot: 0.2, color: '#292e33' });
+      blotches.push({ t: 0.61, side: -1, rx: 0.05, ry: 0.04, rot: -0.3, color: '#292e33' });
+    }
     return {
-      x, y: index < 4 ? rand(top + 48, laneBottom) : rand(top + 65, Math.max(top + 70, bankAt(x) - 42)),
-      length: rand(44, 64), direction: rand(0, tau), turn: rand(0, tau),
-      speed: 16, cruise: rand(19, 39), phase: rand(0, tau), tail: 1,
+      x, y,
+      length, direction: dir, turn: dir,
+      speed: 16, cruise: rand(19, 38), phase: rand(0, tau), tail: 1,
       wander: rand(.5, 2.8), pause: 0, reaction: 0, burst: false, lane: index < 4,
       color: colors[index],
+      variety,
+      blotches,
+      joints,
     };
+  }
+
+  function resolveSpine(fish, length) {
+    const joints = fish.joints;
+    const segLen = length * 0.088;
+    const headSway = Math.sin(fish.phase) * 0.032 * fish.tail;
+    joints[0].x = fish.x;
+    joints[0].y = fish.y;
+    let prevAngle = fish.direction + headSway;
+    for (let i = 1; i < joints.length; i++) {
+      const dx = joints[i].x - joints[i - 1].x;
+      const dy = joints[i].y - joints[i - 1].y;
+      const rawAng = (dx * dx + dy * dy) > 1e-4 ? Math.atan2(dy, dx) : prevAngle + Math.PI;
+      const anchorAng = prevAngle + Math.PI;
+      let ang = constrainSpineAngle(rawAng, anchorAng, 0.34);
+      // 沿尾柄向后渐强正弦摆尾
+      const waveAmp = (i >= 5 ? ((i - 4) / 7) * 0.068 * fish.tail : 0);
+      ang += Math.sin(fish.phase - i * 0.56) * waveAmp;
+      joints[i].x = joints[i - 1].x + Math.cos(ang) * segLen;
+      joints[i].y = joints[i - 1].y + Math.sin(ang) * segLen;
+      prevAngle = ang - Math.PI;
+    }
   }
 
   function updateFish(fish, dt) {
@@ -178,7 +252,7 @@
     fish.wander -= dt;
     if (fish.wander <= 0 && !fish.reaction) {
       fish.turn = fish.direction + rand(-1.5, 1.5);
-      fish.cruise = rand(19, 39);
+      fish.cruise = rand(19, 38);
       fish.wander = rand(1.4, 4.8);
       if (Math.random() < .24) fish.pause = rand(.55, 1.45);
     }
@@ -215,73 +289,216 @@
     fish.x = clamp(fish.x + Math.cos(fish.direction) * fish.speed * dt, left, right);
     fish.y = clamp(fish.y + Math.sin(fish.direction) * fish.speed * dt, ceiling, bottom);
     fish.tail = approach(fish.tail, fish.reaction ? 1.75 : fish.pause ? .38 : 1, 6, dt);
-    fish.phase += (3 + fish.speed * .09) * dt;
+    fish.phase += (3.1 + fish.speed * .10) * dt;
+    resolveSpine(fish, size);
   }
 
   function fishSize(fish) {
     return fish.length * (width <= 640 ? .83 : 1);
   }
 
+  function spineNormals(joints, length) {
+    const leftPts = [];
+    const rightPts = [];
+    for (let i = 0; i < joints.length; i++) {
+      const a = i === 0 ? joints[0] : joints[i - 1];
+      const b = i === joints.length - 1 ? joints[i] : joints[i + 1];
+      const ang = Math.atan2(a.y - b.y, a.x - b.x);
+      const nx = -Math.sin(ang);
+      const ny = Math.cos(ang);
+      const w = SPINE_WIDTHS[i] * length;
+      leftPts.push({ x: joints[i].x + nx * w, y: joints[i].y + ny * w, ang });
+      rightPts.push({ x: joints[i].x - nx * w, y: joints[i].y - ny * w, ang });
+    }
+    return { leftPts, rightPts };
+  }
+
+  function traceBodyPath(targetCtx, joints, leftPts, rightPts, ox = 0, oy = 0) {
+    const head = joints[0];
+    const headAng = Math.atan2(head.y - joints[1].y, head.x - joints[1].x);
+    const snoutX = head.x + Math.cos(headAng) * Math.hypot(leftPts[0].x - rightPts[0].x, leftPts[0].y - rightPts[0].y) * 0.56;
+    const snoutY = head.y + Math.sin(headAng) * Math.hypot(leftPts[0].x - rightPts[0].x, leftPts[0].y - rightPts[0].y) * 0.56;
+    targetCtx.beginPath();
+    targetCtx.moveTo(snoutX + ox, snoutY + oy);
+    targetCtx.quadraticCurveTo(leftPts[0].x + ox, leftPts[0].y + oy, leftPts[1].x + ox, leftPts[1].y + oy);
+    for (let i = 1; i < leftPts.length - 1; i++) {
+      const mx = (leftPts[i].x + leftPts[i + 1].x) * 0.5 + ox;
+      const my = (leftPts[i].y + leftPts[i + 1].y) * 0.5 + oy;
+      targetCtx.quadraticCurveTo(leftPts[i].x + ox, leftPts[i].y + oy, mx, my);
+    }
+    const tailTip = joints[joints.length - 1];
+    targetCtx.lineTo(tailTip.x + ox, tailTip.y + oy);
+    for (let i = rightPts.length - 1; i >= 1; i--) {
+      const mx = (rightPts[i].x + rightPts[i - 1].x) * 0.5 + ox;
+      const my = (rightPts[i].y + rightPts[i - 1].y) * 0.5 + oy;
+      targetCtx.quadraticCurveTo(rightPts[i].x + ox, rightPts[i].y + oy, mx, my);
+    }
+    targetCtx.quadraticCurveTo(rightPts[0].x + ox, rightPts[0].y + oy, snoutX + ox, snoutY + oy);
+    targetCtx.closePath();
+  }
+
+  function drawFin(rootX, rootY, baseAng, side, reach, breadth, finColor, flutter) {
+    const sweep = baseAng + side * (1.88 + flutter * 0.16);
+    const tipX = rootX + Math.cos(sweep) * reach;
+    const tipY = rootY + Math.sin(sweep) * reach;
+    const perp = sweep + side * Math.PI * 0.45;
+    const c1x = rootX + Math.cos(sweep - side * 0.35) * reach * 0.62 + Math.cos(perp) * breadth * 0.4;
+    const c1y = rootY + Math.sin(sweep - side * 0.35) * reach * 0.62 + Math.sin(perp) * breadth * 0.4;
+    const c2x = rootX + Math.cos(sweep + side * 0.45) * reach * 0.52 - Math.cos(perp) * breadth * 0.72;
+    const c2y = rootY + Math.sin(sweep + side * 0.45) * reach * 0.52 - Math.sin(perp) * breadth * 0.72;
+
+    ctx.save();
+    ctx.globalAlpha = 0.54;
+    ctx.fillStyle = finColor;
+    ctx.beginPath();
+    ctx.moveTo(rootX, rootY);
+    ctx.quadraticCurveTo(c1x, c1y, tipX, tipY);
+    ctx.quadraticCurveTo(c2x, c2y, rootX, rootY);
+    ctx.fill();
+
+    // 细腻半透明鳍条（MIT fishdraw 思路）
+    ctx.globalAlpha = 0.24;
+    ctx.strokeStyle = 'rgba(255, 252, 240, 0.85)';
+    ctx.lineWidth = 0.65;
+    for (const r of [0.28, 0.52, 0.76]) {
+      const rx = rootX + (tipX - rootX) * r + (c2x - c1x) * (0.28 - r * 0.15);
+      const ry = rootY + (tipY - rootY) * r + (c2y - c1y) * (0.28 - r * 0.15);
+      ctx.beginPath();
+      ctx.moveTo(rootX, rootY);
+      ctx.lineTo(rx, ry);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawFish(fish) {
     const length = fishSize(fish);
-    const wag = Math.sin(fish.phase) * fish.tail * .11;
+    if (!fish.joints) resolveSpine(fish, length);
+    const joints = fish.joints;
+    const { leftPts, rightPts } = spineNormals(joints, length);
+    const flutter = Math.sin(fish.phase) * fish.tail;
+    const finColor = fish.variety?.fin || fish.color[0];
 
-    // 晴天暖光下，鱼身在池底投出柔和偏移水影
-    if (sun > .18) {
-      ctx.save();
-      ctx.translate(fish.x + 8 * sun, fish.y + 11 * sun);
-      ctx.rotate(fish.direction);
-      ctx.scale(length * .96, length * .96);
-      ctx.globalAlpha = .22 * sun;
-      ctx.fillStyle = '#06241f';
-      ctx.beginPath();
-      ctx.moveTo(.53, 0);
-      ctx.bezierCurveTo(.48, -.24, .08, -.26, -.46, wag);
-      ctx.bezierCurveTo(.05, .26, .48, .24, .53, 0);
-      ctx.fill();
-      ctx.restore();
-    }
-
+    // 1. 池底投影（晴天更浓，阴雨柔和，随真实 12 节弯曲）
+    const shadowStrength = 0.14 + sun * 0.14;
+    const sxOff = 6 + sun * 5;
+    const syOff = 9 + sun * 6;
     ctx.save();
-    ctx.translate(fish.x, fish.y);
-    ctx.rotate(fish.direction);
-    ctx.scale(length, length);
-
-    // Dappled patches follow the curved body.
-    ctx.globalAlpha = .92;
-    ctx.beginPath();
-    ctx.moveTo(.53, 0);
-    ctx.bezierCurveTo(.48,-.24,.08,-.26,-.46,wag);
-    ctx.bezierCurveTo(.05,.26,.48,.24,.53,0);
-    ctx.fillStyle = fish.color[0];
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    ctx.fillStyle = fish.color[1];
-    ctx.beginPath();
-    ctx.ellipse(.29, -.054, .16, .11, -.4, 0, tau);
-    ctx.ellipse(-.13, .06, .17, .115, .37, 0, tau);
+    ctx.globalAlpha = shadowStrength;
+    ctx.fillStyle = '#06201c';
+    traceBodyPath(ctx, joints, leftPts, rightPts, sxOff, syOff);
     ctx.fill();
     ctx.restore();
 
-    ctx.fillStyle = fish.color[0];
-    ctx.globalAlpha = .72;
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(.10, side * .17, .14, .048, side * (-.61 + wag), 0, tau);
-      ctx.fill();
-    }
+    // 2. 胸鳍与腹鳍（挂在弯曲躯干的第 2、5 节）
+    const pAnchor = joints[2];
+    const pAng = Math.atan2(joints[1].y - joints[3].y, joints[1].x - joints[3].x);
+    drawFin(pAnchor.x, pAnchor.y, pAng, -1, length * 0.22, length * 0.09, finColor, flutter);
+    drawFin(pAnchor.x, pAnchor.y, pAng,  1, length * 0.22, length * 0.09, finColor, -flutter);
+
+    const vAnchor = joints[5];
+    const vAng = Math.atan2(joints[4].y - joints[6].y, joints[4].x - joints[6].x);
+    drawFin(vAnchor.x, vAnchor.y, vAng, -1, length * 0.125, length * 0.055, finColor, flutter * 0.7);
+    drawFin(vAnchor.x, vAnchor.y, vAng,  1, length * 0.125, length * 0.055, finColor, -flutter * 0.7);
+
+    // 3. 轻盈飘逸的双叶半透明尾鳍（从第 9-11 节自然甩出）
+    const tRoot = joints[10];
+    const tTip = joints[11];
+    const tAng = Math.atan2(tTip.y - tRoot.y, tTip.x - tRoot.x);
+    const tailLen = length * 0.25;
+    const spread = 0.34;
+    const lTipX = tTip.x + Math.cos(tAng + spread) * tailLen;
+    const lTipY = tTip.y + Math.sin(tAng + spread) * tailLen;
+    const rTipX = tTip.x + Math.cos(tAng - spread) * tailLen;
+    const rTipY = tTip.y + Math.sin(tAng - spread) * tailLen;
+    const notchX = tTip.x + Math.cos(tAng) * tailLen * 0.56;
+    const notchY = tTip.y + Math.sin(tAng) * tailLen * 0.56;
+
+    ctx.save();
+    ctx.globalAlpha = 0.62;
+    ctx.fillStyle = finColor;
     ctx.beginPath();
-    ctx.moveTo(-.30, wag * .5);
-    ctx.quadraticCurveTo(-.55,wag * .75,-.70,wag * 1.5 - .135);
-    ctx.quadraticCurveTo(-.66,wag * 1.5,-.76,wag * 1.5 + .13);
-    ctx.quadraticCurveTo(-.51,wag,-.30,wag * .5);
+    ctx.moveTo(tRoot.x, tRoot.y);
+    ctx.quadraticCurveTo(tTip.x + Math.cos(tAng + 0.55) * tailLen * 0.5, tTip.y + Math.sin(tAng + 0.55) * tailLen * 0.5, lTipX, lTipY);
+    ctx.quadraticCurveTo(notchX, notchY, rTipX, rTipY);
+    ctx.quadraticCurveTo(tTip.x + Math.cos(tAng - 0.55) * tailLen * 0.5, tTip.y + Math.sin(tAng - 0.55) * tailLen * 0.5, tRoot.x, tRoot.y);
+    ctx.closePath();
     ctx.fill();
-    ctx.globalAlpha = .88;
-    ctx.fillStyle = '#2a302a';
-    for (const y of [-.085, .085]) {
+    ctx.globalAlpha = 0.22;
+    ctx.strokeStyle = 'rgba(255, 252, 240, 0.85)';
+    ctx.lineWidth = 0.7;
+    for (const s of [-0.24, -0.08, 0.08, 0.24]) {
       ctx.beginPath();
-      ctx.arc(.40, y, .023, 0, tau);
+      ctx.moveTo(tRoot.x, tRoot.y);
+      ctx.lineTo(tTip.x + Math.cos(tAng + s) * tailLen * 0.84, tTip.y + Math.sin(tAng + s) * tailLen * 0.84);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. 主躯干渐变（头部微暖亮 → 尾部柔和过渡）+ 裁切有机花斑
+    ctx.save();
+    traceBodyPath(ctx, joints, leftPts, rightPts, 0, 0);
+    const bodyGrad = ctx.createLinearGradient(joints[0].x, joints[0].y, joints[11].x, joints[11].y);
+    bodyGrad.addColorStop(0, fish.variety?.base?.[0] || fish.color[0]);
+    bodyGrad.addColorStop(1, fish.variety?.base?.[1] || fish.color[1]);
+    ctx.globalAlpha = 0.94;
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    ctx.clip();
+    // 丹顶（Tancho）额头朱红圆印，其余品种交错马鞍斑块
+    if (fish.variety?.name === 'tancho') {
+      const hAng = Math.atan2(joints[0].y - joints[1].y, joints[0].x - joints[1].x);
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = fish.variety.spots[0];
+      ctx.beginPath();
+      ctx.ellipse(joints[0].x + Math.cos(hAng) * length * 0.02, joints[0].y + Math.sin(hAng) * length * 0.02, length * 0.085, length * 0.072, hAng, 0, tau);
+      ctx.fill();
+    } else if (fish.blotches?.length) {
+      for (const b of fish.blotches) {
+        const idx = clamp(Math.round(b.t * 10), 0, 10);
+        const j = joints[idx];
+        const jAng = Math.atan2(joints[Math.max(0, idx - 1)].y - joints[idx + 1].y, joints[Math.max(0, idx - 1)].x - joints[idx + 1].x);
+        const nx = -Math.sin(jAng) * b.side;
+        const ny = Math.cos(jAng) * b.side;
+        const shift = SPINE_WIDTHS[idx] * length * 0.36;
+        ctx.globalAlpha = 0.90;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.ellipse(j.x + nx * shift, j.y + ny * shift, length * b.rx, length * b.ry, jAng + b.rot, 0, tau);
+        ctx.fill();
+      }
+    }
+
+    // 沿脊背一条细微水面高光脊线，增加立体肉感与通透水润感
+    ctx.globalAlpha = 0.28 + sun * 0.14;
+    ctx.strokeStyle = '#fffdf5';
+    ctx.lineWidth = Math.max(1.2, length * 0.042);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(joints[0].x, joints[0].y);
+    for (let i = 1; i <= 7; i++) ctx.lineTo(joints[i].x, joints[i].y);
+    ctx.stroke();
+    ctx.restore();
+
+    // 5. 精致双眼（带微小高光反光点，贴合头部轮廓）
+    const hAng = Math.atan2(joints[0].y - joints[1].y, joints[0].x - joints[1].x);
+    const eNx = -Math.sin(hAng), eNy = Math.cos(hAng);
+    const eyeF = length * 0.045;
+    const eyeS = length * 0.095;
+    ctx.save();
+    for (const s of [-1, 1]) {
+      const ex = joints[0].x + Math.cos(hAng) * eyeF + eNx * eyeS * s;
+      const ey = joints[0].y + Math.sin(hAng) * eyeF + eNy * eyeS * s;
+      ctx.fillStyle = '#202624';
+      ctx.globalAlpha = 0.86;
+      ctx.beginPath();
+      ctx.arc(ex, ey, Math.max(1.2, length * 0.022), 0, tau);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.arc(ex + 0.5, ey - 0.5, Math.max(0.5, length * 0.008), 0, tau);
       ctx.fill();
     }
     ctx.restore();

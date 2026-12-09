@@ -64,3 +64,7 @@
 - **Source**: Lucide Icons (`https://lucide.dev` / `lucide-icons/lucide`, inline SVG paths in `frontend/src/lumina-icons.js`, `frontend/src/poolside-capsule.js`, `frontend/index.html`, and `recall-workspace/src/Workspace.vue`)
 - **License**: ISC License (MIT-equivalent; attribution retained in repository notices)
 - **Usage**: Unified 1.85px-stroke monochrome linear icons across mood bar, poolside soundscape capsule, voice dictation controls, Shiguang companion & workshop cards, and evidence recall actions.
+
+### 6. Procedural Koi Spine & Agent Memory Patterns
+- **Koi Spine & Fin Kinematics**: `argonautcode/animal-proc-anim` (MIT License, 12-joint angle-constrained spine resolution) and `LingDong-/fishdraw` (MIT License, curved fin-ray shading), adapted in `frontend/src/koi_interactive.js`.
+- **Personal Agent Memory & Quiet Action UX**: `LibreChat-AI/LibreChat` (MIT License, borderless editable memory rows and hover/intent-gated actions), `mem0ai/mem0` (Apache-2.0 License, atomic user-fact memory extraction discipline), and `excalidraw/excalidraw` (MIT License, client-side Web Crypto zero-knowledge sync design), adapted in `frontend/src/storage/shiguang-store.js`, `frontend/src/shiguang-companion.js`, and `frontend/src/sync/passport.js`.

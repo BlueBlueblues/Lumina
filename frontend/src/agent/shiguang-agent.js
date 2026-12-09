@@ -1,5 +1,6 @@
 import { emotionTrajectory, findEmotionalAnchor, localDay, recordOriginals } from "./emotion-trajectory.js";
 import { scanFamilyMemories } from "./memory-scanner.js";
+import { getDeviceAuthHeader } from "../sync/passport.js";
 
 const DAY = 86_400_000;
 const CLINICAL_GUARD = /抑郁症?|焦虑症?|躁郁症?|双相情感障碍|精神分裂|创伤后应激|惊恐障碍|强迫症/g;
@@ -395,7 +396,7 @@ async function callSoulChat({
     try {
       const streamRes = await fetchImpl("/api/lumina/shiguang/chat/stream", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
         body: payload,
         signal,
       });
@@ -414,7 +415,7 @@ async function callSoulChat({
   }
   const res = await fetchImpl("/api/lumina/shiguang/chat", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
     body: payload,
     signal,
   });
@@ -712,7 +713,7 @@ export async function runShiguangTurn({
         sentBytes += utf8Bytes(raw);
         const res = await fetchImpl(`/api/recall/${endpoint}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
           body: raw,
         });
         if (!res.ok) throw new Error(`核验服务返回 ${res.status}`);
