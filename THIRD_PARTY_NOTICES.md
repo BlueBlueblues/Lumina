@@ -57,7 +57,8 @@
 | **界面视差背景与窗框层（8 张）** | 场景与深度图：`2bfacad019b0f4b46ea4.webp` / `01a1e93f93044eb83edf.webp`、`61c3b278b906b3758b09.webp` / `4c08446ae4f1b7a88cd6.webp`、`2f1ba213bd48c9aac4e7.webp` / `b52695080b41c10c8881.webp`；窗框前景/外景：`464c8a864a86fa70cb0c.webp`、`3c26bfe7493d2e6d8d36.webp` | 团队为本项目界面定制制作并生成对应深度图，转码为 WebP | 仅作记录/回看/档案页轻量视差氛围背景 |
 | **水池氛围主题背景层（3 张）** | `0311bec7df5d5eae1450.webp`（底层）、`fe37fcb84dfebc2fa3a7.webp`（前景层）、`52072ecacfb54f79a84e.webp`（水面层） | 仅作竞赛原型演示主题的静态氛围图层；系统已实现主题资源与核心逻辑解耦，正式发行时可按需替换主题资源包 | 分离前/后/水面三层 WebP 用于水波交互 |
 | **「拾光」个人记忆智能体 7 态立绘与头像（9 张）** | `shiguang/shiguang-calm.webp`、`shiguang/shiguang-care.webp`、`shiguang/shiguang-listen.webp`、`shiguang/shiguang-think.webp`、`shiguang/shiguang-verified.webp`、`shiguang/shiguang-stop.webp`、`shiguang/shiguang-offline.webp`、`shiguang/shiguang-badge-128.webp`、`shiguang/shiguang-badge-256.webp` | 团队原创角色设定，由 AI 辅助生成后经团队手工去底抠图、修边与 WebP 压缩（本项目专属原创演示角色资产，未盗用任何第三方商业/二游 IP） | 「拾光」7 状态立绘联动与底栏圆形悬浮徽章 |
-| **池畔伴写环境白噪音（2 段）** | `audio/rain.mp3`（细雨）、`audio/stream.mp3`（溪水） | 竞赛原型演示用免版税环境音效（系统已内置 Web Audio 粉红噪声程序化合成兜底，正式商业发行前可无痛替换自有实录音源） | 池畔伴写胶囊无缝交叉淡入循环白噪音 |
+| **池畔伴写环境白噪音（2 段）** | `audio/rain.mp3`（细雨）、`audio/stream.mp3`（溪水） | 竞赛原型演示用免版税环境音效（系统已内置 Web Audio 粉红噪声程序化合成兜底，正式商业发行前可无痛替换自有实录音源） | 池畔伴写液态乐匣双路独立混音与 10 秒呼吸起伏 |
+| **池畔伴写纯音乐曲库（6 首）** | `audio/suite-01.mp3`（池畔暮雪）、`audio/suite-02.mp3`（松风清音）、`audio/suite-03.mp3`（竹影微澜）、`audio/suite-04.mp3`（晚亭清弦）、`audio/suite-05.mp3`（旧时光年）、`audio/suite-06.mp3`（暮雨回响） | 团队原创演奏录制与后期合成混音纯乐资产（96kbps 立体声无标签重编码，随页面按需 HTTP Range 流式点播，不写入离线外壳预缓存；本地另支持 IndexedDB 导入用户自有音频） | 「池畔伴写 · 液态乐匣」默认伴写纯乐列表 |
 | **封面静帧与开场过渡视频（2 个）** | `633ec9112ae35c051bd7.jpg`、`6fb21e6599e1124abc38.mp4` | AI 辅助生成的秋日巷口黄昏过场素材（仅作参赛演示开场氛围，非核心算法组件；如公开商业分发应按规范保留生成标识或替换为实拍空镜） | 封面开场 3 秒过场与落定静帧 |
 
 ### 5. UI Linear Icons — Lucide Geometry
@@ -78,3 +79,12 @@
 - **Server-Proxied Cloud ASR & Vision Model Routing**:
   - Speech Recognition (`POST /api/lumina/asr/transcribe`): `FunAudioLLM/SenseVoiceSmall` via SiliconFlow OpenAI-compatible transcription API, with automatic client fallback to local `Xenova/whisper-tiny` Web Worker (`0` audio upload when offline or in local-only mode).
   - Multimodal Photo Observation (`POST /api/lumina/observe`): `Qwen/Qwen3-VL-8B-Instruct` via configurable server-side `VISION_*` client routing, paired with Zhipu GLM chat/recall inference.
+
+### 8. Liquid-Glass Dual-Track Music & Ambient Player Patterns (V1.8b)
+- **Floating Capsule, Dual-Track Mixer & Liquid-Glass Morphology**:
+  - `DIYgod/APlayer` floating mini-capsule & compact drawer controls (`MIT License`, https://github.com/DIYgod/APlayer)
+  - `remvze/moodist` multi-channel ambient mixer, 250ms transition fades, and 10s cosine breathing oscillation (`MIT License`, https://github.com/remvze/moodist)
+  - `0kzh/glisse` three-tier translucent glass tokens, directional rim highlights, and dark-mode specular attenuation (`MIT License`, https://github.com/0kzh/glisse)
+  - `bilalgursen/liquid-glass` popover morphing & expanding range lens slider (`MIT License`, https://github.com/bilalgursen/liquid-glass)
+  - `XiangZi7/MiraiPlayer` bottom progress spectrum micro-bars & `fraustiz/LiquidMusic` 999px capsule safe-padding / `prefers-reduced-transparency` pattern references
+  - Implemented cleanly in vanilla JS + Web Audio (`frontend/src/poolside-capsule.js` & `frontend/src/poolside-capsule.css`).
