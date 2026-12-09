@@ -22,10 +22,12 @@
 <meta name="description" content="光影志是一个本地优先的图文日记：拍照、标心情、写几句，回看时能按时间翻，也能看心情和地点落在哪儿。记录只存在这台设备上。">
 
 
-<meta name="theme-color" content="#f6f3ec">
+<meta name="theme-color" content="#1b4332">
 
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23171b21'/%3E%3Ctext x='16' y='23' font-family='Songti SC,SimSun,serif' font-size='19' fill='%23f6f3ec' text-anchor='middle'%3E光%3C/text%3E%3C/svg%3E">
+
+<link rel="manifest" href="/manifest.webmanifest">
 
 
 <link rel="stylesheet" href="/assets/7dd63d097f0926a2086c.css?v=20261126-wxz">
@@ -55,7 +57,7 @@
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261207-v3">
 
 <!-- button-ui start -->
-<link rel="stylesheet" href="./src/button-ui.css?v=20261208-lg2">
+<link rel="stylesheet" href="./src/button-ui.css?v=20261208-v15b">
 </head>
 
 
@@ -3982,18 +3984,18 @@
       <section class="mcpCol" aria-label="MCP 只读授权沙箱">
         <h3>2. MCP 只读授权与沙箱实测</h3>
         <div class="mcpPolicyBox">
-          <label class="mcpCheck"><input type="checkbox" id="mcpReadOnlyToggle" checked> 启用本页的 MCP <b>只读演示</b></label>
+          <label class="mcpCheck"><input type="checkbox" id="mcpReadOnlyToggle" checked> 启用空间 MCP <b>只读授权</b>（关闭即由服务端拒绝）</label>
           <div class="mcpPolicyRow">
-            <label for="mcpScopeSelect">演示范围</label>
+            <label for="mcpScopeSelect">授权读取范围</label>
             <select id="mcpScopeSelect">
               <option value="7d">最近 7 天记录</option>
               <option value="30d" selected>最近 30 天记录</option>
-              <option value="all">全部本地时间范围</option>
+              <option value="all">全部云端记录</option>
             </select>
           </div>
-          <label class="mcpCheck"><input type="checkbox" id="mcpExcludeDemoToggle" checked> 模拟排除合成示例</label>
-          <p>本地设置仅用于沙箱演示。撤销外部访问请在凭据签发处撤销或轮换 Bearer token。</p>
-          <div class="mcpLockPill">🔒 当前服务仅提供只读工具</div>
+          <label class="mcpCheck"><input type="checkbox" id="mcpExcludeDemoToggle" checked> 排除示例与演示记录</label>
+          <p id="mcpPolicySyncNote">开启云同步后自动落库至服务端 PostgreSQL，在 <code>/api/mcp</code> 实时强校验。</p>
+          <div class="mcpLockPill">🔒 服务端强制只读与时间范围隔离</div>
         </div>
 
         <div class="mcpToolBadges" id="mcpToolBadges"></div>
@@ -4222,7 +4224,7 @@
 <link rel="stylesheet" href="./recall-assets/style.css?v=20261208-shiguang">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261208-shiguang-phase-two"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261209-onnx"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261207-v3"></script>
@@ -4238,10 +4240,10 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 }
 </script>
 <link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
-<script type="module" src="./src/mcp-privacy-panel.js?v=20261207-v4"></script>
+<script type="module" src="./src/mcp-privacy-panel.js?v=20261208-v15"></script>
 <script type="module" src="./src/voice-input.js?v=20261208-agent2"></script>
-<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261208-lg2">
-<script type="module" src="./src/shiguang-companion.js?v=20261208-lg2"></script>
+<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261208-v15">
+<script type="module" src="./src/shiguang-companion.js?v=20261209-v15s"></script>
 <script defer src="./src/button-ui.js?v=20261208-lg2"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261208-lg2"></script>
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261208-lg2">

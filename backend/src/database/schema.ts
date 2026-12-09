@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS sync_vaults (
 );
 
 ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS e2ee_enabled boolean NOT NULL DEFAULT false;
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS mcp_readonly_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS mcp_scope text NOT NULL DEFAULT '30d' CHECK (mcp_scope IN ('all', '30d', '7d'));
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS mcp_exclude_demo boolean NOT NULL DEFAULT true;
 
 CREATE TABLE IF NOT EXISTS sync_devices (
   id uuid PRIMARY KEY,

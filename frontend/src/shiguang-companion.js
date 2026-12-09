@@ -16,7 +16,7 @@ root.innerHTML = [
   '</button>',
   '<section class="sg-panel" id="shiguang-panel" hidden>',
   '<header class="sg-hero">',
-  '  <div class="sg-stage" aria-hidden="true"></div>',
+  '  <div class="sg-stage" aria-hidden="true"><span class="sg-stage-zzz"><span>z</span><span>Z</span><span>z</span></span></div>',
   '  <div class="sg-hero-info">',
   '    <div class="sg-hero-top">',
   '      <div class="sg-title-wrap"><strong class="sg-title">拾光</strong><span class="sg-state-pill" data-state-pill>平和</span></div>',
@@ -144,6 +144,12 @@ function scrollThreadBottom() {
   streamEl.scrollTop = streamEl.scrollHeight;
 }
 
+function moodBandLabel(v) {
+  if (v >= 0.22) return "明亮";
+  if (v <= -0.2) return "偏低";
+  return "平稳";
+}
+
 function renderSparklineSvg(spark) {
   if (!spark?.series?.length) return null;
   const wrap = document.createElement("div");
@@ -152,37 +158,111 @@ function renderSparklineSvg(spark) {
   head.className = "sg-spark-head";
   const firstL = spark.series[0].label;
   const lastL = spark.series.at(-1).label;
-  head.innerHTML = `<span>近 ${spark.series.length} 天心情起伏（${firstL}–${lastL}）</span><span>平日基线 ${spark.baseline >= 0 ? "+" : ""}${spark.baseline.toFixed(2)}</span>`;
+  const baseBand = moodBandLabel(spark.baseline);
+  head.innerHTML = `<span>近 ${spark.series.length} 天心情起伏（${firstL}–${lastL}）</span><span>近期状态：${baseBand}</span>`;
   wrap.append(head);
 
   const w = 310;
-  const h = 54;
-  const padX = 10;
-  const padY = 8;
+  const h = 72;
+  const padL = 34;
+  const padR = 12;
+  const padT = 10;
+  const padB = 10;
   const xAt = (idx) => spark.series.length === 1
-    ? w / 2
-    : padX + (idx / (spark.series.length - 1)) * (w - padX * 2);
-  const yAt = (v) => padY + ((1 - Math.max(-1, Math.min(1, v))) / 2) * (h - padY * 2);
+    ? (padL + (w - padR)) / 2
+    : padL + (idx / (spark.series.length - 1)) * (w - padL - padR);
+  const yAt = (v) => padT + ((1 - Math.max(-1, Math.min(1, v))) / 2) * (h - padT - padB);
 
+  const yHigh = yAt(0.65).toFixed(1);
+  const yMid = yAt(0).toFixed(1);
+  const yLow = yAt(-0.65).toFixed(1);
   const baseY = yAt(spark.baseline).toFixed(1);
-  const emaPts = spark.series.map((d, i) => `${xAt(i).toFixed(1)},${yAt(d.ema).toFixed(1)}`).join(" ");
+  const pts = spark.series.map((d, i) => [xAt(i), yAt(d.ema)]);
+  const emaPts = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const areaPts = pts.length >= 2
+    ? `${pts[0][0].toFixed(1)},${(h - padB).toFixed(1)} ${emaPts} ${pts.at(-1)[0].toFixed(1)},${(h - padB).toFixed(1)}`
+    : "";
   const dots = spark.series.map((d, i) => {
     const cx = xAt(i).toFixed(1);
     const cy = yAt(d.valence).toFixed(1);
-    const fill = d.valence >= 0.15 ? "#2c5f4e" : d.valence <= -0.25 ? "#aa5b42" : "#7c7a5c";
-    return `<circle cx="${cx}" cy="${cy}" r="3.2" fill="${fill}"><title>${d.label}: ${d.valence}</title></circle>`;
+    const fill = d.valence >= 0.22 ? "#2c5f4e" : d.valence <= -0.2 ? "#aa5b42" : "#7c7a5c";
+    return `<circle cx="${cx}" cy="${cy}" r="3.6" fill="${fill}" stroke="#fffdf8" stroke-width="1.2"><title>${d.label} · ${moodBandLabel(d.valence)}</title></circle>`;
   }).join("");
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   svg.setAttribute("class", "sg-spark-svg");
   svg.innerHTML = `
-    <line x1="${padX}" y1="${baseY}" x2="${w - padX}" y2="${baseY}" stroke="#9a9880" stroke-dasharray="3 3" stroke-width="1"/>
-    <polyline fill="none" stroke="#2c5f4e" stroke-width="1.8" points="${emaPts}"/>
+    <line x1="${padL}" y1="${yHigh}" x2="${w - padR}" y2="${yHigh}" stroke="rgba(44,95,78,0.14)" stroke-width="1"/>
+    <line x1="${padL}" y1="${yMid}" x2="${w - padR}" y2="${yMid}" stroke="rgba(124,122,92,0.22)" stroke-dasharray="2 3" stroke-width="1"/>
+    <line x1="${padL}" y1="${yLow}" x2="${w - padR}" y2="${yLow}" stroke="rgba(170,91,66,0.16)" stroke-width="1"/>
+    <text x="2" y="${Number(yHigh) + 3}" font-size="9.5" fill="#2c5f4e">明亮</text>
+    <text x="2" y="${Number(yMid) + 3}" font-size="9.5" fill="#6b7268">平稳</text>
+    <text x="2" y="${Number(yLow) + 3}" font-size="9.5" fill="#aa5b42">偏低</text>
+    <line x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" stroke="#8d8a72" stroke-dasharray="4 3" stroke-width="1"/>
+    ${areaPts ? `<polygon fill="rgba(44,95,78,0.09)" points="${areaPts}"/>` : ""}
+    <polyline fill="none" stroke="#2c5f4e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${emaPts}"/>
     ${dots}
   `;
   wrap.append(svg);
   return wrap;
+}
+
+async function seedFamilyOralDemo() {
+  await recordsRepository.ready;
+  const existing = recordsRepository.list();
+  const hasBasket = existing.some((r) => r.id === "demo-oral-osmanthus");
+  const hasBridge = existing.some((r) => r.id === "demo-oral-bridge");
+  const additions = [];
+  if (!hasBasket) {
+    additions.push({
+      id: "demo-oral-osmanthus",
+      ts: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+      kind: "oral",
+      title: "老宅院子桂花树下",
+      note: "翻出老宅桂花树下的一张旧照，家里两位长辈记的细节不太一样。",
+      mood: { valence: 0.35, arousal: -0.1, label: "温润" },
+      oralStories: [
+        {
+          id: "demo-oral-s1",
+          speaker: "外婆",
+          recordedAt: "2026-12-01",
+          answers: { whoTook: "舅舅拿胶片机拍的", vivid: "桂花落了满肩，竹篮里是刚摘的橘子" },
+          note: "那天刚下过小雨，我拎着竹篮站在老宅桂花树下。",
+        },
+        {
+          id: "demo-oral-s2",
+          speaker: "妈妈",
+          recordedAt: "2026-12-03",
+          answers: { whoElse: "表弟也在院子里跑" },
+          note: "没有下雨呀，那天一路是晴天、太阳挺大的，竹篮里装的是青苹果。",
+        },
+      ],
+    });
+  }
+  if (!hasBridge) {
+    additions.push({
+      id: "demo-oral-bridge",
+      ts: new Date(Date.now() - 28 * 86_400_000).toISOString(),
+      kind: "oral",
+      title: "石桥边的老合影",
+      note: "石桥边那张合影目前只记下了爷爷一个人的回忆，还没听奶奶说说。",
+      mood: { valence: 0.25, arousal: -0.2, label: "平和" },
+      oralStories: [
+        {
+          id: "demo-oral-s3",
+          speaker: "爷爷",
+          recordedAt: "2026-11-26",
+          answers: { whoTook: "照相馆老师傅拍的" },
+          note: "那是刚修完石桥那年秋天，桥头还摆着两盆菊花。",
+        },
+      ],
+    });
+  }
+  if (additions.length) {
+    await recordsRepository.replace([...additions, ...existing], { origin: "local" });
+  }
+  void ask("看看家里还有哪段口述还没讲完或有冲突");
 }
 
 function triggerAction(action) {
@@ -194,6 +274,10 @@ function triggerAction(action) {
   if (action.type === "open_interview") {
     collapse({ preserveResult: true });
     window.LuminaUI?.openDetail?.(action.memoryId, { promptFamily: true });
+    return;
+  }
+  if (action.type === "load_family_demo") {
+    void seedFamilyOralDemo();
     return;
   }
   if (action.type === "open_detail") {
@@ -366,7 +450,7 @@ function appendAgentTurn(res, { replaceId = null } = {}) {
 }
 
 function render() {
-  const next = state === "calm" && isOffline() ? "offline" : state;
+  const next = state === "calm" && effectiveMode() === "local" ? "offline" : state;
   if (root.dataset.state !== next) {
     root.dataset.state = next;
     if (!panel.hidden && !document.body.classList.contains("no-motion") &&
@@ -374,7 +458,14 @@ function render() {
       stage.getAnimations().forEach((animation) => {
         if (animation.effect?.target === stage && !animation.animationName) animation.cancel();
       });
-      stage.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 190 });
+      stage.animate(
+        [
+          { opacity: 0.22, transform: "translateY(5px) scale(0.94)" },
+          { opacity: 1, transform: "translateY(-1.5px) scale(1.02)", offset: 0.68 },
+          { opacity: 1, transform: "translateY(0) scale(1)" },
+        ],
+        { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
     }
   }
   const text = shiguangMessage(root.dataset.state, payload);
@@ -426,7 +517,7 @@ function open() {
   panel.hidden = false;
   document.body.classList.add("shiguang-open");
   badge.setAttribute("aria-expanded", "true");
-  inputEl.focus({ preventScroll: true });
+  if (effectiveMode() === "local" && state === "calm") setState("offline", { internalTurn: true });
 }
 
 function collapse({ ignored = false, focus = false, preserveResult = false } = {}) {
@@ -435,7 +526,7 @@ function collapse({ ignored = false, focus = false, preserveResult = false } = {
   document.body.classList.remove("shiguang-open");
   badge.setAttribute("aria-expanded", "false");
   if (!preserveResult && ((state !== "think" && state !== "listen") || payload === manualScan)) {
-    setState("calm", { internalTurn: true });
+    setState(effectiveMode() === "local" ? "offline" : "calm", { internalTurn: true });
   }
   if (focus) badge.focus({ preventScroll: true });
 }
@@ -447,6 +538,7 @@ async function ask(queryText) {
   ensureInitialGreeting();
   appendUserBubble(clean);
 
+  const streamTurnId = `stream-${Date.now()}`;
   busyTurn = true;
   sendBtn.disabled = true;
   setState("think", { message: "我想一想，顺手翻一下你的记录…", internalTurn: true });
@@ -464,6 +556,16 @@ async function ask(queryText) {
       mode: effectiveMode(),
       online: !isOffline(),
       verifiedConflicts,
+      onDelta(partial) {
+        if (!partial) return;
+        const existing = threadEl.querySelector(`[data-turn-id="${streamTurnId}"] .sg-bubble-text`);
+        if (existing) {
+          existing.textContent = partial;
+          scrollThreadBottom();
+        } else {
+          appendAgentTurn({ turnId: streamTurnId, state: "think", reply: partial });
+        }
+      },
     });
     chatHistory.push({ role: "user", text: clean });
     chatHistory.push({ role: "assistant", text: res.reply });
@@ -476,12 +578,12 @@ async function ask(queryText) {
       quoteCount: res.quotes?.length,
       internalTurn: true,
     });
-    appendAgentTurn(res);
+    appendAgentTurn(res, { replaceId: streamTurnId });
     return res;
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : "刚才走了个神，你再说一遍好吗？";
     setState("calm", { message: errMsg, internalTurn: true });
-    appendAgentTurn({ state: "calm", reply: errMsg });
+    appendAgentTurn({ state: "calm", reply: errMsg }, { replaceId: streamTurnId });
     return null;
   } finally {
     busyTurn = false;
@@ -648,12 +750,55 @@ panel.addEventListener("keydown", (event) => {
 
 scanButton.addEventListener("click", () => void scan({ force: true }));
 
+let stateBeforeListen = null;
+function enterListen(msg = "我在听，慢慢说就好。") {
+  if (busyTurn) return;
+  if (state !== "listen") stateBeforeListen = state;
+  setState("listen", { message: msg, internalTurn: true });
+}
+function leaveListen() {
+  if (busyTurn || state !== "listen") return;
+  if (micBtn.classList.contains("recording")) return;
+  if (inputEl.value.trim()) return;
+  const fallback = effectiveMode() === "local" ? "offline" : "calm";
+  const target = stateBeforeListen && stateBeforeListen !== "listen" ? stateBeforeListen : fallback;
+  stateBeforeListen = null;
+  setState(target, { internalTurn: true });
+}
+
+inputEl.addEventListener("focus", () => enterListen("我在听，写好了发给我就好。"));
+inputEl.addEventListener("input", () => {
+  if (inputEl.value.trim()) enterListen("我在听，写好了发给我就好。");
+});
+inputEl.addEventListener("blur", () => {
+  setTimeout(() => {
+    if (document.activeElement !== inputEl) leaveListen();
+  }, 120);
+});
+
+new MutationObserver(() => {
+  if (micBtn.classList.contains("recording")) {
+    enterListen("我在听，录音只留在本机…");
+  } else if (!micBtn.classList.contains("cancelling")) {
+    leaveListen();
+  }
+}).observe(micBtn, { attributes: true, attributeFilter: ["class"] });
+
 for (const btn of modeButtons) {
   btn.addEventListener("click", () => {
     const next = btn.dataset.mode === "local" ? "local" : "cloud";
     preferredMode = next;
     try { localStorage.setItem(MODE_KEY, next); } catch {}
     syncModeButtons();
+    if (!busyTurn) {
+      if (effectiveMode() === "local") {
+        stateBeforeListen = "offline";
+        setState("offline", { message: "已切到仅离线查，我在本机陪你翻看旧记，全程 0 联网。", internalTurn: true });
+      } else {
+        stateBeforeListen = "calm";
+        setState("calm", { message: "已切回端云陪伴，今天想聊点什么？", internalTurn: true });
+      }
+    }
   });
 }
 

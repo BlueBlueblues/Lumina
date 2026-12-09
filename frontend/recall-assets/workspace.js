@@ -3978,10 +3978,13 @@ async function Jr(e) {
 }
 async function Ia() {
   const e = globalThis.__LUMINA_TRANSFORMERS_LOADER__;
-  if (typeof e == "function")
-    return { mod: await e(), localVendor: !1 };
-  const t = await Jr(jo);
-  return { mod: await import(t ? jo : Ea), localVendor: t };
+  return typeof e == "function" ? { mod: await e(), localVendor: !1 } : await Jr(jo) ? { mod: await import(
+    /* @vite-ignore */
+    jo
+  ), localVendor: !0 } : { mod: await import(
+    /* @vite-ignore */
+    Ea
+  ), localVendor: !1 };
 }
 async function Ta(e) {
   var a;
@@ -3995,7 +3998,7 @@ async function Ta(e) {
   if (s) {
     if (n && s.backends && typeof s.backends == "object") {
       const f = s.backends;
-      (a = f.onnx) != null && a.wasm && (f.onnx.wasm.wasmPaths = "/vendor/transformers/");
+      (a = f.onnx) != null && a.wasm && (f.onnx.wasm.wasmPaths = "/vendor/transformers/", typeof crossOriginIsolated < "u" && !crossOriginIsolated && (f.onnx.wasm.numThreads = 1), f.onnx.wasm.proxy = !1);
     }
     r ? (s.allowLocalModels = !0, s.localModelPath = "/models/", s.allowRemoteModels = !1) : (s.allowLocalModels = !1, s.allowRemoteModels = !0, s.remoteHost = "https://hf-mirror.com/");
   }

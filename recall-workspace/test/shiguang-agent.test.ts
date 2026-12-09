@@ -210,4 +210,54 @@ describe("shiguang Personal Agent orchestrator", () => {
     expect(blockedRes.state).toBe("stop");
     expect(blockedRes.traceSummary.rejected).toBeGreaterThan(0);
   });
+
+  it("guides users to load family oral demo with 0 uploaded bytes when no oral records exist", async () => {
+    const fetchMock = vi.fn();
+    const res = await runShiguangTurn({
+      query: "看看家里还有哪段口述还没讲完或有冲突",
+      records: [{ id: "plain-1", ts: "2026-12-07T08:00:00Z", note: "喝了杯热豆浆。" }],
+      mode: "cloud",
+      online: true,
+      fetchImpl: fetchMock,
+    });
+    expect(res.intent).toBe("family_scan");
+    expect(res.traceSummary.sentBytes).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(res.actions.some((a: { type: string }) => a.type === "load_family_demo")).toBe(true);
+  });
+
+  it("streams progressive chat deltas via /api/lumina/shiguang/chat/stream when onDelta is provided", async () => {
+    const encoder = new TextEncoder();
+    const ssePayload = [
+      'event: delta\ndata: {"text":"先喝口"}\n\n',
+      'event: delta\ndata: {"text":"热茶吧。"}\n\n',
+      'event: done\ndata: {"reply":"先喝口热茶吧。","state":"care"}\n\n',
+    ];
+    const fetchMock = vi.fn(async (url: string) => {
+      expect(url).toBe("/api/lumina/shiguang/chat/stream");
+      const stream = new ReadableStream({
+        start(controller) {
+          for (const chunk of ssePayload) controller.enqueue(encoder.encode(chunk));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream; charset=utf-8" },
+      });
+    });
+
+    const partials: string[] = [];
+    const res = await runShiguangTurn({
+      query: "今天有点累",
+      records: [],
+      mode: "cloud",
+      online: true,
+      onDelta: (text: string) => partials.push(text),
+      fetchImpl: fetchMock,
+    });
+    expect(partials).toEqual(["先喝口", "先喝口热茶吧。"]);
+    expect(res.reply).toBe("先喝口热茶吧。");
+    expect(res.state).toBe("care");
+  });
 });

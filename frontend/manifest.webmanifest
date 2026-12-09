@@ -1,0 +1,23 @@
+{
+  "name": "光影志 —— 泥上偶然留指爪",
+  "short_name": "光影志",
+  "description": "本地优先的多模态可核验个人记忆系统",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#1b4332",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/assets/shiguang/shiguang-badge-128.webp",
+      "sizes": "128x128",
+      "type": "image/webp"
+    },
+    {
+      "src": "/assets/shiguang/shiguang-badge-256.webp",
+      "sizes": "256x256",
+      "type": "image/webp"
+    }
+  ]
+}

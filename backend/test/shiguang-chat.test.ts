@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { chatWithShiguang } from "../src/services/shiguang-chat.service.js";
+import { chatWithShiguang, streamChatWithShiguang } from "../src/services/shiguang-chat.service.js";
 import { shiguangChatRequestSchema } from "../src/schemas/lumina.schema.js";
 
 describe("shiguang soul + rules chat service", () => {
@@ -37,5 +37,46 @@ describe("shiguang soul + rules chat service", () => {
     const out = await chatWithShiguang(input, { completeJson });
     expect(out.state).toBe("stop");
     expect(out.reply).not.toContain("抑郁");
+  });
+});
+
+describe("streamChatWithShiguang SSE streaming", () => {
+  it("streams decoded reply deltas progressively and emits finalized response", async () => {
+    async function* fakeStream() {
+      yield '{"reply":"今晚风';
+      yield '挺轻的，慢慢\\n';
+      yield '喝杯热茶吧。","state":"care"}';
+    }
+    const input = shiguangChatRequestSchema.parse({ message: "今晚风好大" });
+    const events: Array<{ type: string; text?: string; data?: { reply: string; state: string } }> = [];
+    for await (const ev of streamChatWithShiguang(input, undefined, { streamText: fakeStream })) {
+      events.push(ev);
+    }
+    const deltas = events.filter((e) => e.type === "delta").map((e) => e.text).join("");
+    const done = events.find((e) => e.type === "done")?.data;
+    expect(events.filter((e) => e.type === "delta").length).toBeGreaterThanOrEqual(1);
+    expect(deltas).toBe("今晚风挺轻的，慢慢\n喝杯热茶吧。");
+    expect(done?.state).toBe("care");
+    expect(done?.reply).toBe("今晚风挺轻的，慢慢\n喝杯热茶吧。");
+  });
+
+  it("scrubs clinical labels across chunk boundaries and enforces stop when rejectedCount > 0", async () => {
+    async function* fakeStream() {
+      yield '{"reply":"这阵子只是有些精神';
+      yield '分裂样波动，核对后先放这儿。","state":"verified"}';
+    }
+    const input = shiguangChatRequestSchema.parse({
+      message: "帮我核对",
+      toolContext: { intent: "memory_verify", rejectedCount: 1 },
+    });
+    const events: Array<{ type: string; text?: string; data?: { reply: string; state: string } }> = [];
+    for await (const ev of streamChatWithShiguang(input, undefined, { streamText: fakeStream })) {
+      events.push(ev);
+    }
+    const streamed = events.filter((e) => e.type === "delta").map((e) => e.text).join("");
+    const done = events.find((e) => e.type === "done")?.data;
+    expect(streamed).not.toContain("精神分裂");
+    expect(done?.reply).not.toContain("精神分裂");
+    expect(done?.state).toBe("stop");
   });
 });

@@ -24,9 +24,10 @@ async function loadTransformersModule(): Promise<{ mod: Record<string, unknown>;
   if (typeof customLoader === "function") {
     return { mod: await customLoader(), localVendor: false };
   }
-  const hasVendor = await headOk(VENDOR_RUNTIME_URL);
-  const url = hasVendor ? VENDOR_RUNTIME_URL : TRANSFORMERS_CDN;
-  return { mod: await import(/* @vite-ignore */ url), localVendor: hasVendor };
+  if (await headOk(VENDOR_RUNTIME_URL)) {
+    return { mod: await import(/* @vite-ignore */ VENDOR_RUNTIME_URL), localVendor: true };
+  }
+  return { mod: await import(/* @vite-ignore */ TRANSFORMERS_CDN), localVendor: false };
 }
 
 export async function enableBrowserOnnxEmbedder(onProgress?: ProgressCb): Promise<LocalEmbedder> {
@@ -53,8 +54,14 @@ export async function enableBrowserOnnxEmbedder(onProgress?: ProgressCb): Promis
   const localAvailable = await headOk(`/models/${ONNX_MODEL_ID}/config.json`);
   if (env) {
     if (localVendor && env.backends && typeof env.backends === "object") {
-      const backends = env.backends as { onnx?: { wasm?: { wasmPaths?: string } } };
-      if (backends.onnx?.wasm) backends.onnx.wasm.wasmPaths = "/vendor/transformers/";
+      const backends = env.backends as { onnx?: { wasm?: { wasmPaths?: string; numThreads?: number; proxy?: boolean } } };
+      if (backends.onnx?.wasm) {
+        backends.onnx.wasm.wasmPaths = "/vendor/transformers/";
+        if (typeof crossOriginIsolated !== "undefined" && !crossOriginIsolated) {
+          backends.onnx.wasm.numThreads = 1;
+        }
+        backends.onnx.wasm.proxy = false;
+      }
     }
     if (localAvailable) {
       env.allowLocalModels = true;

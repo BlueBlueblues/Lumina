@@ -56,4 +56,6 @@
 | **全局纸纹噪点（1 张）** | `5a83788d65e52b2e2416.png` | 项目自生成程序化 256×256 纸纹贴图（MIT） | 用于页面纸墨材质纹理平铺 |
 | **界面视差背景与窗框层（8 张）** | 场景与深度图：`2bfacad019b0f4b46ea4.webp` / `01a1e93f93044eb83edf.webp`、`61c3b278b906b3758b09.webp` / `4c08446ae4f1b7a88cd6.webp`、`2f1ba213bd48c9aac4e7.webp` / `b52695080b41c10c8881.webp`；窗框前景/外景：`464c8a864a86fa70cb0c.webp`、`3c26bfe7493d2e6d8d36.webp` | 团队为本项目界面定制制作并生成对应深度图，转码为 WebP | 仅作记录/回看/档案页轻量视差氛围背景 |
 | **水池氛围主题背景层（3 张）** | `0311bec7df5d5eae1450.webp`（底层）、`fe37fcb84dfebc2fa3a7.webp`（前景层）、`52072ecacfb54f79a84e.webp`（水面层） | 仅作竞赛原型演示主题的静态氛围图层；系统已实现主题资源与核心逻辑解耦，正式发行时可按需替换主题资源包 | 分离前/后/水面三层 WebP 用于水波交互 |
+| **「拾光」个人记忆智能体 7 态立绘与头像（9 张）** | `shiguang/shiguang-calm.webp`、`shiguang/shiguang-care.webp`、`shiguang/shiguang-listen.webp`、`shiguang/shiguang-think.webp`、`shiguang/shiguang-verified.webp`、`shiguang/shiguang-stop.webp`、`shiguang/shiguang-offline.webp`、`shiguang/shiguang-badge-128.webp`、`shiguang/shiguang-badge-256.webp` | 团队原创角色设定，由 AI 辅助生成后经团队手工去底抠图、修边与 WebP 压缩（本项目专属原创演示角色资产，未盗用任何第三方商业/二游 IP） | 「拾光」7 状态立绘联动与底栏圆形悬浮徽章 |
+| **池畔伴写环境白噪音（2 段）** | `audio/rain.mp3`（细雨）、`audio/stream.mp3`（溪水） | 竞赛原型演示用免版税环境音效（系统已内置 Web Audio 粉红噪声程序化合成兜底，正式商业发行前可无痛替换自有实录音源） | 池畔伴写胶囊无缝交叉淡入循环白噪音 |
 | **封面静帧与开场过渡视频（2 个）** | `633ec9112ae35c051bd7.jpg`、`6fb21e6599e1124abc38.mp4` | AI 辅助生成的秋日巷口黄昏过场素材（仅作参赛演示开场氛围，非核心算法组件；如公开商业分发应按规范保留生成标识或替换为实拍空镜） | 封面开场 3 秒过场与落定静帧 |

@@ -5,7 +5,7 @@ const origin = "https://lumina.invalid";
 const readLocal = (url) => readFileSync(new URL("." + url.pathname, frontend), "utf8");
 const start = new URL("/index.html", origin);
 const html = readLocal(start);
-const assets = new Set(["/", start.pathname]);
+const assets = new Set(["/", start.pathname, "/manifest.webmanifest"]);
 const attrs = (tag) => Object.fromEntries(
   Array.from(tag.matchAll(/([\w:-]+)\s*=\s*["']([^"']*)["']/g), ([, key, value]) => [key, value]),
 );

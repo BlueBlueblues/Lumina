@@ -3,7 +3,12 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { AppError } from "../lib/errors.js";
 import { getSharedAiRateLimiter } from "../lib/rate-limit.js";
-import { MCP_TOOLS, callMcpTool } from "../services/mcp.service.js";
+import {
+  MCP_TOOLS,
+  callMcpTool,
+  getVaultMcpPolicy,
+  updateVaultMcpPolicy,
+} from "../services/mcp.service.js";
 
 const rpcRequestSchema = z.object({
   jsonrpc: z.literal("2.0").optional(),
@@ -23,9 +28,25 @@ export const mcpRoutes: FastifyPluginAsync = async (app) => {
 
   app.get("/tools", async () => ({
     protocolVersion: "2024-11-05",
-    serverInfo: { name: "lumina-mcp", version: "1.2.0" },
+    serverInfo: { name: "lumina-mcp", version: "1.5.0" },
     tools: MCP_TOOLS,
   }));
+
+  app.get("/policy", async (request) => {
+    const token = bearerToken(request.headers.authorization);
+    if (!token) {
+      throw new AppError(401, "missing_device_token", "Authorization Bearer device token is required.");
+    }
+    return getVaultMcpPolicy(token);
+  });
+
+  app.put("/policy", async (request) => {
+    const token = bearerToken(request.headers.authorization);
+    if (!token) {
+      throw new AppError(401, "missing_device_token", "Authorization Bearer device token is required.");
+    }
+    return updateVaultMcpPolicy(token, request.body);
+  });
 
   app.post("/", { preHandler: rateLimit }, async (request, reply) => {
     const parsed = rpcRequestSchema.safeParse(request.body);
@@ -48,7 +69,7 @@ export const mcpRoutes: FastifyPluginAsync = async (app) => {
         result: {
           protocolVersion: "2024-11-05",
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "lumina-mcp", version: "1.2.0" },
+          serverInfo: { name: "lumina-mcp", version: "1.5.0" },
         },
       };
     }
@@ -62,8 +83,10 @@ export const mcpRoutes: FastifyPluginAsync = async (app) => {
     if (method === "tools/call") {
       const toolName = typeof params.name === "string" ? params.name : "";
       const token = bearerToken(request.headers.authorization);
+      const headerScopeRaw = request.headers["x-lumina-mcp-scope"];
+      const headerScope = Array.isArray(headerScopeRaw) ? headerScopeRaw[0] : headerScopeRaw;
       try {
-        const result = await callMcpTool(toolName, params.arguments ?? {}, token);
+        const result = await callMcpTool(toolName, params.arguments ?? {}, token, { headerScope });
         return {
           jsonrpc: "2.0",
           id,
@@ -75,7 +98,8 @@ export const mcpRoutes: FastifyPluginAsync = async (app) => {
       } catch (error) {
         const msg = error instanceof Error ? error.message : "Tool execution failed.";
         const statusCode = error instanceof AppError ? error.statusCode : 400;
-        return reply.status(statusCode === 401 || statusCode === 503 ? statusCode : 200).send({
+        const httpCode = statusCode === 401 || statusCode === 403 || statusCode === 503 ? statusCode : 200;
+        return reply.status(httpCode).send({
           jsonrpc: "2.0",
           id,
           result: {

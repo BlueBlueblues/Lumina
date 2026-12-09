@@ -4,7 +4,7 @@
  */
 
 const WHISPER_MODEL_ID = "Xenova/whisper-tiny";
-const VENDOR_RUNTIME_URL = "/vendor/transformers/transformers.web.min.js";
+const VENDOR_RUNTIME_URL = "/vendor/transformers/transformers.min.js";
 const VENDOR_FALLBACK_URL = "/vendor/transformers/transformers.min.js";
 const CDN_RUNTIME_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js";
 

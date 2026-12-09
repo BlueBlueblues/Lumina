@@ -327,12 +327,61 @@ export function buildElderInterviewGuide(records, { activeMemoryId = null, query
   };
 }
 
+async function readSseChatStream(res, onDelta) {
+  const reader = res.body?.getReader?.();
+  if (!reader) return null;
+  const decoder = new TextDecoder("utf-8");
+  let buf = "";
+  let acc = "";
+  let doneData = null;
+
+  const processBlock = (block) => {
+    let eventName = "message";
+    const dataLines = [];
+    for (const line of block.split(/\r?\n/)) {
+      if (!line || line.startsWith(":")) continue;
+      if (line.startsWith("event:")) eventName = line.slice(6).trim();
+      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+    }
+    if (!dataLines.length) return;
+    const raw = dataLines.join("\n");
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { return; }
+    if (eventName === "delta" && typeof parsed?.text === "string") {
+      acc += parsed.text;
+      onDelta?.(sanitizeGentleText(acc));
+    } else if (eventName === "done" && parsed) {
+      doneData = parsed;
+    } else if (eventName === "error") {
+      throw new Error(parsed?.message || "stream error");
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) buf += decoder.decode(value, { stream: !done });
+    let idx;
+    while ((idx = buf.search(/\r?\n\r?\n/)) >= 0) {
+      const m = buf.slice(idx).match(/^\r?\n\r?\n/);
+      const block = buf.slice(0, idx);
+      buf = buf.slice(idx + (m ? m[0].length : 2));
+      processBlock(block);
+    }
+    if (done) {
+      if (buf.trim()) processBlock(buf);
+      break;
+    }
+  }
+  return doneData || (acc ? { reply: acc, state: "calm" } : null);
+}
+
 async function callSoulChat({
   fetchImpl,
   query,
   history = [],
   context = {},
   toolContext,
+  onDelta,
 }) {
   const payload = JSON.stringify({
     message: query,
@@ -341,6 +390,23 @@ async function callSoulChat({
     toolContext,
   });
   const bytes = utf8Bytes(payload);
+  if (typeof onDelta === "function") {
+    try {
+      const streamRes = await fetchImpl("/api/lumina/shiguang/chat/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      });
+      const ct = String(streamRes?.headers?.get?.("content-type") || "");
+      if (streamRes?.ok && ct.includes("text/event-stream") && streamRes.body?.getReader) {
+        const streamed = await readSseChatStream(streamRes, onDelta);
+        if (streamed) return { data: streamed, sentBytes: bytes };
+      } else if (streamRes?.ok && typeof streamRes.json === "function" && !ct.includes("text/event-stream")) {
+        const data = await streamRes.json();
+        return { data, sentBytes: bytes };
+      }
+    } catch { /* fall back to standard JSON endpoint below */ }
+  }
   const res = await fetchImpl("/api/lumina/shiguang/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -361,6 +427,7 @@ export async function runShiguangTurn({
   online = true,
   verifiedConflicts = new Map(),
   now = new Date(),
+  onDelta = null,
   fetchImpl = typeof fetch === "function" ? fetch.bind(globalThis) : null,
 } = {}) {
   const cleanQuery = String(query ?? "").trim();
@@ -378,6 +445,7 @@ export async function runShiguangTurn({
       try {
         const { data, sentBytes: b } = await callSoulChat({
           fetchImpl,
+          onDelta,
           query: cleanQuery,
           history,
           context,
@@ -422,6 +490,7 @@ export async function runShiguangTurn({
       try {
         const { data, sentBytes: b } = await callSoulChat({
           fetchImpl,
+          onDelta,
           query: cleanQuery,
           history,
           context,
@@ -480,6 +549,7 @@ export async function runShiguangTurn({
   // 3. Family Memory Scan
   if (intent === "family_scan") {
     const candidates = scanFamilyMemories(records, { now, verifiedConflicts });
+    const hasAnyOral = records.some((r) => Array.isArray(r?.oralStories) && r.oralStories.length > 0);
     const cards = candidates.slice(0, 3).map((c) => ({
       memoryId: c.record.id,
       kind: c.kind,
@@ -488,16 +558,33 @@ export async function runShiguangTurn({
       tag: c.kind === "conflict" ? "两人说法不同" : c.kind === "orphan" ? "等待家人补充" : "日子快到了",
     }));
 
+    if (!candidates.length && !hasAnyOral) {
+      return {
+        intent,
+        state: online && mode !== "local" ? "calm" : "offline",
+        reply: "翻了一圈，你现在的记录里还没有收进家人的口述片段。想先体验多人说法对照和大字追问卡的话，可以点下方直接载入一段家庭口述演示样例。",
+        sparkline: null,
+        quotes: [],
+        cards: [],
+        traceSteps: [{ id: "scan", label: "端侧家庭口述巡检", detail: `扫描 ${totalRecords} 条记录 → 暂无家庭口述，已本地提供演示样例引导（0 字节上传）`, status: "done" }],
+        traceSummary: { scanned: totalRecords, hit: 0, sentBytes: 0, accepted: 0, rejected: 0 },
+        actions: [{ type: "load_family_demo", label: "✨ 载入家庭口述演示样例" }],
+        activeMemoryId,
+        modeUsed: "local",
+      };
+    }
+
     let reply = cards.length
       ? `翻了一遍家里留下的记忆，有 ${candidates.length} 段还值得跟长辈再聊聊，比如「${cards[0].title}」那一回。点下面卡片就能直接打开大字追问页。`
       : "刚顺手翻过一遍最近的记录，这阵子家里人的口述都挺完整的，暂时没有落下一半没讲完的故事。";
-    let finalState = cards.length ? "care" : (online ? "calm" : "offline");
+    let finalState = cards.length ? "care" : (online && mode !== "local" ? "calm" : "offline");
     let sentBytes = 0;
 
     if (shouldUseCloud) {
       try {
         const { data, sentBytes: b } = await callSoulChat({
           fetchImpl,
+          onDelta,
           query: cleanQuery,
           history,
           context,
@@ -539,6 +626,7 @@ export async function runShiguangTurn({
       try {
         const { data, sentBytes: b } = await callSoulChat({
           fetchImpl,
+          onDelta,
           query: cleanQuery,
           history,
           context,
@@ -699,6 +787,7 @@ export async function runShiguangTurn({
       try {
         const { data: soulData, sentBytes: b } = await callSoulChat({
           fetchImpl,
+          onDelta,
           query: cleanQuery,
           history,
           context,

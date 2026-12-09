@@ -1,15 +1,20 @@
 /* Lumina MCP Read-Only Sandbox & Edge Offline Privacy Self-Check */
+import { kvGet } from "./storage/indexeddb.js";
+
 const MCP_POLICY_KEY = "lumina_mcp_policy_v1";
+
+function normalizePolicy(raw) {
+  return {
+    readOnlyEnabled: raw?.readOnlyEnabled !== false,
+    scope: ["all", "30d", "7d"].includes(raw?.scope) ? raw.scope : "30d",
+    excludeDemo: raw?.excludeDemo !== false,
+  };
+}
 
 function loadPolicy() {
   try {
     const raw = window.localStorage.getItem(MCP_POLICY_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return {
-      readOnlyEnabled: parsed.readOnlyEnabled !== false,
-      scope: ["all", "30d", "7d"].includes(parsed.scope) ? parsed.scope : "30d",
-      excludeDemo: parsed.excludeDemo !== false,
-    };
+    return normalizePolicy(raw ? JSON.parse(raw) : {});
   } catch {
     return { readOnlyEnabled: true, scope: "30d", excludeDemo: true };
   }
@@ -17,9 +22,90 @@ function loadPolicy() {
 
 function savePolicy(policy) {
   try {
-    window.localStorage.setItem(MCP_POLICY_KEY, JSON.stringify(policy));
+    window.localStorage.setItem(MCP_POLICY_KEY, JSON.stringify(normalizePolicy(policy)));
   } catch {
     // Ignore storage quota / private-mode issues
+  }
+}
+
+async function getSyncToken() {
+  try {
+    const tok = await kvGet("syncToken");
+    return typeof tok === "string" && tok.trim() ? tok.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function setSyncNote(text) {
+  const noteEl = document.getElementById("mcpPolicySyncNote");
+  if (noteEl) noteEl.textContent = text;
+}
+
+function applyPolicyToControls(policy) {
+  const roToggle = document.getElementById("mcpReadOnlyToggle");
+  const scopeSel = document.getElementById("mcpScopeSelect");
+  const demoToggle = document.getElementById("mcpExcludeDemoToggle");
+  if (roToggle) roToggle.checked = policy.readOnlyEnabled;
+  if (scopeSel) scopeSel.value = policy.scope;
+  if (demoToggle) demoToggle.checked = policy.excludeDemo;
+}
+
+async function syncPolicyFromServer() {
+  const token = await getSyncToken();
+  if (!token) {
+    setSyncNote("当前未开启云同步 · 本页仅本地预览；开启云同步后自动持久化到 PostgreSQL 并强制拦截 /api/mcp。");
+    return loadPolicy();
+  }
+  if (!navigator.onLine) {
+    setSyncNote("当前离线 · 已保留上次同步策略；联网打开即校验服务端策略。");
+    return loadPolicy();
+  }
+  try {
+    const res = await fetch("/api/mcp/policy", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const remote = normalizePolicy(await res.json());
+    savePolicy(remote);
+    applyPolicyToControls(remote);
+    setSyncNote("✓ 已同步云端空间策略（scope/开关均在服务端 /api/mcp 实时强制生效）");
+    return remote;
+  } catch (err) {
+    setSyncNote(`同步云端策略失败（${err instanceof Error ? err.message : "网络不可用"}），暂用本地缓存`);
+    return loadPolicy();
+  }
+}
+
+async function pushPolicyToServer(policy) {
+  const clean = normalizePolicy(policy);
+  savePolicy(clean);
+  const token = await getSyncToken();
+  if (!token) {
+    setSyncNote("本地已保存 · 开启云同步空间后将实时落库至服务端强制校验。");
+    return;
+  }
+  if (!navigator.onLine) {
+    setSyncNote("当前离线 · 已暂存本地，联网后将同步到服务端。");
+    return;
+  }
+  setSyncNote("正在保存策略到服务端…");
+  try {
+    const res = await fetch("/api/mcp/policy", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(clean),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const saved = normalizePolicy(await res.json());
+    savePolicy(saved);
+    applyPolicyToControls(saved);
+    setSyncNote(`✓ 已持久化至服务端 PostgreSQL（scope=${saved.scope}, readonly=${saved.readOnlyEnabled}），外部 MCP 立即生效`);
+  } catch (err) {
+    setSyncNote(`保存到服务端失败（${err instanceof Error ? err.message : "网络不可用"}）`);
   }
 }
 
@@ -144,8 +230,8 @@ async function runMcpRpcDemo(mode) {
   const policy = loadPolicy();
   if (!policy.readOnlyEnabled && mode === "verify") {
     statusEl.className = "mcpBadge warn";
-    statusEl.textContent = "只读演示已关闭 · 本页未发送请求";
-    out.textContent = "要让外部客户端失去访问权限，请在凭据签发处撤销或轮换 Bearer token。";
+    statusEl.textContent = "空间 MCP 访问已关闭 · 服务端亦将返回 403 拒绝";
+    out.textContent = "当前策略已关闭外部 MCP 只读访问；若在云同步状态下，服务端 /api/mcp 将强制返回 403 mcp_access_disabled。";
     return;
   }
 
@@ -187,9 +273,15 @@ async function runMcpRpcDemo(mode) {
   }
 
   try {
+    const token = await getSyncToken();
+    const headers = {
+      "Content-Type": "application/json",
+      "X-Lumina-Mcp-Scope": policy.scope,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
     const res = await fetch("/api/mcp/", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify(reqPayload),
     });
     const data = await res.json();
@@ -205,7 +297,7 @@ async function runMcpRpcDemo(mode) {
       statusEl.textContent = "收到 MCP 响应";
     }
     out.textContent =
-      `>>> JSON-RPC 请求:\n${JSON.stringify(reqPayload, null, 2)}\n\n` +
+      `>>> JSON-RPC 请求 (X-Lumina-Mcp-Scope: ${policy.scope}):\n${JSON.stringify(reqPayload, null, 2)}\n\n` +
       `<<< 真实服务端响应 (HTTP ${res.status}):\n${JSON.stringify(data, null, 2)}`;
   } catch (err) {
     statusEl.className = "mcpBadge warn";
@@ -221,32 +313,19 @@ function bindSheet() {
   const roToggle = document.getElementById("mcpReadOnlyToggle");
   const scopeSel = document.getElementById("mcpScopeSelect");
   const demoToggle = document.getElementById("mcpExcludeDemoToggle");
-  const policy = loadPolicy();
+  applyPolicyToControls(loadPolicy());
 
-  if (roToggle) {
-    roToggle.checked = policy.readOnlyEnabled;
-    roToggle.addEventListener("change", () => {
-      const next = loadPolicy();
-      next.readOnlyEnabled = Boolean(roToggle.checked);
-      savePolicy(next);
+  const handleChange = () => {
+    void pushPolicyToServer({
+      readOnlyEnabled: roToggle ? Boolean(roToggle.checked) : true,
+      scope: scopeSel ? scopeSel.value : "30d",
+      excludeDemo: demoToggle ? Boolean(demoToggle.checked) : true,
     });
-  }
-  if (scopeSel) {
-    scopeSel.value = policy.scope;
-    scopeSel.addEventListener("change", () => {
-      const next = loadPolicy();
-      next.scope = scopeSel.value;
-      savePolicy(next);
-    });
-  }
-  if (demoToggle) {
-    demoToggle.checked = policy.excludeDemo;
-    demoToggle.addEventListener("change", () => {
-      const next = loadPolicy();
-      next.excludeDemo = Boolean(demoToggle.checked);
-      savePolicy(next);
-    });
-  }
+  };
+
+  roToggle?.addEventListener("change", handleChange);
+  scopeSel?.addEventListener("change", handleChange);
+  demoToggle?.addEventListener("change", handleChange);
 
   const close = () => {
     sheet.hidden = true;
@@ -255,6 +334,7 @@ function bindSheet() {
     sheet.hidden = false;
     void runPrivacyAudit();
     void loadMcpTools();
+    void syncPolicyFromServer();
   };
 
   document.getElementById("closeMcpPrivacy")?.addEventListener("click", close);
@@ -270,7 +350,7 @@ function bindSheet() {
     if (e.key === "Escape" && !sheet.hidden) close();
   });
 
-  window.LuminaMcpPrivacy = { open, close, runPrivacyAudit, loadMcpTools };
+  window.LuminaMcpPrivacy = { open, close, runPrivacyAudit, loadMcpTools, syncPolicyFromServer };
 }
 
 if (document.readyState === "loading") {

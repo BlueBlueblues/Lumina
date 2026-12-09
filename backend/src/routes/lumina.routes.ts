@@ -12,7 +12,7 @@ import {
   luminaWriteRequestSchema,
   shiguangChatRequestSchema,
 } from "../schemas/lumina.schema.js";
-import { chatWithShiguang } from "../services/shiguang-chat.service.js";
+import { chatWithShiguang, streamChatWithShiguang } from "../services/shiguang-chat.service.js";
 import {
   inferLuminaMood,
   integrateLuminaText,
@@ -132,5 +132,44 @@ export const luminaRoutes: FastifyPluginAsync = async (app) => {
       "shiguang chat request",
     );
     return chatWithShiguang(input);
+  });
+
+  app.post("/shiguang/chat/stream", { preHandler: rateLimit }, async (request, reply) => {
+    const input = parseWith(
+      shiguangChatRequestSchema,
+      request.body,
+      "shiguang chat request",
+    );
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    reply.hijack();
+    reply.raw.writeHead(200, {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Accel-Buffering": "no",
+    });
+    reply.raw.on("close", abort);
+    const heartbeat = setInterval(() => {
+      if (!reply.raw.destroyed) reply.raw.write(": keepalive\n\n");
+    }, 15_000);
+    heartbeat.unref();
+    const send = (event: string, data: unknown) => {
+      if (!reply.raw.destroyed) {
+        reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      }
+    };
+    try {
+      for await (const ev of streamChatWithShiguang(input, controller.signal)) {
+        send(ev.type, ev.type === "done" ? ev.data : { text: ev.text });
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        send("error", { message: "这次对话响应未完成，请重试。" });
+      }
+    } finally {
+      clearInterval(heartbeat);
+      reply.raw.off("close", abort);
+      reply.raw.end();
+    }
   });
 };

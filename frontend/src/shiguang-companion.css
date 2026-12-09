@@ -177,12 +177,53 @@ body.shiguang-open .pc-wrap {
 .shiguang[data-state="stop"] { --sg-portrait: url("../assets/shiguang/shiguang-stop.webp"); }
 .shiguang[data-state="offline"] { --sg-portrait: url("../assets/shiguang/shiguang-offline.webp"); }
 
+.sg-stage-zzz {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  pointer-events: none;
+  z-index: 3;
+  font-family: var(--serif, Georgia, serif);
+  font-weight: 700;
+  color: #5b8577;
+  text-shadow: 0 1px 4px rgba(255, 252, 240, 0.9);
+}
+
+.shiguang[data-state="offline"] .sg-stage-zzz {
+  display: block;
+}
+
+.sg-stage-zzz span {
+  position: absolute;
+  right: 0;
+  top: 0;
+  opacity: 0;
+  animation: sg-zzz-float 2.8s ease-out infinite;
+}
+.sg-stage-zzz span:nth-child(1) { font-size: 10px; animation-delay: 0s; }
+.sg-stage-zzz span:nth-child(2) { font-size: 12.5px; right: 5px; animation-delay: 0.9s; }
+.sg-stage-zzz span:nth-child(3) { font-size: 9px; right: 11px; animation-delay: 1.8s; }
+
 .shiguang[data-state="offline"] .sg-stage::before {
   background-size: 92% auto;
+  transform-origin: 50% 82%;
+  animation: sg-offline-rock 3.8s ease-in-out infinite;
+}
+
+.shiguang[data-state="offline"] .sg-stage::after {
+  width: 44px;
+  height: 44px;
+  left: 44%;
+  top: 66%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 212, 128, 0.56), transparent 72%);
+  animation: sg-breathe 3.2s ease-in-out infinite;
 }
 
 .shiguang[data-state="calm"] .sg-stage::before {
-  animation: sg-breathe 4.5s ease-in-out infinite;
+  animation: sg-breathe 4.2s ease-in-out infinite;
 }
 
 .shiguang[data-state="calm"] .sg-stage::after {
@@ -197,35 +238,122 @@ body.shiguang-open .pc-wrap {
   animation: sg-blink 4.5s linear infinite;
 }
 
+.shiguang[data-state="listen"] .sg-stage::before {
+  transform-origin: 50% 80%;
+  animation: sg-listen-sway 2.6s ease-in-out infinite;
+}
+
+.shiguang[data-state="listen"] .sg-stage::after {
+  width: 56px;
+  height: 56px;
+  left: 50%;
+  top: 44%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1.8px solid rgba(56, 134, 108, 0.58);
+  box-shadow: 0 0 0 6px rgba(201, 162, 94, 0.20), inset 0 0 12px rgba(154, 224, 207, 0.28);
+  animation: sg-listen-wave 1.8s ease-out infinite;
+}
+
+.shiguang[data-state="care"] .sg-stage::before {
+  animation: sg-breathe 3.6s ease-in-out infinite;
+}
+
 .shiguang[data-state="care"] .sg-stage::after {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   left: calc(50% - 31px);
   top: 55.4%;
   translate: -50% -50%;
-  background: radial-gradient(ellipse, #ffc26982, transparent 70%);
-  filter: drop-shadow(0 0 7px #eeaa62);
-  animation: sg-breathe 3s ease-in-out infinite;
+  background: radial-gradient(ellipse, #ffc26996, transparent 70%);
+  filter: drop-shadow(0 0 8px #eeaa62);
+  animation: sg-breathe 2.8s ease-in-out infinite;
 }
 
 .shiguang[data-state="think"] .sg-stage::after {
-  width: 17px;
-  height: 17px;
+  width: 19px;
+  height: 19px;
   left: 50%;
   top: 57%;
   translate: -50% -50%;
   border-radius: 50%;
   background:
-    linear-gradient(0deg, transparent 44%, #e6fad9c9 50%, transparent 57%),
+    linear-gradient(0deg, transparent 42%, #e6fad9e0 50%, transparent 58%),
     linear-gradient(145deg, #bdb08a38 35%, #55745a44 35% 56%, #ceb69448 56%);
   background-size: 100% 200%, 100% 100%;
-  animation: sg-scan 1.8s linear infinite;
+  animation: sg-scan 1.6s linear infinite;
   mix-blend-mode: screen;
 }
 
-@keyframes sg-breathe { 50% { transform: scale(1.018); } }
+.shiguang[data-state="verified"] .sg-stage::before {
+  animation: sg-verified-lift 3.0s ease-in-out infinite;
+}
+
+.shiguang[data-state="verified"] .sg-stage::after {
+  inset: -10% -40%;
+  width: 55%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(166, 236, 212, 0.16) 35%,
+    rgba(255, 252, 236, 0.72) 50%,
+    rgba(218, 192, 128, 0.34) 62%,
+    transparent 85%
+  );
+  transform: translateX(-80%) skewX(-18deg);
+  animation: sg-jade-sheen 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  mix-blend-mode: screen;
+}
+
+.shiguang[data-state="stop"] .sg-stage::before {
+  animation: sg-stop-shake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
+}
+
+.shiguang[data-state="stop"] .sg-stage::after {
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 48%, rgba(196, 86, 62, 0.24), rgba(170, 91, 66, 0.08) 58%, transparent 78%);
+  box-shadow: inset 0 0 0 1.5px rgba(186, 78, 54, 0.52);
+  animation: sg-stop-glow 1.9s ease-in-out infinite;
+}
+
+@keyframes sg-breathe { 50% { transform: scale(1.022); } }
 @keyframes sg-blink { 0%, 91%, 96%, 100% { opacity: 0; } 94% { opacity: 0.92; } }
 @keyframes sg-scan { to { background-position: 0 200%, 0 0; } }
+@keyframes sg-listen-sway { 0%, 100% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(1.6deg) scale(1.02); } }
+@keyframes sg-listen-wave {
+  0% { transform: scale(0.62); opacity: 0.9; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+@keyframes sg-offline-rock {
+  0%, 100% { transform: rotate(-1.8deg) translateY(0); }
+  50% { transform: rotate(1.8deg) translateY(1.5px); }
+}
+@keyframes sg-zzz-float {
+  0% { transform: translate(0, 6px) scale(0.8); opacity: 0; }
+  25% { opacity: 0.92; }
+  100% { transform: translate(7px, -16px) scale(1.12); opacity: 0; }
+}
+@keyframes sg-verified-lift {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.024); }
+}
+@keyframes sg-jade-sheen {
+  0%, 45% { transform: translateX(-90%) skewX(-18deg); opacity: 0; }
+  58% { opacity: 1; }
+  92% { transform: translateX(260%) skewX(-18deg); opacity: 0.9; }
+  100% { transform: translateX(260%) skewX(-18deg); opacity: 0; }
+}
+@keyframes sg-stop-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3.5px) rotate(-1deg); }
+  45% { transform: translateX(3.5px) rotate(1deg); }
+  70% { transform: translateX(-2px); }
+}
+@keyframes sg-stop-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
 
 .sg-hero-info {
   flex: 1;
@@ -471,7 +599,7 @@ body.shiguang-open .pc-wrap {
 .sg-spark-svg {
   display: block;
   width: 100%;
-  height: 54px;
+  height: 72px;
 }
 
 /* Inline Verbatim Quote Cards */
@@ -787,7 +915,9 @@ body.no-motion .shiguang .sg-stage::after {
   transition: none;
 }
 
-body.no-motion .shiguang .sg-stage::after {
+body.no-motion .shiguang .sg-stage::after,
+body.no-motion .shiguang .sg-stage-zzz span {
+  animation: none;
   opacity: 0;
 }
 
