@@ -101,19 +101,55 @@ export const passportUsernameSchema = z
   .max(32, "用户名不能超过 32 个字符")
   .regex(/^[a-zA-Z0-9_\u4e00-\u9fff.-]+$/, "用户名仅支持中英文、数字、点、下划线或连字符");
 
-export const passportRegisterSchema = z.object({
-  username: passportUsernameSchema,
-  authVerifier: z.string().trim().regex(/^[0-9a-fA-F]{64}$/, "invalid auth verifier"),
-  kdfSalt: z.string().trim().regex(/^[0-9a-fA-F]{32,64}$/, "invalid kdf salt"),
-  deviceName: deviceNameSchema.default("我的浏览器"),
+export const passportEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("请输入有效的邮箱地址")
+  .max(120);
+
+export const passportOtpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "请输入 6 位数字验证码");
+
+export const passportIdentifierSchema = z
+  .string()
+  .trim()
+  .min(2, "请输入用户名或邮箱")
+  .max(120)
+  .refine((v) => !/\s/.test(v), "账号不能包含空格");
+
+export const passportSendCodeSchema = z.object({
+  email: passportEmailSchema,
+  purpose: z.enum(["register", "login"]).default("register"),
 });
 
+export const passportRegisterSchema = z
+  .object({
+    username: passportUsernameSchema,
+    authVerifier: z.string().trim().regex(/^[0-9a-fA-F]{64}$/, "invalid auth verifier"),
+    kdfSalt: z.string().trim().regex(/^[0-9a-fA-F]{32,64}$/, "invalid kdf salt"),
+    deviceName: deviceNameSchema.default("我的浏览器"),
+    email: passportEmailSchema.optional(),
+    otpCode: passportOtpCodeSchema.optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.email && !val.otpCode) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "填写邮箱注册时请输入 6 位验证码",
+        path: ["otpCode"],
+      });
+    }
+  });
+
 export const passportChallengeSchema = z.object({
-  username: passportUsernameSchema,
+  username: passportIdentifierSchema,
 });
 
 export const passportLoginSchema = z.object({
-  username: passportUsernameSchema,
+  username: passportIdentifierSchema,
   authVerifier: z.string().trim().regex(/^[0-9a-fA-F]{64}$/, "invalid auth verifier"),
   deviceName: deviceNameSchema.default("我的浏览器"),
 });
@@ -127,3 +163,5 @@ export type PassportRegisterRequest = z.infer<typeof passportRegisterSchema>;
 export type PassportChallengeRequest = z.infer<typeof passportChallengeSchema>;
 export type PassportLoginRequest = z.infer<typeof passportLoginSchema>;
 export type ShiguangStatePutRequest = z.infer<typeof shiguangStatePutSchema>;
+
+export type PassportSendCodeRequest = z.infer<typeof passportSendCodeSchema>;

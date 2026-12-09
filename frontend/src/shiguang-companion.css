@@ -1545,3 +1545,73 @@ body.no-motion .shiguang .sg-stage-zzz span {
   color: #151e30;
   border-color: #e5b869;
 }
+/* ==================== V1.8 Shiguang Liquid-Glass & Font Weight Unification ==================== */
+.sg-title,
+.sg-name,
+.sg-wk-title,
+.sg-card-head,
+.sg-wk-item-top {
+  font-weight: 500 !important;
+}
+.sg-session-btn,
+.sg-passport-link,
+.sg-mini-act,
+.sg-mem-ops button,
+.sg-tab-btn,
+.sg-icon-btn,
+.sg-close {
+  backdrop-filter: blur(14px) saturate(185%);
+  -webkit-backdrop-filter: blur(14px) saturate(185%);
+  font-weight: 500;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.22s ease;
+}
+.sg-session-btn,
+.sg-passport-link:not(.is-signed),
+.sg-mini-act,
+.sg-icon-btn,
+.sg-close {
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: var(--sg-button);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.92), 0 4px 10px rgba(14, 34, 40, 0.08);
+  color: var(--sg-btn-ink);
+}
+.sg-mem-ops button {
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  background: var(--sg-button);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.88), 0 2px 6px rgba(14, 34, 40, 0.06);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.sg-session-btn:hover,
+.sg-passport-link:hover,
+.sg-mini-act:hover,
+.sg-mem-ops button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(201, 162, 94, 0.62);
+}
+.sg-passport-link.is-signed {
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.84) 0%, rgba(11, 27, 34, 0.74) 100%);
+  border-color: rgba(244, 224, 178, 0.64);
+  box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.62), 0 4px 12px rgba(8, 24, 30, 0.20);
+}
+.sg-tab-btn[aria-selected="true"] {
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.82), rgba(11, 27, 34, 0.72));
+  border-color: rgba(244, 224, 178, 0.64);
+  box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.60), 0 4px 12px -2px var(--sg-aura);
+}
+.shiguang[data-mood="sad"] .sg-session-btn,
+.shiguang[data-mood="sad"] .sg-passport-link:not(.is-signed),
+.shiguang[data-mood="sad"] .sg-mini-act,
+.shiguang[data-mood="sad"] .sg-mem-ops button {
+  background: linear-gradient(160deg, rgba(34, 52, 72, 0.84) 0%, rgba(20, 34, 50, 0.76) 100%);
+  border-color: rgba(168, 198, 224, 0.28);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14), 0 4px 10px rgba(4, 10, 18, 0.28);
+  color: #eaf2fa;
+}
+.shiguang[data-mood="sad"] .sg-tab-btn[aria-selected="true"],
+.shiguang[data-mood="sad"] .sg-passport-link.is-signed {
+  background: linear-gradient(155deg, #ecc57f, #d3a357);
+  border-color: rgba(255, 238, 198, 0.72);
+  color: #15202b;
+  font-weight: 600;
+}

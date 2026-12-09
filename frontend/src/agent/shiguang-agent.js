@@ -197,7 +197,14 @@ export function classifyIntent(query, { activeMemoryId = null } = {}) {
   if (activeMemoryId && /^(翻开|打开|看原文|跳过去|这条|那条|补录这段)/.test(q)) {
     return "interview_prep";
   }
-  if (/找|查|核对|原文|记得|哪天|谁|雨|竹篮|照片|口述|老房子|桂花|外婆|爷爷|妈妈|爸爸|小林/.test(q)) {
+  if (
+    /^我是(谁|你|什么|哪位)/.test(q) ||
+    (/^(我是|叫我|记住|你好|嗨|wink|做个)/i.test(q) &&
+      !/记得|查|找|原文|那次|哪天|照片|口述|拍的|说过|写过|桂花|竹篮|雨/.test(q))
+  ) {
+    return "chat";
+  }
+  if (/找|查|核对|原文|记得|哪天|谁拍|谁写|雨|竹篮|照片|口述|老房子|桂花|外婆|爷爷|妈妈|小林/.test(q)) {
     return "memory_verify";
   }
   return "chat";

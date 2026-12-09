@@ -35,7 +35,7 @@ export async function observeLuminaPhoto(input: LuminaObserveRequest) {
     userPrompt,
     input.image,
     luminaFactsResultSchema,
-    { maxTokens: 900, model: config.DEEPSEEK_VISION_MODEL },
+    { maxTokens: 900 },
   );
 }
 

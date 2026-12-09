@@ -79,4 +79,24 @@ ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS shiguang_updated_at timestamptz
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_vaults_passport_username
   ON sync_vaults (lower(passport_username))
   WHERE passport_username IS NOT NULL;
+
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS email_hash text;
+ALTER TABLE sync_vaults ADD COLUMN IF NOT EXISTS email_masked text;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_vaults_email_hash
+  ON sync_vaults (email_hash)
+  WHERE email_hash IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS email_otp_codes (
+  id uuid PRIMARY KEY,
+  email_hash text NOT NULL,
+  code_hash text NOT NULL,
+  purpose text NOT NULL CHECK (purpose IN ('register', 'login')),
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  attempts integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_otp_lookup
+  ON email_otp_codes (email_hash, created_at DESC);
 `;

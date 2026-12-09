@@ -1,16 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import { createRateLimiter } from "../src/lib/rate-limit.js";
-import { shiguangChatRequestSchema } from "../src/schemas/lumina.schema.js";
+import { asrTranscribeRequestSchema, shiguangChatRequestSchema } from "../src/schemas/lumina.schema.js";
 import {
   passportChallengeSchema,
   passportLoginSchema,
   passportRegisterSchema,
+  passportSendCodeSchema,
   passportUsernameSchema,
   shiguangStatePutSchema,
 } from "../src/schemas/sync.schema.js";
 import { chatWithShiguang } from "../src/services/shiguang-chat.service.js";
+import { maskEmail } from "../src/services/email.service.js";
 import {
   computeFakePassportSalt,
+  createDemoSession,
   isValidShiguangCipher,
   saveShiguangState,
 } from "../src/services/sync.service.js";
@@ -162,5 +165,52 @@ describe("shiguang isolated preference memory injection", () => {
     });
     const out = await chatWithShiguang(input, { completeJson });
     expect(out.reply).toContain("阿鹏");
+  });
+});
+
+describe("V1.8 email OTP, demo session, and cloud ASR contracts", () => {
+  it("masks emails safely and requires 6-digit OTP when email is provided on register", () => {
+    expect(maskEmail("alice@qq.com")).toBe("al***@qq.com");
+    expect(maskEmail("a@163.com")).toBe("a***@163.com");
+    expect(
+      passportSendCodeSchema.parse({ email: "Alice@QQ.COM", purpose: "register" }),
+    ).toEqual({ email: "alice@qq.com", purpose: "register" });
+    expect(() => passportSendCodeSchema.parse({ email: "not-an-email" })).toThrow();
+
+    expect(() =>
+      passportRegisterSchema.parse({
+        username: "alice_2026",
+        authVerifier: "a".repeat(64),
+        kdfSalt: "b".repeat(32),
+        email: "alice@qq.com",
+      }),
+    ).toThrow();
+
+    const withOtp = passportRegisterSchema.parse({
+      username: "alice_2026",
+      authVerifier: "a".repeat(64),
+      kdfSalt: "b".repeat(32),
+      email: "alice@qq.com",
+      otpCode: "123456",
+    });
+    expect(withOtp.otpCode).toBe("123456");
+
+    expect(
+      passportLoginSchema.parse({ username: "alice@qq.com", authVerifier: "a".repeat(64) })
+        .username,
+    ).toBe("alice@qq.com");
+  });
+
+  it("issues valid demo session token and validates ASR payload", () => {
+    const demo = createDemoSession();
+    expect(demo.mode).toBe("demo");
+    expect(demo.demoToken.startsWith("lumina_demo_")).toBe(true);
+    expect(demo.demoToken.length).toBeGreaterThanOrEqual(20);
+
+    const okAsr = asrTranscribeRequestSchema.parse({
+      audioBase64: "AAAA".repeat(16),
+      mimeType: "audio/webm",
+    });
+    expect(okAsr.mimeType).toBe("audio/webm");
   });
 });

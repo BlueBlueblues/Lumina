@@ -10,8 +10,10 @@ import {
   luminaTextIntegrateRequestSchema,
   luminaTextReplyRequestSchema,
   luminaWriteRequestSchema,
+  asrTranscribeRequestSchema,
   shiguangChatRequestSchema,
 } from "../schemas/lumina.schema.js";
+import { transcribeCloudAudio } from "../services/asr.service.js";
 import { chatWithShiguang, streamChatWithShiguang } from "../services/shiguang-chat.service.js";
 import {
   inferLuminaMood,
@@ -96,6 +98,11 @@ export const luminaRoutes: FastifyPluginAsync = async (app) => {
       "photo question request",
     );
     return questionLuminaPhoto(input);
+  });
+
+  app.post("/asr/transcribe", { preHandler: rateLimit }, async (request) => {
+    const input = parseWith(asrTranscribeRequestSchema, request.body, "asr transcribe");
+    return transcribeCloudAudio(input);
   });
 
   app.post("/infer-mood", { preHandler: rateLimit }, async (request) => {

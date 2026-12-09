@@ -68,3 +68,13 @@
 ### 6. Procedural Koi Spine & Agent Memory Patterns
 - **Koi Spine & Fin Kinematics**: `argonautcode/animal-proc-anim` (MIT License, 12-joint angle-constrained spine resolution) and `LingDong-/fishdraw` (MIT License, curved fin-ray shading), adapted in `frontend/src/koi_interactive.js`.
 - **Personal Agent Memory & Quiet Action UX**: `LibreChat-AI/LibreChat` (MIT License, borderless editable memory rows and hover/intent-gated actions), `mem0ai/mem0` (Apache-2.0 License, atomic user-fact memory extraction discipline), and `excalidraw/excalidraw` (MIT License, client-side Web Crypto zero-knowledge sync design), adapted in `frontend/src/storage/shiguang-store.js`, `frontend/src/shiguang-companion.js`, and `frontend/src/sync/passport.js`.
+### 7. Auth Gate UI Patterns & Cloud Multi-Model Inference Routing (V1.8)
+- **Pond-Backed Auth Card & OTP Slot Geometry**:
+  - `shadcn-ui/ui` InputOTP `3 + 3` slot spacing (`MIT License`, https://github.com/shadcn-ui/ui)
+  - `better-auth/better-auth` segmented login/register pill styling (`MIT License`, https://github.com/better-auth/better-auth)
+  - `calcom/cal.diy` inline password visibility eye toggle SVG (`MIT License`, https://github.com/calcom/cal.diy)
+  - `supabase/supabase` quiet editorial auth hierarchy (`Apache-2.0 License`, https://github.com/supabase/supabase)
+  - Adapted directly into `frontend/src/sync/passport-ui.js`.
+- **Server-Proxied Cloud ASR & Vision Model Routing**:
+  - Speech Recognition (`POST /api/lumina/asr/transcribe`): `FunAudioLLM/SenseVoiceSmall` via SiliconFlow OpenAI-compatible transcription API, with automatic client fallback to local `Xenova/whisper-tiny` Web Worker (`0` audio upload when offline or in local-only mode).
+  - Multimodal Photo Observation (`POST /api/lumina/observe`): `Qwen/Qwen3-VL-8B-Instruct` via configurable server-side `VISION_*` client routing, paired with Zhipu GLM chat/recall inference.

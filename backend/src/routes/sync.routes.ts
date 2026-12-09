@@ -8,6 +8,7 @@ import {
   passportChallengeSchema,
   passportLoginSchema,
   passportRegisterSchema,
+  passportSendCodeSchema,
   pullQuerySchema,
   pushRequestSchema,
   resolveRequestSchema,
@@ -15,6 +16,7 @@ import {
 } from "../schemas/sync.schema.js";
 import {
   authenticate,
+  createDemoSession,
   createVault,
   disableSync,
   getPassportChallenge,
@@ -29,6 +31,7 @@ import {
   registerPassport,
   resolveConflict,
   saveShiguangState,
+  sendPassportOtp,
 } from "../services/sync.service.js";
 
 function requireBearer(request: FastifyRequest): string {
@@ -67,6 +70,15 @@ export const syncRoutes: FastifyPluginAsync = async (app) => {
       }
     }
   });
+
+  app.post("/passport/send-code", { preHandler: pairingRateLimit }, async (request) => {
+    const input = parseWith(passportSendCodeSchema, request.body, "passport send-code");
+    return sendPassportOtp(input.email, input.purpose);
+  });
+
+  app.post("/passport/demo-session", { preHandler: pairingRateLimit }, async () =>
+    createDemoSession(),
+  );
 
   app.post("/passport/register", { preHandler: pairingRateLimit }, async (request) => {
     const input = parseWith(passportRegisterSchema, request.body, "passport register");

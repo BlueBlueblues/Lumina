@@ -8,6 +8,71 @@ import { analyzeSpeechPcm, createLiveVadMonitor } from "./voice-vad.js";
 import { iconSvg } from "./lumina-icons.js";
 
 export const WHISPER_MODEL_ID = "Xenova/whisper-tiny";
+const CLOUD_ASR_ENDPOINT = "/api/lumina/asr/transcribe";
+const CLOUD_ASR_TIMEOUT_MS = 12_000;
+
+function readAuthTokenQuick() {
+  try {
+    const demoTok = sessionStorage.getItem("lumina_demo_token");
+    if (demoTok && demoTok.length >= 20) return demoTok;
+  } catch {}
+  return null;
+}
+
+function isLocalOnlyCompanionMode() {
+  try {
+    return localStorage.getItem("lumina.shiguang.mode.v1") === "local";
+  } catch {
+    return false;
+  }
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const idx = result.indexOf(",");
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("音频读取失败"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function transcribeWithCloudAsr(blob, { signal } = {}) {
+  const audioBase64 = await blobToBase64(blob);
+  const timeoutCtrl = new AbortController();
+  const timer = window.setTimeout(() => timeoutCtrl.abort(), CLOUD_ASR_TIMEOUT_MS);
+  const onParentAbort = () => timeoutCtrl.abort();
+  signal?.addEventListener("abort", onParentAbort, { once: true });
+
+  const headers = { "Content-Type": "application/json" };
+  const tok = readAuthTokenQuick();
+  if (tok) headers["X-Lumina-Device-Token"] = tok;
+
+  try {
+    const res = await fetch(CLOUD_ASR_ENDPOINT, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        audioBase64,
+        mimeType: blob.type || "audio/webm",
+      }),
+      signal: timeoutCtrl.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return {
+      text: normalizeToSimplified(String(data?.text || "").trim()),
+      engine: data?.engine || "cloud-asr",
+      model: data?.model || "FunAudioLLM/SenseVoiceSmall",
+    };
+  } finally {
+    window.clearTimeout(timer);
+    signal?.removeEventListener("abort", onParentAbort);
+  }
+}
 const VENDOR_RUNTIME_URL = "/vendor/transformers/transformers.min.js";
 const CDN_RUNTIME_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js";
 const COLD_LOAD_TIMEOUT_MS = 90_000;
@@ -627,23 +692,49 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
         button.disabled = false;
         button.classList.add("cancelling");
         setBtnVisual(button, "square", "取消识别");
-        setStatus(
-          modelReady
-            ? "正在转写语音…"
-            : "首次使用，正在准备离线语音包…",
-          true,
-        );
+        const canTryCloud =
+          typeof navigator !== "undefined" &&
+          navigator.onLine &&
+          !isLocalOnlyCompanionMode();
+        let text = "";
+        let engineLabel = "语音转写完成";
 
         try {
-          const pcm16k = await decodeBlobTo16kPcm(blob);
-          const text = await transcribePcmWithWhisper(pcm16k, (_pct, msg) => setStatus(msg, true), {
-            signal: activeAbort.signal,
-            timeoutMs: modelReady ? TRANSCRIBE_TIMEOUT_MS : COLD_LOAD_TIMEOUT_MS,
-          });
+          let cloudDone = false;
+          if (canTryCloud) {
+            setStatus("云端高速识别中（SenseVoice）…", true);
+            try {
+              const cloudOut = await transcribeWithCloudAsr(blob, { signal: activeAbort.signal });
+              text = cloudOut.text || "";
+              engineLabel = "云端极速识别完成";
+              cloudDone = true;
+            } catch (cloudErr) {
+              if (cloudErr?.name === "AbortError" && activeAbort.signal.aborted) {
+                throw cloudErr;
+              }
+              setStatus("云端暂忙，已无缝切回端侧离线 Whisper 识别…", true);
+            }
+          }
+
+          if (!cloudDone) {
+            setStatus(
+              modelReady
+                ? "正在本机离线转写语音（0 音频上传）…"
+                : "首次离线转写，正在准备端侧 Whisper 语音包…",
+              true,
+            );
+            const pcm16k = await decodeBlobTo16kPcm(blob);
+            text = await transcribePcmWithWhisper(pcm16k, (_pct, msg) => setStatus(msg, true), {
+              signal: activeAbort.signal,
+              timeoutMs: modelReady ? TRANSCRIBE_TIMEOUT_MS : COLD_LOAD_TIMEOUT_MS,
+            });
+            engineLabel = "端侧离线转写完成（0 音频上传）";
+          }
+
           if (text) {
             appendSentence(target, text);
             onResult?.(text);
-            setStatus("语音转写完成");
+            setStatus(engineLabel);
           } else {
             setStatus("未检测到清晰人声，已跳过识别，请靠近麦克风再试。");
           }

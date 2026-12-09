@@ -50,6 +50,7 @@ function readRecords() { return recordsRepository.list(); }
 async function writeRecords(records) { await recordsRepository.replace(records, { origin: "remote" }); }
 
 async function mirrorLocalToShadow() {
+  if (recordsRepository.isEphemeral?.()) return;
   await recordsRepository.ready;
   const records = readRecords();
   const deviceId = await getDeviceId();

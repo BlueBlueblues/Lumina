@@ -7,6 +7,7 @@ import { recordsRepository } from "./storage/records.js";
 import { iconSvg } from "./lumina-icons.js";
 import { getPassportStatus, tryAutoSyncShiguang } from "./sync/passport.js";
 import {
+  clearAllMemories,
   clearAllSessions,
   createSession,
   deleteMemory,
@@ -637,8 +638,8 @@ function appendAgentTurn(res, { replaceId = null } = {}) {
 
   const showTrace =
     Boolean(res.traceSteps?.length) &&
-    (res.intent !== "chat" ||
-      (res.traceSummary?.scanned ?? 0) > 0 ||
+    ((res.traceSummary?.accepted ?? 0) > 0 ||
+      (res.traceSummary?.rejected ?? 0) > 0 ||
       (res.quotes?.length ?? 0) > 0 ||
       (res.cards?.length ?? 0) > 0);
   if (showTrace) {
@@ -767,13 +768,21 @@ async function renderWorkshop() {
       <span class="sg-wk-pill">仅陪伴 · 不入证据库</span>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--sg-muted);">
-      <span>${memList.filter((m) => m.enabled).length} 条生效中（刷新与跨端不丢）</span>
-      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-        <input type="checkbox" id="sgMemOptInChk" ${optIn ? "checked" : ""}> 自动记住
-      </label>
+      <span>${memList.filter((m) => m.enabled).length} 条生效中</span>
+      <div style="display:inline-flex;align-items:center;gap:8px;">
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="checkbox" id="sgMemOptInChk" ${optIn ? "checked" : ""}> 自动记住
+        </label>
+        <button type="button" class="sg-session-btn" id="sgMemClearAllBtn" ${memList.length ? "" : "hidden"}>清空全部</button>
+      </div>
     </div>`;
   c0.querySelector("#sgMemOptInChk")?.addEventListener("change", (ev) => {
     setMemoryOptIn(Boolean(ev.target.checked));
+  });
+  c0.querySelector("#sgMemClearAllBtn")?.addEventListener("click", async () => {
+    await clearAllMemories();
+    void renderWorkshop();
+    tryAutoSyncShiguang(400);
   });
   const rowsBox = document.createElement("div");
   rowsBox.className = "sg-mem-rows";
@@ -1433,11 +1442,14 @@ sessionNewBtn?.addEventListener("click", async () => {
 });
 
 sessionClearBtn?.addEventListener("click", async () => {
-  if (!confirm("确定清空拾光在本地保存的全部历史对话记录？（长期记忆与日记正文不受影响）")) return;
+  if (!confirm("确定彻底清空拾光的全部历史对话与已记住的个人偏好？（日记正文不受影响）")) return;
   await clearAllSessions();
+  await clearAllMemories();
   currentSession = await createSession("新的陪伴对话");
   renderSessionTurns(currentSession);
   await refreshSessionPicker();
+  if (!panel.hidden && activeTab === "workshop") void renderWorkshop();
+  tryAutoSyncShiguang(400);
 });
 
 window.addEventListener("lumina:shiguang-changed", async () => {

@@ -15,16 +15,26 @@ interface CompletionOptions {
   maxTokens?: number;
 }
 
-function thinkingOverride(): Record<string, unknown> {
-  return config.AI_DISABLE_THINKING || config.DEEPSEEK_BASE_URL.includes("bigmodel.cn")
+function thinkingOverride(baseUrl: string = config.DEEPSEEK_BASE_URL): Record<string, unknown> {
+  return config.AI_DISABLE_THINKING && baseUrl.includes("bigmodel.cn")
     ? { thinking: { type: "disabled" } }
     : {};
 }
 
 export class DeepSeekProvider {
   private readonly client: OpenAI | null;
+  private readonly visionClient: OpenAI | null;
 
   constructor() {
+    this.visionClient =
+      config.VISION_API_KEY && config.VISION_BASE_URL
+        ? new OpenAI({
+            apiKey: config.VISION_API_KEY,
+            baseURL: config.VISION_BASE_URL,
+            timeout: 45_000,
+            maxRetries: 1,
+          })
+        : null;
     this.client = config.DEEPSEEK_API_KEY
       ? new OpenAI({
           apiKey: config.DEEPSEEK_API_KEY,
@@ -39,6 +49,10 @@ export class DeepSeekProvider {
     return this.client !== null;
   }
 
+  get visionConfigured(): boolean {
+    return this.visionClient !== null || this.client !== null;
+  }
+
   private requireClient(): OpenAI {
     if (!this.client) {
       throw new ServiceUnavailableError(
@@ -51,9 +65,11 @@ export class DeepSeekProvider {
 
   private async complete(
     messages: ChatCompletionMessageParam[],
-    options: CompletionOptions & { json?: boolean },
+    options: CompletionOptions & { json?: boolean; useVision?: boolean },
   ): Promise<string> {
-    const client = this.requireClient();
+    const useDedicatedVision = Boolean(options.useVision && this.visionClient);
+    const client = useDedicatedVision ? (this.visionClient as OpenAI) : this.requireClient();
+    const activeBaseUrl = useDedicatedVision && config.VISION_BASE_URL ? config.VISION_BASE_URL : config.DEEPSEEK_BASE_URL;
     try {
       const response = await client.chat.completions.create({
         model: options.model ?? config.DEEPSEEK_CHAT_MODEL,
@@ -61,7 +77,7 @@ export class DeepSeekProvider {
         temperature: options.temperature ?? config.AI_TEMPERATURE,
         ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
         ...(options.json ? { response_format: { type: "json_object" as const } } : {}),
-        ...thinkingOverride(),
+        ...thinkingOverride(activeBaseUrl),
       });
       const content = response.choices[0]?.message?.content;
       if (!content?.trim()) {
@@ -149,7 +165,14 @@ export class DeepSeekProvider {
         ],
       },
     ];
-    const raw = await this.complete(messages, { ...options, json: true });
+    const resolvedModel =
+      options.model ?? (this.visionClient ? config.VISION_MODEL : config.DEEPSEEK_VISION_MODEL);
+    const raw = await this.complete(messages, {
+      ...options,
+      model: resolvedModel,
+      json: true,
+      useVision: true,
+    });
     return parseJson(raw, schema);
   }
 }

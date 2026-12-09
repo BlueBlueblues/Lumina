@@ -1333,3 +1333,80 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #
   border-color: rgba(229, 184, 105, 0.42) !important;
   color: #f6e4bc !important;
 }
+/* ==================== V1.8 全站琉璃按钮收口 & 字体粗细统一 ==================== */
+.brand b,
+.panelHead h2,
+.dsec,
+.mcpHeadRow .dsec,
+.overviewCta h2,
+.er-panel h3,
+.er-verdict h3,
+.er-compare h3,
+.er-saved-head h3,
+h1, h2, h3 {
+  font-weight: 500 !important;
+}
+
+button,
+.btn,
+.tab,
+.viewTab,
+.period,
+.menu button {
+  font-weight: 500;
+}
+
+.recallHomeActions .link,
+.more,
+.close,
+.btn.ghost,
+#mcpPrivacySheet .btn:not(.primary),
+.mcpTestBtns button:not(.primary),
+#btnReauditPrivacy {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.76) 0%, rgba(245, 245, 239, 0.54) 100%) !important;
+  backdrop-filter: blur(14px) saturate(185%) brightness(1.04);
+  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.04);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.94), 0 4px 12px rgba(14, 34, 40, 0.08) !important;
+  color: #1c262f !important;
+  text-decoration: none !important;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+.recallHomeActions .link {
+  padding: 7px 14px !important;
+  font-size: 13px;
+}
+.more {
+  padding: 4px 11px !important;
+  font-size: 12px;
+}
+.recallHomeActions .link:hover:not(:disabled),
+.more:hover:not(:disabled),
+.close:hover:not(:disabled),
+.btn.ghost:hover:not(:disabled),
+#mcpPrivacySheet .btn:not(.primary):hover:not(:disabled),
+.mcpTestBtns button:not(.primary):hover:not(:disabled),
+#btnReauditPrivacy:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(201, 162, 94, 0.64) !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.90), rgba(248, 250, 247, 0.72)) !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.98), 0 7px 18px rgba(14, 34, 40, 0.12) !important;
+}
+
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(.recallHomeActions .link, .more, .close, .btn.ghost, #mcpPrivacySheet .btn:not(.primary), .mcpTestBtns button:not(.primary), #btnReauditPrivacy) {
+  background: linear-gradient(155deg, rgba(24, 52, 70, 0.78) 0%, rgba(12, 30, 44, 0.68) 100%) !important;
+  border-color: rgba(178, 214, 234, 0.30) !important;
+  color: #eef5fb !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.18), 0 6px 16px rgba(4, 14, 22, 0.30) !important;
+}
+
+/* Override harsh 700 weights in active tabs while keeping high contrast */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs .tab.active,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review .viewTab.active,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .viewTab.active,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .period.active {
+  font-weight: 600 !important;
+}

@@ -1,8 +1,6 @@
 /**
  * Shiguang 3-Layer Local Personal Memory Store (IndexedDB primary + localStorage fallback).
- * Stores:
- *   - sessions: persistent multi-thread chat conversations
- *   - memories: user-editable preference/profile capsules (isolated from Evidence DB!)
+ * Supports strict ephemeral in-memory RAM mode for Guest sessions and complete memory clearing.
  */
 
 const DB_NAME = "lumina_shiguang_v1";
@@ -12,10 +10,38 @@ const LS_MEMORIES_KEY = "lumina.shiguang.memories.v1";
 const LS_OPTIN_KEY = "lumina.shiguang.memory_optin.v1";
 const LS_ACTIVE_SESSION_KEY = "lumina.shiguang.active_session.v1";
 
+function detectInitialEphemeral() {
+  try {
+    return typeof sessionStorage !== "undefined" && sessionStorage.getItem("lumina_entry_mode") === "guest";
+  } catch {
+    return false;
+  }
+}
+
+let shiguangEphemeral = detectInitialEphemeral();
+let ramSessions = [];
+let ramMemories = [];
+let ramActiveSessionId = "";
 let dbPromise = null;
 
+export function isShiguangEphemeral() {
+  return shiguangEphemeral;
+}
+
+export async function setShiguangEphemeral(flag) {
+  shiguangEphemeral = Boolean(flag);
+  if (shiguangEphemeral) {
+    ramSessions = [];
+    ramMemories = [];
+    ramActiveSessionId = "";
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("lumina:shiguang-changed"));
+  }
+}
+
 function openDb() {
-  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  if (shiguangEphemeral || typeof indexedDB === "undefined") return Promise.resolve(null);
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve) => {
     try {
@@ -99,6 +125,7 @@ async function idbClear(storeName) {
 }
 
 function readLsArray(key) {
+  if (shiguangEphemeral) return [];
   try {
     const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
@@ -109,12 +136,14 @@ function readLsArray(key) {
 }
 
 function writeLsArray(key, arr) {
+  if (shiguangEphemeral) return;
   try {
     localStorage.setItem(key, JSON.stringify(arr));
   } catch {}
 }
 
 export function getActiveSessionId() {
+  if (shiguangEphemeral) return ramActiveSessionId;
   try {
     return localStorage.getItem(LS_ACTIVE_SESSION_KEY) || "";
   } catch {
@@ -123,6 +152,10 @@ export function getActiveSessionId() {
 }
 
 export function setActiveSessionId(id) {
+  if (shiguangEphemeral) {
+    ramActiveSessionId = id || "";
+    return;
+  }
   try {
     if (id) localStorage.setItem(LS_ACTIVE_SESSION_KEY, id);
     else localStorage.removeItem(LS_ACTIVE_SESSION_KEY);
@@ -144,8 +177,9 @@ export function setMemoryOptIn(enabled) {
 }
 
 export async function listSessions() {
-  const fromIdb = await idbGetAll("sessions");
-  const list = fromIdb ?? readLsArray(LS_SESSIONS_KEY);
+  const list = shiguangEphemeral
+    ? ramSessions
+    : (await idbGetAll("sessions")) ?? readLsArray(LS_SESSIONS_KEY);
   return list
     .filter((s) => s && typeof s.id === "string")
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
@@ -161,6 +195,11 @@ export async function saveSession(session) {
     updatedAt: Number(session.updatedAt || Date.now()),
     turns: Array.isArray(session.turns) ? session.turns.slice(-40) : [],
   };
+  if (shiguangEphemeral) {
+    ramSessions = [clean, ...ramSessions.filter((s) => s.id !== clean.id)].slice(0, 30);
+    setActiveSessionId(clean.id);
+    return clean;
+  }
   await idbPut("sessions", clean);
   const ls = readLsArray(LS_SESSIONS_KEY).filter((s) => s.id !== clean.id);
   writeLsArray(LS_SESSIONS_KEY, [clean, ...ls].slice(0, 30));
@@ -181,6 +220,11 @@ export async function createSession(title = "新的陪伴对话") {
 }
 
 export async function deleteSession(id) {
+  if (shiguangEphemeral) {
+    ramSessions = ramSessions.filter((s) => s.id !== id);
+    if (getActiveSessionId() === id) setActiveSessionId(ramSessions[0]?.id || "");
+    return;
+  }
   await idbDelete("sessions", id);
   const next = readLsArray(LS_SESSIONS_KEY).filter((s) => s.id !== id);
   writeLsArray(LS_SESSIONS_KEY, next);
@@ -188,14 +232,20 @@ export async function deleteSession(id) {
 }
 
 export async function clearAllSessions() {
+  if (shiguangEphemeral) {
+    ramSessions = [];
+    setActiveSessionId("");
+    return;
+  }
   await idbClear("sessions");
   writeLsArray(LS_SESSIONS_KEY, []);
   setActiveSessionId("");
 }
 
 export async function listMemories() {
-  const fromIdb = await idbGetAll("memories");
-  const list = fromIdb ?? readLsArray(LS_MEMORIES_KEY);
+  const list = shiguangEphemeral
+    ? ramMemories
+    : (await idbGetAll("memories")) ?? readLsArray(LS_MEMORIES_KEY);
   return list
     .filter((m) => m && typeof m.id === "string" && m.value)
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
@@ -207,7 +257,9 @@ export async function upsertMemory({ id = "", key = "个人近况", value = "", 
   const cleanKey = String(key || "个人近况").trim().slice(0, 40);
   if (!cleanVal) return null;
   const existing = await listMemories();
-  const match = existing.find((m) => (id && m.id === id) || (m.key === cleanKey && cleanKey === "称呼") || (m.key === cleanKey && m.value === cleanVal));
+  const match = existing.find(
+    (m) => (id && m.id === id) || (m.key === cleanKey && cleanKey === "称呼") || (m.key === cleanKey && m.value === cleanVal),
+  );
   const now = Date.now();
   const item = {
     id: match?.id || id || `sg_mem_${now}_${Math.random().toString(36).slice(2, 6)}`,
@@ -217,6 +269,10 @@ export async function upsertMemory({ id = "", key = "个人近况", value = "", 
     source,
     updatedAt: now,
   };
+  if (shiguangEphemeral) {
+    ramMemories = [item, ...ramMemories.filter((m) => m.id !== item.id)].slice(0, 40);
+    return item;
+  }
   await idbPut("memories", item);
   const next = [item, ...readLsArray(LS_MEMORIES_KEY).filter((m) => m.id !== item.id)].slice(0, 40);
   writeLsArray(LS_MEMORIES_KEY, next);
@@ -231,14 +287,32 @@ export async function toggleMemory(id, enabled) {
 }
 
 export async function deleteMemory(id) {
+  if (shiguangEphemeral) {
+    ramMemories = ramMemories.filter((m) => m.id !== id);
+    return;
+  }
   await idbDelete("memories", id);
   const next = readLsArray(LS_MEMORIES_KEY).filter((m) => m.id !== id);
   writeLsArray(LS_MEMORIES_KEY, next);
 }
 
+export async function clearAllMemories() {
+  ramMemories = [];
+  if (!shiguangEphemeral) {
+    await idbClear("memories");
+    writeLsArray(LS_MEMORIES_KEY, []);
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("lumina:shiguang-changed"));
+  }
+}
+
+const BLOCKED_NICKNAME_RE =
+  /爸爸|妈妈|父亲|母亲|爷爷|奶奶|外婆|外公|姥爷|姥姥|儿子|女儿|孙子|祖宗|祖父|祖母|爹|娘|老爸|老妈|你爸|你妈|你爹|谁|什么|哪位|怎样|如何|测试|演示|demo|一个|这里|那个/i;
+
 /**
  * Deterministic Mem0-inspired atomic user-fact extractor.
- * Ignores casual greetings/questions; captures explicit personal cues.
+ * Ignores casual banter, questions, and kinship pranks; captures explicit personal cues.
  */
 export function extractCandidateMemories(userText) {
   const text = String(userText || "").trim();
@@ -254,21 +328,29 @@ export function extractCandidateMemories(userText) {
     }
   };
 
-  // Name / nickname cues
-  const nameM = text.match(/(?:可以)?(?:叫我|喊我|我是|我叫)\s*([^\s，。！？,!?、]{1,12})/);
-  if (nameM && !/^(一个|谁|在|很|有点|今天|最近)/.test(nameM[1])) {
-    pushUnique("称呼", nameM[1]);
+  // Explicit name / nickname cues (reject kinship pranks & interrogatives)
+  const nameM = text.match(/(?:记住叫我|你可以叫我|可以叫我|叫我|喊我|我叫)\s*([^\s，。！？,!?、]{1,10})/);
+  const introM = !nameM ? text.match(/^我是\s*([A-Za-z0-9_一-龥]{2,6})$/) : null;
+  const candidateName = (nameM?.[1] || introM?.[1] || "").trim().replace(/[。！!？?，,]+$/, "");
+  if (
+    candidateName &&
+    !/^(在|很|有点|今天|最近|你|我|他|她|它)/.test(candidateName) &&
+    !BLOCKED_NICKNAME_RE.test(candidateName)
+  ) {
+    pushUnique("称呼", candidateName);
   }
 
   // Explicit "记住..." cue
   const remM = text.match(/(?:请|帮我)?记住[：:，,\s]*(.+)$/);
   if (remM && remM[1]) {
     const rest = remM[1].trim();
-    if (!nameM || !rest.includes(nameM[1])) {
-      pushUnique("主动叮嘱", rest);
-    } else if (rest.length > nameM[0].length + 2) {
-      const stripped = rest.replace(nameM[0], "").replace(/^[，,\s]+/, "");
-      if (stripped.length >= 3) pushUnique("近期状态", stripped);
+    if (!BLOCKED_NICKNAME_RE.test(rest)) {
+      if (!candidateName || !rest.includes(candidateName)) {
+        pushUnique("主动叮嘱", rest);
+      } else if (rest.length > (nameM?.[0]?.length || 0) + 2) {
+        const stripped = rest.replace(nameM?.[0] || "", "").replace(/^[，,\s]+/, "");
+        if (stripped.length >= 3) pushUnique("近期状态", stripped);
+      }
     }
   }
 
@@ -295,7 +377,7 @@ export async function exportShiguangSnapshot() {
 }
 
 export async function importShiguangSnapshot(snap) {
-  if (!snap || typeof snap !== "object") return { sessions: 0, memories: 0 };
+  if (shiguangEphemeral || !snap || typeof snap !== "object") return { sessions: 0, memories: 0 };
   const incomingSessions = Array.isArray(snap.sessions) ? snap.sessions : [];
   const incomingMemories = Array.isArray(snap.memories) ? snap.memories : [];
   const curSessions = await listSessions();

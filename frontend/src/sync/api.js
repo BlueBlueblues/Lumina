@@ -40,6 +40,20 @@ export const syncApi = {
     });
   },
 
+  passportSendCode(payload) {
+    return apiFetch("/api/sync/passport/send-code", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  passportDemoSession() {
+    return apiFetch("/api/sync/passport/demo-session", {
+      method: "POST",
+      body: {},
+    });
+  },
+
   passportRegister(payload, token) {
     return apiFetch("/api/sync/passport/register", {
       method: "POST",

@@ -46,6 +46,15 @@ const envSchema = z.object({
 
   TOKEN_PEPPER: z.string().default(""),
   PAIRING_CODE_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
+
+  RESEND_API_KEY: optionalString,
+  RESEND_FROM: z.string().min(3).default("光影志 <noreply@notify.shiyulab.xyz>"),
+  ASR_API_BASE_URL: z.string().url().default("https://api.siliconflow.cn/v1"),
+  ASR_API_KEY: optionalString,
+  ASR_MODEL: z.string().min(1).default("FunAudioLLM/SenseVoiceSmall"),
+  VISION_BASE_URL: optionalString,
+  VISION_API_KEY: optionalString,
+  VISION_MODEL: z.string().min(1).default("glm-5.3-flash"),
 });
 
 const parsed = envSchema.safeParse(process.env);

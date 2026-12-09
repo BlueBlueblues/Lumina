@@ -1,6 +1,7 @@
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import type { PoolClient } from "pg";
 import { config } from "../config.js";
+import { maskEmail, normalizeEmail, sendOtpEmail } from "./email.service.js";
 import { getPool } from "../database/connection.js";
 import { AppError } from "../lib/errors.js";
 import {
@@ -834,8 +835,53 @@ export interface PassportAuthResult {
   username: string;
   kdfSalt: string;
   e2eeEnabled: boolean;
+  emailMasked?: string | null;
   recoveryCode?: string;
   shiguangUpdatedAt?: number | null;
+}
+
+export async function sendPassportOtp(
+  email: string,
+  purpose: "register" | "login" = "register",
+): Promise<{ sent: true; cooldownSeconds: number; emailMasked: string }> {
+  const cleanEmail = normalizeEmail(email);
+  const eHash = hashSecret(`email:${cleanEmail}`);
+  const pool = getPool();
+
+  if (purpose === "register") {
+    const existing = await pool.query<{ id: string }>(
+      "SELECT id FROM sync_vaults WHERE email_hash = $1 LIMIT 1",
+      [eHash],
+    );
+    if (existing.rows[0]) {
+      throw new AppError(409, "email_taken", "该邮箱已注册通行证，请直接切换至登录。");
+    }
+  }
+
+  const recent = await pool.query<{ created_at: Date }>(
+    `SELECT created_at FROM email_otp_codes
+     WHERE email_hash = $1 AND created_at > now() - interval '45 seconds'
+     ORDER BY created_at DESC LIMIT 1`,
+    [eHash],
+  );
+  if (recent.rows[0]) {
+    throw new AppError(429, "otp_cooldown", "验证码发送太频繁，请 45 秒后再试。");
+  }
+
+  const code = String(randomInt(100_000, 1_000_000));
+  await sendOtpEmail({ to: cleanEmail, code, purpose });
+
+  await pool.query(
+    `INSERT INTO email_otp_codes (id, email_hash, code_hash, purpose, expires_at)
+     VALUES ($1, $2, $3, $4, now() + interval '10 minutes')`,
+    [randomUUID(), eHash, hashSecret(`otp:${cleanEmail}:${code}`), purpose],
+  );
+
+  return {
+    sent: true,
+    cooldownSeconds: 45,
+    emailMasked: maskEmail(cleanEmail),
+  };
 }
 
 export async function registerPassport(
@@ -849,6 +895,10 @@ export async function registerPassport(
   const deviceId = randomUUID();
   const deviceToken = randomToken();
 
+  const cleanEmail = input.email ? normalizeEmail(input.email) : null;
+  const emailHash = cleanEmail ? hashSecret(`email:${cleanEmail}`) : null;
+  const emailMasked = cleanEmail ? maskEmail(cleanEmail) : null;
+
   return withTransaction(async (client) => {
     const taken = await client.query<{ id: string }>(
       "SELECT id FROM sync_vaults WHERE lower(passport_username) = $1 LIMIT 1",
@@ -856,6 +906,39 @@ export async function registerPassport(
     );
     if (taken.rows[0]) {
       throw new AppError(409, "username_taken", "该用户名已被使用，请换一个或直接登录。");
+    }
+
+    if (cleanEmail && emailHash) {
+      const emailTaken = await client.query<{ id: string }>(
+        "SELECT id FROM sync_vaults WHERE email_hash = $1 LIMIT 1",
+        [emailHash],
+      );
+      if (emailTaken.rows[0]) {
+        throw new AppError(409, "email_taken", "该邮箱已注册过通行证，请直接登录。");
+      }
+      const otpRowRes = await client.query<{
+        id: string;
+        code_hash: string;
+        attempts: number;
+      }>(
+        `SELECT id, code_hash, attempts FROM email_otp_codes
+         WHERE email_hash = $1 AND purpose = 'register' AND used_at IS NULL AND expires_at > now()
+         ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+        [emailHash],
+      );
+      const otpRow = otpRowRes.rows[0];
+      if (!otpRow) {
+        throw new AppError(401, "invalid_otp", "邮箱验证码无效或已过期，请重新发送。");
+      }
+      if (otpRow.attempts >= 5) {
+        throw new AppError(429, "otp_locked", "验证码输错次数过多，请重新获取。");
+      }
+      const expectedHash = hashSecret(`otp:${cleanEmail}:${input.otpCode || ""}`);
+      if (!safeEqualHex(expectedHash, otpRow.code_hash)) {
+        await client.query("UPDATE email_otp_codes SET attempts = attempts + 1 WHERE id = $1", [otpRow.id]);
+        throw new AppError(401, "invalid_otp", "邮箱验证码不正确，请核对后再试。");
+      }
+      await client.query("UPDATE email_otp_codes SET used_at = now() WHERE id = $1", [otpRow.id]);
     }
 
     if (existingAuth) {
@@ -878,10 +961,12 @@ export async function registerPassport(
          SET passport_username = $2,
              passport_auth_hash = $3,
              passport_kdf_salt = $4,
+             email_hash = COALESCE($5, email_hash),
+             email_masked = COALESCE($6, email_masked),
              e2ee_enabled = true,
              updated_at = now()
          WHERE id = $1`,
-        [existingAuth.vaultId, cleanName, authHash, kdfSalt],
+        [existingAuth.vaultId, cleanName, authHash, kdfSalt, emailHash, emailMasked],
       );
       await client.query(
         "INSERT INTO sync_devices (id, vault_id, name, token_hash) VALUES ($1, $2, $3, $4)",
@@ -895,6 +980,7 @@ export async function registerPassport(
         username: cleanName,
         kdfSalt,
         e2eeEnabled: true,
+        emailMasked,
         shiguangUpdatedAt: null,
       };
     }
@@ -904,14 +990,17 @@ export async function registerPassport(
     await client.query(
       `INSERT INTO sync_vaults (
          id, recovery_hash, e2ee_enabled,
-         passport_username, passport_auth_hash, passport_kdf_salt
-       ) VALUES ($1, $2, true, $3, $4, $5)`,
+         passport_username, passport_auth_hash, passport_kdf_salt,
+         email_hash, email_masked
+       ) VALUES ($1, $2, true, $3, $4, $5, $6, $7)`,
       [
         vaultId,
         hashSecret(normalizeCode(recoveryCode)),
         cleanName,
         authHash,
         kdfSalt,
+        emailHash,
+        emailMasked,
       ],
     );
     await client.query(
@@ -928,26 +1017,42 @@ export async function registerPassport(
       username: cleanName,
       kdfSalt,
       e2eeEnabled: true,
+      emailMasked,
       shiguangUpdatedAt: null,
     };
   });
 }
 
+function identifierLookup(identifier: string): { norm: string; eHash: string | null } {
+  const norm = normalizeUsername(identifier);
+  const eHash = norm.includes("@") ? hashSecret(`email:${norm}`) : null;
+  return { norm, eHash };
+}
+
 export async function getPassportChallenge(
-  username: string,
-): Promise<{ kdfSalt: string }> {
-  const result = await getPool().query<{ passport_kdf_salt: string | null }>(
-    "SELECT passport_kdf_salt FROM sync_vaults WHERE lower(passport_username) = $1 LIMIT 1",
-    [normalizeUsername(username)],
+  identifier: string,
+): Promise<{ kdfSalt: string; username?: string }> {
+  const { norm, eHash } = identifierLookup(identifier);
+  const result = await getPool().query<{
+    passport_kdf_salt: string | null;
+    passport_username: string | null;
+  }>(
+    eHash
+      ? "SELECT passport_kdf_salt, passport_username FROM sync_vaults WHERE lower(passport_username) = $1 OR email_hash = $2 LIMIT 1"
+      : "SELECT passport_kdf_salt, passport_username FROM sync_vaults WHERE lower(passport_username) = $1 LIMIT 1",
+    eHash ? [norm, eHash] : [norm],
   );
-  const kdfSalt = result.rows[0]?.passport_kdf_salt || computeFakePassportSalt(username);
-  return { kdfSalt };
+  const row = result.rows[0];
+  const kdfSalt = row?.passport_kdf_salt || computeFakePassportSalt(identifier);
+  return row?.passport_username
+    ? { kdfSalt, username: row.passport_username }
+    : { kdfSalt };
 }
 
 export async function loginPassport(
   input: PassportLoginRequest,
 ): Promise<PassportAuthResult> {
-  const normalized = normalizeUsername(input.username);
+  const { norm, eHash } = identifierLookup(input.username);
   const candidateHash = hashSecret(input.authVerifier.toLowerCase());
   const deviceId = randomUUID();
   const deviceToken = randomToken();
@@ -958,14 +1063,20 @@ export async function loginPassport(
       passport_username: string | null;
       passport_auth_hash: string | null;
       passport_kdf_salt: string | null;
+      email_masked: string | null;
       e2ee_enabled: boolean;
       shiguang_updated_at: Date | null;
     }>(
-      `SELECT id, passport_username, passport_auth_hash, passport_kdf_salt, e2ee_enabled, shiguang_updated_at
-       FROM sync_vaults
-       WHERE lower(passport_username) = $1
-       LIMIT 1`,
-      [normalized],
+      eHash
+        ? `SELECT id, passport_username, passport_auth_hash, passport_kdf_salt, email_masked, e2ee_enabled, shiguang_updated_at
+           FROM sync_vaults
+           WHERE lower(passport_username) = $1 OR email_hash = $2
+           LIMIT 1`
+        : `SELECT id, passport_username, passport_auth_hash, passport_kdf_salt, email_masked, e2ee_enabled, shiguang_updated_at
+           FROM sync_vaults
+           WHERE lower(passport_username) = $1
+           LIMIT 1`,
+      eHash ? [norm, eHash] : [norm],
     );
     const row = result.rows[0];
     const matched = safeEqualHex(
@@ -976,7 +1087,7 @@ export async function loginPassport(
       throw new AppError(
         401,
         "invalid_passport_credentials",
-        "用户名或口令不正确，或该通行证尚未创建。",
+        "账号或口令不正确，或该通行证尚未创建。",
       );
     }
 
@@ -992,6 +1103,7 @@ export async function loginPassport(
       deviceToken,
       username: row.passport_username || input.username.trim(),
       kdfSalt: row.passport_kdf_salt || "",
+      emailMasked: row.email_masked ?? null,
       e2eeEnabled: Boolean(row.e2ee_enabled),
       shiguangUpdatedAt: row.shiguang_updated_at ? row.shiguang_updated_at.getTime() : null,
     };
@@ -1003,15 +1115,17 @@ export async function getPassportProfile(auth: DeviceAuth): Promise<{
   deviceId: string;
   deviceName: string;
   username: string | null;
+  emailMasked: string | null;
   e2eeEnabled: boolean;
   shiguangUpdatedAt: number | null;
 }> {
   const result = await getPool().query<{
     passport_username: string | null;
+    email_masked: string | null;
     e2ee_enabled: boolean;
     shiguang_updated_at: Date | null;
   }>(
-    "SELECT passport_username, e2ee_enabled, shiguang_updated_at FROM sync_vaults WHERE id = $1 LIMIT 1",
+    "SELECT passport_username, email_masked, e2ee_enabled, shiguang_updated_at FROM sync_vaults WHERE id = $1 LIMIT 1",
     [auth.vaultId],
   );
   const row = result.rows[0];
@@ -1020,8 +1134,23 @@ export async function getPassportProfile(auth: DeviceAuth): Promise<{
     deviceId: auth.deviceId,
     deviceName: auth.deviceName,
     username: row?.passport_username ?? null,
+    emailMasked: row?.email_masked ?? null,
     e2eeEnabled: Boolean(row?.e2ee_enabled),
     shiguangUpdatedAt: row?.shiguang_updated_at ? row.shiguang_updated_at.getTime() : null,
+  };
+}
+
+export function createDemoSession(): {
+  mode: "demo";
+  demoToken: string;
+  username: string;
+  displayName: string;
+} {
+  return {
+    mode: "demo",
+    demoToken: `lumina_demo_${randomBytes(20).toString("hex")}`,
+    username: "lumina_demo",
+    displayName: "评审演示账号",
   };
 }
 

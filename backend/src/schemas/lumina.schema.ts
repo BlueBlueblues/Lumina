@@ -183,3 +183,10 @@ export const shiguangChatResponseSchema = z.object({
 
 export type ShiguangChatRequest = z.infer<typeof shiguangChatRequestSchema>;
 export type ShiguangChatResponse = z.infer<typeof shiguangChatResponseSchema>;
+
+export const asrTranscribeRequestSchema = z.object({
+  audioBase64: z.string().min(16).max(9_000_000),
+  mimeType: z.string().trim().max(80).default("audio/webm"),
+});
+
+export type AsrTranscribeRequest = z.infer<typeof asrTranscribeRequestSchema>;
