@@ -978,10 +978,10 @@ html.koi-live #evidenceWorkspace .er-workspace .er-quote-jump:active:not(:disabl
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.36), 0 5px 16px rgba(6, 18, 28, 0.36);
 }
 
-#koiMoodBar.lui-ready button[data-mood="happy"][aria-pressed="true"] { color: #5a3800 !important; font-weight: 700; }
-#koiMoodBar.lui-ready button[data-mood="calm"][aria-pressed="true"]  { color: #123c2f !important; font-weight: 700; }
-#koiMoodBar.lui-ready button[data-mood="low"][aria-pressed="true"]   { color: #153b54 !important; font-weight: 700; }
-#koiMoodBar.lui-ready button[data-mood="sad"][aria-pressed="true"]   { color: #f6f9fc !important; font-weight: 700; }
+#koiMoodBar.lui-ready button[data-mood="happy"][aria-pressed="true"] { color: #5a3800 !important; font-weight: 500; }
+#koiMoodBar.lui-ready button[data-mood="calm"][aria-pressed="true"]  { color: #123c2f !important; font-weight: 500; }
+#koiMoodBar.lui-ready button[data-mood="low"][aria-pressed="true"]   { color: #153b54 !important; font-weight: 500; }
+#koiMoodBar.lui-ready button[data-mood="sad"][aria-pressed="true"]   { color: #f6f9fc !important; font-weight: 500; }
 
 /* JS 未就绪兜底 */
 .tabs:not(.lui-ready) .tab.active,
@@ -1315,16 +1315,21 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #
   color: #9cb4c7 !important;
 }
 
-/* V1.7b Review outer container sad dark glass */
+/* V1.7b Review outer container sad dark glass (no nested box) */
 body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #reviewChat,
-body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
 body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace {
-  background: linear-gradient(155deg, rgba(13, 30, 44, 0.84) 0%, rgba(8, 20, 32, 0.80) 100%) !important;
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  background: linear-gradient(155deg, rgba(13, 30, 44, 0.72) 0%, rgba(8, 20, 32, 0.62) 100%) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid rgba(182, 214, 236, 0.28) !important;
-  border-radius: 20px !important;
-  padding: 20px 22px 26px !important;
+  border-radius: 22px !important;
+  padding: clamp(20px, 3vw, 34px) !important;
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.16), 0 22px 54px rgba(4, 14, 24, 0.42) !important;
   color: #eaf2f8 !important;
 }
@@ -1409,4 +1414,204 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review .
 body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .viewTab.active,
 body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .period.active {
   font-weight: 600 !important;
+}
+
+/* ==================== V1.8b 菜单横向徽章 & 回看工作台通透琉璃统一 ==================== */
+
+/* 1. 菜单「光影通行证」状态徽章：横向单行琉璃胶囊，防止 .menuState 5px 圆点把文字竖排挤换行 */
+#menuPassport .menuMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+#menuPassportState.menuState {
+  width: auto !important;
+  height: auto !important;
+  min-width: 0;
+  margin-left: auto !important;
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.84) 0%, rgba(238, 244, 240, 0.64) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.94), 0 2px 6px rgba(14, 34, 40, 0.06);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #3a4c46;
+  white-space: nowrap !important;
+  flex-shrink: 0;
+}
+#menuPassportState.menuState.on {
+  background: rgba(31, 77, 62, 0.14);
+  border-color: rgba(31, 77, 62, 0.28);
+  color: #164b3a;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #menuPassportState.menuState {
+  background: rgba(24, 48, 68, 0.86);
+  border-color: rgba(178, 214, 236, 0.34);
+  color: #dce9f5;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16);
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #menuPassportState.menuState.on {
+  background: rgba(66, 152, 114, 0.28);
+  border-color: rgba(154, 230, 197, 0.42);
+  color: #a9ecd0;
+}
+
+/* 2. 回看工作台（.er-workspace）与已保存回忆卡（.er-saved-cards）在昼/晴/微凉模式升级为通透映池琉璃（高优先级覆盖 recall-assets/style.css） */
+html.koi-live body:not([data-screen="cover"]) #screen-review #reviewChat,
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace {
+  --er-ink: #162028;
+  --er-dim: #465560;
+  --er-line: rgba(255, 255, 255, 0.72);
+  --er-paper: transparent;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 254, 250, 0.46) 0%,
+    rgba(250, 248, 242, 0.28) 54%,
+    rgba(255, 253, 248, 0.42) 100%
+  ) !important;
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.74) !important;
+  border-radius: 22px !important;
+  padding: clamp(20px, 3vw, 34px) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.94),
+    inset 0 -1.5px 2px rgba(22, 48, 54, 0.07),
+    0 16px 38px rgba(14, 36, 40, 0.14) !important;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-search, .er-saved-cards, .er-panel, .er-verdict, .er-refine, .er-compare, .er-trace, .er-local-results, .er-onnx-suggest) {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 254, 251, 0.56) 0%,
+    rgba(248, 250, 248, 0.36) 100%
+  ) !important;
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  border-radius: 18px !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    0 6px 18px rgba(14, 34, 40, 0.06) !important;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace .er-demo {
+  background: linear-gradient(155deg, rgba(255, 250, 236, 0.56), rgba(248, 243, 224, 0.40)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.80) !important;
+  border-radius: 14px !important;
+  color: #3f422e !important;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-saved-card, .er-clue, .er-memory, .er-compare-side) {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(248, 250, 248, 0.44) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  border-radius: 16px !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+    0 4px 12px rgba(14, 34, 40, 0.05) !important;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-saved-quote, .er-proof blockquote, .er-local-record div) {
+  background: rgba(255, 255, 255, 0.52) !important;
+  border-left: 2.5px solid rgba(31, 77, 62, 0.38) !important;
+  border-radius: 8px;
+  color: #1f2b27 !important;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-search textarea, .er-refine input, .er-save-note) {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.84) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 3px rgba(14, 34, 40, 0.05);
+  color: #18222a !important;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace .er-tag {
+  background: rgba(255, 255, 255, 0.68) !important;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 999px;
+  color: #36454f !important;
+}
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-tag[data-status="supported"], .er-tag[data-status="valid"]) {
+  background: rgba(214, 240, 224, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.86);
+  color: #185136 !important;
+}
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-tag[data-status="conflict"], .er-tag[data-status="modified"]) {
+  background: rgba(254, 226, 220, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.86);
+  color: #8c2d1f !important;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace .er-quick-clues {
+  border-top-color: rgba(255, 255, 255, 0.62) !important;
+}
+
+/* 3. 统一回看工作台与回忆卡内全部次级按钮为图7纯净白玉琉璃胶囊 */
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-link, .er-onnx-btn, .er-reader, .er-voice-btn, .er-option, .er-quick-pill, .er-source-link, .er-quote-jump, .er-save-card-btn, .er-cloud-btn, .er-local-btn, .er-saved-actions button):not(.er-primary) {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.86) !important;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 254, 252, 0.78) 0%,
+    rgba(246, 245, 241, 0.58) 100%
+  ) !important;
+  backdrop-filter: blur(16px) saturate(185%) brightness(1.05);
+  -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.05);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 1px rgba(20, 40, 46, 0.05),
+    0 4px 12px rgba(14, 34, 40, 0.08) !important;
+  color: #1c262f !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-link, .er-onnx-btn, .er-reader, .er-voice-btn, .er-option, .er-quick-pill, .er-source-link, .er-quote-jump, .er-save-card-btn, .er-cloud-btn, .er-local-btn, .er-saved-actions button):not(.er-primary):hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(250, 248, 242, 0.74) 100%
+  ) !important;
+  border-color: rgba(201, 162, 94, 0.64) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    0 7px 18px rgba(14, 34, 40, 0.12) !important;
+}
+
+html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace :is(.er-onnx-btn, .er-reader, .er-voice-btn)[aria-pressed="true"] {
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.82) 0%, rgba(11, 27, 34, 0.74) 100%) !important;
+  border-color: rgba(244, 224, 178, 0.68) !important;
+  color: #fcfaf4 !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.68), 0 6px 16px rgba(10, 26, 32, 0.22) !important;
+}
+
+/* 暮雨夜池下的回看次级琉璃按钮兜底 */
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace :is(.er-link, .er-onnx-btn, .er-reader, .er-voice-btn, .er-option, .er-quick-pill, .er-source-link, .er-quote-jump, .er-save-card-btn, .er-cloud-btn, .er-local-btn, .er-saved-actions button):not(.er-primary) {
+  background: linear-gradient(155deg, rgba(22, 50, 68, 0.78) 0%, rgba(12, 32, 46, 0.68) 100%) !important;
+  border-color: rgba(178, 214, 234, 0.32) !important;
+  color: #eef6fb !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.20), 0 6px 16px rgba(4, 14, 22, 0.30) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace :is(.er-onnx-btn, .er-reader, .er-voice-btn)[aria-pressed="true"] {
+  background: linear-gradient(155deg, #ecc57f, #d3a357) !important;
+  border-color: rgba(255, 238, 198, 0.76) !important;
+  color: #14202b !important;
 }

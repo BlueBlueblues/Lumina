@@ -324,10 +324,13 @@ export async function registerPassportAccount({
   const cleanEmail = String(email ?? "").trim().toLowerCase();
   const cleanOtp = String(otpCode ?? "").trim();
   if (cleanUser.length < 2) throw new Error("用户名至少需要 2 个字符。");
-  if (cleanPass.length < 8) throw new Error("为保证加密强度，口令请至少输入 8 位。");
-  if (cleanEmail && !/^\d{6}$/.test(cleanOtp)) {
-    throw new Error("绑定邮箱时请输入 6 位邮箱验证码。");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error("请填写有效的邮箱地址用于注册验证。");
   }
+  if (!/^\d{6}$/.test(cleanOtp)) {
+    throw new Error("请输入 6 位邮箱验证码。");
+  }
+  if (cleanPass.length < 8) throw new Error("为保证加密强度，口令请至少输入 8 位。");
 
   await setShiguangEphemeral(false);
   await recordsRepository.setEphemeral(false, { resetCache: false });
@@ -339,11 +342,14 @@ export async function registerPassportAccount({
     kdfSalt,
   );
   const existingAnonToken = !cachedUsername ? await kvGet("syncToken") : null;
-  const payload = { username: cleanUser, authVerifier, kdfSalt, deviceName };
-  if (cleanEmail) {
-    payload.email = cleanEmail;
-    payload.otpCode = cleanOtp;
-  }
+  const payload = {
+    username: cleanUser,
+    email: cleanEmail,
+    otpCode: cleanOtp,
+    authVerifier,
+    kdfSalt,
+    deviceName,
+  };
   const res = await syncApi.passportRegister(payload, existingAnonToken || undefined);
 
   await installPassportVaultSession({

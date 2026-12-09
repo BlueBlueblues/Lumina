@@ -265,7 +265,7 @@ body[data-mood="sad"] .pp-tab[aria-selected="true"] {
   background: linear-gradient(155deg, #ecc57f, #d3a357);
   border-color: rgba(255, 238, 198, 0.72);
   color: #15202b;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ag-field,
@@ -486,7 +486,7 @@ body[data-mood="sad"] .pp-submit {
   background: linear-gradient(155deg, #ecc57f, #d3a357);
   border-color: rgba(255, 238, 198, 0.76);
   color: #14202b;
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: inset 0 1.5px 1px rgba(255, 252, 240, 0.70), 0 10px 24px rgba(4, 12, 22, 0.36);
 }
 
@@ -831,7 +831,7 @@ function buildAuthGate() {
     <div class="ag-header">
       <div class="ag-brand-row">
         <h2 class="ag-title" id="agTitle">光影志</h2>
-        <span class="ag-kicker">本地优先 · 端到端加密</span>
+        <span class="ag-kicker">隐私加密同步</span>
       </div>
       <p class="ag-sub">登录或创建光影通行证，在多台设备间加密同步日记与记忆。</p>
     </div>
@@ -842,30 +842,16 @@ function buildAuthGate() {
     <form id="agForm">
       <label class="ag-field">
         <span id="agUserLabel">用户名或邮箱</span>
-        <input class="ag-input" id="agUserInput" type="text" autocomplete="username" placeholder="例如：阿鹏 或 alice@qq.com" required />
-      </label>
-      <label class="ag-field">
-        <span>独立加密口令</span>
-        <div class="ag-input-wrap">
-          <input class="ag-input ag-input--pw" id="agPassInput" type="password" autocomplete="current-password" placeholder="至少 8 位口令" required />
-          <button class="ag-eye-btn" id="agPassEye" type="button" aria-label="显示或隐藏口令"></button>
-        </div>
-      </label>
-      <label class="ag-field" id="agConfirmWrap" hidden>
-        <span>确认口令</span>
-        <div class="ag-input-wrap">
-          <input class="ag-input ag-input--pw" id="agConfirmInput" type="password" autocomplete="new-password" placeholder="再输入一次口令" />
-          <button class="ag-eye-btn" id="agConfirmEye" type="button" aria-label="显示或隐藏确认口令"></button>
-        </div>
+        <input class="ag-input" id="agUserInput" type="text" autocomplete="username" placeholder="输入用户名或邮箱" required />
       </label>
       <div class="ag-field" id="agEmailWrap" hidden>
-        <span>邮箱验证（选填 · 支持邮箱登录与找回）</span>
+        <span>邮箱地址（用于注册验证及登录找回）</span>
         <div class="ag-input-wrap">
-          <input class="ag-input" id="agEmailInput" type="email" autocomplete="email" placeholder="example@domain.com（可留空）" />
+          <input class="ag-input" id="agEmailInput" type="email" autocomplete="email" placeholder="name@example.com" />
           <button class="ag-inline-btn" id="agSendCodeBtn" type="button">发送验证码</button>
         </div>
-        <div class="ag-otp-wrap" id="agOtpWrap" hidden>
-          <span>输入 6 位邮箱验证码</span>
+        <div class="ag-otp-wrap" id="agOtpWrap">
+          <span>邮箱验证码</span>
           <div class="ag-otp-group" id="agOtpGroup">
             <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第1位" />
             <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第2位" />
@@ -877,6 +863,20 @@ function buildAuthGate() {
           </div>
         </div>
       </div>
+      <label class="ag-field">
+        <span>独立加密口令</span>
+        <div class="ag-input-wrap">
+          <input class="ag-input ag-input--pw" id="agPassInput" type="password" autocomplete="current-password" placeholder="输入不少于 8 位口令" required />
+          <button class="ag-eye-btn" id="agPassEye" type="button" aria-label="显示或隐藏口令"></button>
+        </div>
+      </label>
+      <label class="ag-field" id="agConfirmWrap" hidden>
+        <span>确认口令</span>
+        <div class="ag-input-wrap">
+          <input class="ag-input ag-input--pw" id="agConfirmInput" type="password" autocomplete="new-password" placeholder="再次输入口令" />
+          <button class="ag-eye-btn" id="agConfirmEye" type="button" aria-label="显示或隐藏确认口令"></button>
+        </div>
+      </label>
       <button class="ag-submit" id="agSubmitBtn" type="submit">登录并进入</button>
       <div class="ag-error" id="agErr" role="alert"></div>
     </form>
@@ -885,7 +885,6 @@ function buildAuthGate() {
       <button class="ag-quick-btn" id="agDemoBtn" type="button">${SPARKLE_SVG}<span>评审演示账号</span></button>
       <button class="ag-quick-btn" id="agGuestBtn" type="button">${COMPASS_SVG}<span>游客先看看</span></button>
     </div>
-    <div class="ag-foot">口令仅在浏览器本地通过 PBKDF2 派生 AES-256-GCM 密钥；服务端不留明文。</div>
   </div>`;
   document.body.append(gate);
 
@@ -934,9 +933,11 @@ function buildAuthGate() {
     tabs.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.agTab === mode)));
     confirmWrap.hidden = mode !== "register";
     emailWrap.hidden = mode !== "register";
+    otpWrap.hidden = mode !== "register";
     confirmInput.required = mode === "register";
+    emailInput.required = mode === "register";
     userLabel.textContent = mode === "register" ? "用户名（2–32 位中英文、数字或下划线）" : "用户名或邮箱";
-    userInput.placeholder = mode === "register" ? "例如：阿鹏 或 lumina_user" : "例如：阿鹏 或 alice@qq.com";
+    userInput.placeholder = mode === "register" ? "输入 2–32 位用户名" : "输入用户名或邮箱";
     submitBtn.textContent = mode === "register" ? "创建通行证并进入" : "登录并进入";
     errEl.textContent = "";
   }
@@ -954,9 +955,14 @@ function buildAuthGate() {
       errEl.textContent = "两次输入的口令不一致，请检查。";
       return;
     }
-    if (mode === "register" && email && !/^\d{6}$/.test(otpCode)) {
+    if (mode === "register" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errEl.textContent = "请填写有效的邮箱地址。";
+      emailInput.focus();
+      return;
+    }
+    if (mode === "register" && !/^\d{6}$/.test(otpCode)) {
       otpWrap.hidden = false;
-      errEl.textContent = "填写邮箱绑定时请输入 6 位邮箱验证码。";
+      errEl.textContent = "请输入 6 位邮箱验证码。";
       return;
     }
     submitBtn.disabled = true;
@@ -1047,7 +1053,7 @@ function buildModal() {
       <div class="ag-brand-row">
         <h2 class="pp-title" id="passportTitle">光影通行证</h2>
       </div>
-      <p class="pp-lead">通过用户名与独立口令在多设备间端到端加密同步日记与拾光记忆；可选绑定邮箱。</p>
+      <p class="pp-lead">通过邮箱与光影通行证在多设备间加密同步日记与拾光记忆。</p>
     </div>
     <div id="ppAuthView">
       <div class="pp-tabs" role="tablist">
@@ -1057,30 +1063,16 @@ function buildModal() {
       <form id="ppForm">
         <label class="pp-field">
           <span id="ppUserLabel">用户名或邮箱</span>
-          <input id="ppUserInput" type="text" autocomplete="username" placeholder="例如：阿鹏 或 alice@qq.com" required />
-        </label>
-        <label class="pp-field">
-          <span>独立加密口令</span>
-          <div class="ag-input-wrap">
-            <input class="ag-input--pw" id="ppPassInput" type="password" autocomplete="current-password" placeholder="至少 8 位口令" required />
-            <button class="ag-eye-btn" id="ppPassEye" type="button" aria-label="显示或隐藏口令"></button>
-          </div>
-        </label>
-        <label class="pp-field" id="ppConfirmWrap" hidden>
-          <span>确认口令</span>
-          <div class="ag-input-wrap">
-            <input class="ag-input--pw" id="ppConfirmInput" type="password" autocomplete="new-password" placeholder="再输入一次口令" />
-            <button class="ag-eye-btn" id="ppConfirmEye" type="button" aria-label="显示或隐藏确认口令"></button>
-          </div>
+          <input id="ppUserInput" type="text" autocomplete="username" placeholder="输入用户名或邮箱" required />
         </label>
         <div class="pp-field" id="ppEmailWrap" hidden>
-          <span>邮箱验证（选填 · 支持邮箱登录）</span>
+          <span>邮箱地址（用于注册验证及登录找回）</span>
           <div class="ag-input-wrap">
-            <input id="ppEmailInput" type="email" autocomplete="email" placeholder="example@domain.com（可留空）" />
+            <input id="ppEmailInput" type="email" autocomplete="email" placeholder="name@example.com" />
             <button class="ag-inline-btn" id="ppSendCodeBtn" type="button">发送验证码</button>
           </div>
-          <div class="ag-otp-wrap" id="ppOtpWrap" hidden>
-            <span>输入 6 位邮箱验证码</span>
+          <div class="ag-otp-wrap" id="ppOtpWrap">
+            <span>邮箱验证码</span>
             <div class="ag-otp-group" id="ppOtpGroup">
               <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第1位" />
               <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第2位" />
@@ -1092,6 +1084,20 @@ function buildModal() {
             </div>
           </div>
         </div>
+        <label class="pp-field">
+          <span>独立加密口令</span>
+          <div class="ag-input-wrap">
+            <input class="ag-input--pw" id="ppPassInput" type="password" autocomplete="current-password" placeholder="输入不少于 8 位口令" required />
+            <button class="ag-eye-btn" id="ppPassEye" type="button" aria-label="显示或隐藏口令"></button>
+          </div>
+        </label>
+        <label class="pp-field" id="ppConfirmWrap" hidden>
+          <span>确认口令</span>
+          <div class="ag-input-wrap">
+            <input class="ag-input--pw" id="ppConfirmInput" type="password" autocomplete="new-password" placeholder="再次输入口令" />
+            <button class="ag-eye-btn" id="ppConfirmEye" type="button" aria-label="显示或隐藏确认口令"></button>
+          </div>
+        </label>
         <button class="pp-submit" id="ppSubmitBtn" type="submit">登录并恢复加密数据</button>
         <div class="pp-error" id="ppErr" role="alert"></div>
       </form>
@@ -1100,7 +1106,6 @@ function buildModal() {
         <button class="ag-quick-btn" id="ppDemoBtn" type="button">${SPARKLE_SVG}<span>评审演示账号</span></button>
         <button class="ag-quick-btn" id="ppGuestBtn" type="button">${COMPASS_SVG}<span>游客先看看</span></button>
       </div>
-      <div class="pp-note">安全约定：浏览器本地通过 PBKDF2-SHA256 独立派生认证摘要与 AES-256-GCM 密钥；服务端仅存密文。</div>
     </div>
     <div id="ppSignedView" hidden>
       <div class="pp-profile">
@@ -1148,9 +1153,11 @@ function buildModal() {
     tabs.forEach((btn) => btn.setAttribute("aria-selected", String(btn.dataset.ppTab === mode)));
     confirmWrap.hidden = mode !== "register";
     emailWrap.hidden = mode !== "register";
+    otpWrap.hidden = mode !== "register";
     confirmInput.required = mode === "register";
+    emailInput.required = mode === "register";
     userLabel.textContent = mode === "register" ? "用户名（2–32 位中英文、数字或下划线）" : "用户名或邮箱";
-    userInput.placeholder = mode === "register" ? "例如：阿鹏 或 lumina_user" : "例如：阿鹏 或 alice@qq.com";
+    userInput.placeholder = mode === "register" ? "输入 2–32 位用户名" : "输入用户名或邮箱";
     submitBtn.textContent = mode === "register" ? "创建通行证并加密上云" : "登录并恢复加密数据";
     errEl.textContent = "";
   }
@@ -1198,9 +1205,14 @@ function buildModal() {
       errEl.textContent = "两次输入的口令不一致，请检查。";
       return;
     }
-    if (mode === "register" && email && !/^\d{6}$/.test(otpCode)) {
+    if (mode === "register" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errEl.textContent = "请填写有效的邮箱地址。";
+      emailInput.focus();
+      return;
+    }
+    if (mode === "register" && !/^\d{6}$/.test(otpCode)) {
       otpWrap.hidden = false;
-      errEl.textContent = "填写邮箱绑定时请输入 6 位邮箱验证码。";
+      errEl.textContent = "请输入 6 位邮箱验证码。";
       return;
     }
     submitBtn.disabled = true;

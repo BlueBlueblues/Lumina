@@ -44,7 +44,7 @@ function makeFakeReply() {
 
 describe("lightweight zero-knowledge passport contracts", () => {
   it("validates username and cryptographic hex schemas", () => {
-    expect(passportUsernameSchema.parse("  阿鹏_2026  ")).toBe("阿鹏_2026");
+    expect(passportUsernameSchema.parse("  lumina_2026  ")).toBe("lumina_2026");
     expect(() => passportUsernameSchema.parse("a")).toThrow();
     expect(() => passportUsernameSchema.parse("bad space name")).toThrow();
 
@@ -52,6 +52,8 @@ describe("lightweight zero-knowledge passport contracts", () => {
       username: "lumina_user",
       authVerifier: "a".repeat(64),
       kdfSalt: "b".repeat(32),
+      email: "lumina@shiyulab.xyz",
+      otpCode: "123456",
     });
     expect(okReg.deviceName).toBe("我的浏览器");
     expect(() =>
@@ -148,23 +150,23 @@ describe("shiguang isolated preference memory injection", () => {
     const completeJson = vi.fn(async (messages) => {
       const sys = messages[0]?.content ?? "";
       expect(sys).toContain("称呼");
-      expect(sys).toContain("阿鹏");
+      expect(sys).toContain("晨光");
       expect(sys).toContain("近况");
       expect(sys).toContain("这周在准备国赛答辩");
-      return { reply: "阿鹏，这周答辩材料整理得怎么样了？", state: "calm" };
+      return { reply: "晨光，这周答辩材料整理得怎么样了？", state: "calm" };
     });
 
     const input = shiguangChatRequestSchema.parse({
       message: "有点紧张",
       context: {
         userMemories: [
-          { key: "称呼", value: "阿鹏" },
+          { key: "称呼", value: "晨光" },
           { key: "近况", value: "这周在准备国赛答辩" },
         ],
       },
     });
     const out = await chatWithShiguang(input, { completeJson });
-    expect(out.reply).toContain("阿鹏");
+    expect(out.reply).toContain("晨光");
   });
 });
 
@@ -176,6 +178,14 @@ describe("V1.8 email OTP, demo session, and cloud ASR contracts", () => {
       passportSendCodeSchema.parse({ email: "Alice@QQ.COM", purpose: "register" }),
     ).toEqual({ email: "alice@qq.com", purpose: "register" });
     expect(() => passportSendCodeSchema.parse({ email: "not-an-email" })).toThrow();
+
+    expect(() =>
+      passportRegisterSchema.parse({
+        username: "alice_2026",
+        authVerifier: "a".repeat(64),
+        kdfSalt: "b".repeat(32),
+      }),
+    ).toThrow();
 
     expect(() =>
       passportRegisterSchema.parse({

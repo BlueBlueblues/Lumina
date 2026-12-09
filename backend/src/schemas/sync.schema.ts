@@ -125,24 +125,14 @@ export const passportSendCodeSchema = z.object({
   purpose: z.enum(["register", "login"]).default("register"),
 });
 
-export const passportRegisterSchema = z
-  .object({
-    username: passportUsernameSchema,
-    authVerifier: z.string().trim().regex(/^[0-9a-fA-F]{64}$/, "invalid auth verifier"),
-    kdfSalt: z.string().trim().regex(/^[0-9a-fA-F]{32,64}$/, "invalid kdf salt"),
-    deviceName: deviceNameSchema.default("我的浏览器"),
-    email: passportEmailSchema.optional(),
-    otpCode: passportOtpCodeSchema.optional(),
-  })
-  .superRefine((val, ctx) => {
-    if (val.email && !val.otpCode) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "填写邮箱注册时请输入 6 位验证码",
-        path: ["otpCode"],
-      });
-    }
-  });
+export const passportRegisterSchema = z.object({
+  username: passportUsernameSchema,
+  authVerifier: z.string().trim().regex(/^[0-9a-fA-F]{64}$/, "invalid auth verifier"),
+  kdfSalt: z.string().trim().regex(/^[0-9a-fA-F]{32,64}$/, "invalid kdf salt"),
+  deviceName: deviceNameSchema.default("我的浏览器"),
+  email: passportEmailSchema,
+  otpCode: passportOtpCodeSchema,
+});
 
 export const passportChallengeSchema = z.object({
   username: passportIdentifierSchema,
