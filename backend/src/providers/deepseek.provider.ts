@@ -15,6 +15,12 @@ interface CompletionOptions {
   maxTokens?: number;
 }
 
+function thinkingOverride(): Record<string, unknown> {
+  return config.AI_DISABLE_THINKING || config.DEEPSEEK_BASE_URL.includes("bigmodel.cn")
+    ? { thinking: { type: "disabled" } }
+    : {};
+}
+
 export class DeepSeekProvider {
   private readonly client: OpenAI | null;
 
@@ -55,6 +61,7 @@ export class DeepSeekProvider {
         temperature: options.temperature ?? config.AI_TEMPERATURE,
         ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
         ...(options.json ? { response_format: { type: "json_object" as const } } : {}),
+        ...thinkingOverride(),
       });
       const content = response.choices[0]?.message?.content;
       if (!content?.trim()) {
@@ -91,7 +98,7 @@ export class DeepSeekProvider {
     const stream = await this.requireClient().chat.completions.create({
       model: options.model ?? config.DEEPSEEK_CHAT_MODEL,
       messages: messages as ChatCompletionMessageParam[], temperature: options.temperature ?? 0,
-      max_tokens: options.maxTokens ?? 500, response_format: {type:"json_object"}, stream: true,
+      max_tokens: options.maxTokens ?? 500, response_format: {type:"json_object"}, stream: true, ...thinkingOverride(),
     }, {signal});
     try { for await (const chunk of stream) { const text=chunk.choices[0]?.delta?.content; if(text) yield text; } }
     finally { stream.controller.abort(); }
@@ -101,7 +108,7 @@ export class DeepSeekProvider {
     try {
       const result = await this.requireClient().chat.completions.create({
         model: config.DEEPSEEK_CHAT_MODEL, messages, tools, tool_choice: choice,
-        temperature: 0, max_tokens: 1_500,
+        temperature: 0, max_tokens: 1_500, ...thinkingOverride(),
       });
       const message = result.choices[0]?.message;
       if (!message) throw new Error("Empty tool response");

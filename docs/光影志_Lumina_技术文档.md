@@ -2,12 +2,12 @@
 
 > **本地优先的多模态可核验个人记忆系统**
 
-**项目技术文档 · V1.5**
+**项目技术文档 · V1.6**
 
 | 项目属性 | 说明 |
 | :--- | :--- |
 | **系统名称** | 光影志 —— 泥上偶然留指爪（Lumina） |
-| **文档版本** | V1.5（2026 年 12 月终验版） |
+| **文档版本** | V1.6（2026 年 12 月终验定稿） |
 | **架构范式** | 本地优先（Local-first）+ 可选增量云同步 + 证据核验式 AI 辅助 |
 | **前端技术栈** | 原生 HTML / CSS / ES Module、Vue 3 + TypeScript（回忆工作台）、IndexedDB |
 | **后端技术栈** | Node.js 22 LTS、Fastify 5、TypeScript 5、Zod、PostgreSQL 16、OpenAI SDK（DeepSeek） |
@@ -636,7 +636,8 @@ flowchart LR
 | **已落地** | **端侧零模型混合召回 + 浏览器一键 ONNX 语义开关与跨模型对照** | 已在 `Workspace.vue` 上线 `onnx-embedder.ts` 一键加载按钮，支持在浏览器内按需加载同源托管 24 MB `Xenova/bge-small-zh-v1.5` ONNX 模型接入 `searchMemoriesAsync()`，并完成 1,000 条近邻、OOV 20 问与 `G4-Cross` 对照，以及事件主干锚定将实验 B 严苛拒答率提升至 **100.0% (12/12)**。 |
 | **已落地** | **标准 MCP Server、端侧离线 Whisper 语音与宣纸雾面改版** | 已基于 `@modelcontextprotocol/sdk` 实现 Stdio + `/api/mcp` 3 工具标准接入，并在 `sync_vaults` 新增持久化策略列与 `GET/PUT /api/mcp/policy` 接口实现服务端硬校验（拒绝关闭授权或请求头越权，完成 30s 实机联调录制）；同步上线浏览器端侧离线 `Xenova/whisper-tiny` int8 语音听写直连原句抽取（零音频离端、图+文+语音三模态），完成档案页宣纸雾面改版与工作台 4 阶段 AI 思考状态可视化。 |
 | **已落地** | **Vault 级零知识端到端加密同步（E2EE）** | 已基于 `sync_vaults.e2ee_enabled` + Web Crypto `PBKDF2`（310,000 次 + 每空间独立盐值）+ 不可导出 `AES-256-GCM CryptoKey` 实现服务端防明文降级、新设备口令门禁、错钥不推游标与历史 `sync_events` 明文快照清理。 |
-| **已落地** | **「拾光」7 态全触发个人记忆智能体与全站液态琉璃统一** | 已上线 `shiguang.soul.md` / `shiguang.rules.md` 解耦的 7 态全触发微动效伴侣抽屉（`220ms` 切态过渡、声波光环 `listen`、Q 版抱灯打盹 `offline`+`Zzz`、自然中文刻度 `明亮/平稳/偏低`、0 口述一键载入演示样例）、端侧 Russell 情绪轨迹异常检测（0 上传，100% 精确率/召回率/0 误报）、家庭记忆巡检与 93.3% 打扰降幅预算、全站按钮液态琉璃统一及右下角零重叠停靠，并在 `THIRD_PARTY_NOTICES.md` 逐项登记 9 张 `assets/shiguang/*.webp` 与 2 份 `assets/audio/*.mp3` 版权说明。 |
+| **已落地** | **「拾光」7 态全触发个人记忆智能体与全站液态琉璃统一** | 已上线 `shiguang.soul.md` / `shiguang.rules.md` 解耦的 7 态全触发微动效伴侣抽屉（`220ms` 切态过渡、声波光环 `listen`、Q 版抱灯打盹 `offline`+`Zzz`、自然中文刻度 `明亮/平稳/偏低`、0 口述一键载入演示样例）、端侧 Russell 情绪轨迹异常检测（0 上传，100% 精确率/召回率/0 误报）、家庭记忆巡检与 93.3% 打扰降幅预算、全站按钮液态琉璃统一及右下角零重叠停靠，并在 `THIRD_PARTY_NOTICES.md` 逐项登记 Lucide Icons（ISC）、9 张 `assets/shiguang/*.webp` 与 2 份 `assets/audio/*.mp3` 版权说明。 |
+| **已落地** | **V1.6 Muse 风格「拾光·记忆工坊」、池景四态同色与统一视觉/离线语音引擎** | 已将「拾光」升级为 **「陪伴对话 | 记忆工坊」双视图**（支持 SSE 随时中断生成与后续引导胶囊，工坊看板实时聚合情绪脉搏、4 段家庭口述对勘台、FNV-1a 指纹核验回忆卡墙与透明隐私审计轨）；通过 `MutationObserver` 将锦鲤池四态氛围（`暖杏晴光 / 青瓷平静 / 烟青微雨 / 靛蓝暮雨`）以 `480ms` 平滑同步至「拾光」与暗夜暮雨高对比度配色；新增 `lumina-icons.js`（Lucide 1.85px 线性 SVG）与全站 `Lumina Serif / Lumina Sans` 字体基线统一；修复 `whisper.worker.js` 非隔离开关（`proxy=false` + `numThreads=1`）与加权分片广播进度彻底解决离线语音加载卡顿；并将内置示例池扩充至 **18 条相对动态日期记录（含 4 段多方家庭口述 + 3 张预指纹核验回忆卡）**，使首页“这七天”与 30 天节律线即点即现。 |
 | **后续规划** | **E2EE 口令在线轮换与桌面/移动端容器打包** | 推进增量端到端加密口令在线重加密升级协议（`LUMINA_E2EE_V2:`），以及 Tauri 跨平台桌面/移动端容器封装与多用户长期盲测。 |
 
 ### 7.5 社会价值与可持续商业模式
@@ -671,7 +672,7 @@ flowchart LR
 
 ### A.3 前端交付形态与 Vault 级零知识加密同步
 
-- 当前生产版本为模块化构建：`frontend/index.html`（约 233 KB）+ `frontend/manifest.webmanifest`（PWA 清单）+ `frontend/sw.js`（`lumina-shell-v1.8.0-20261209-stream-pwa` 89 项资源离线应用壳，放行 `/vendor/` 与 `/models/` 避免 WASM/ONNX 误缓存）+ `frontend/assets/`（哈希静态资源包与「拾光」7 态精修立绘 WebP，已彻底移除商业字体并替换为台北故宫宋拓《圣教序》集字题记）+ `frontend/src/`（含 `archive-polish.css`、`button-ui.css` 全站液态琉璃按钮与分层避让、端侧离线 Whisper-Tiny Web Worker 与 VAD `voice-input.js`/`voice-vad.js`/`whisper.worker.js`、「拾光」7 态全触发微动效 + `/shiguang/chat/stream` SSE 流式响应与端侧情绪/家庭巡检 `shiguang-companion.js`/`src/agent/`、记忆明信片 `postcard-ui.js`、池畔伴写 `poolside-capsule.js`、对接 `/api/mcp/policy` 服务端持久化的 `mcp-privacy-panel.js`、液态玻璃折射、锦鲤池交互背景 `koi_interactive.js`、`ba-click-fx.js`、`e2ee.js`）+ `frontend/recall-assets/workspace.js`（约 164 KB，含双页对照视图、多讲述者口述对照、家庭大字追问卡、一键场景胶囊与原文高光跳转、4 阶段思考进度与端侧 BM25F + 96 维 / 浏览器端一键开启真 ONNX 混合检索引擎）。
+- 当前生产版本为模块化构建：`frontend/index.html`（约 233 KB）+ `frontend/manifest.webmanifest`（PWA 清单）+ `frontend/sw.js`（`lumina-shell-v1.8.0-20261209-stream-pwa` 91 项资源离线应用壳，放行 `/vendor/` 与 `/models/` 避免 WASM/ONNX 误缓存）+ `frontend/assets/`（哈希静态资源包与「拾光」7 态精修立绘 WebP，已彻底移除商业字体并替换为台北故宫宋拓《圣教序》集字题记）+ `frontend/src/`（含 `archive-polish.css`、`button-ui.css` 全站液态琉璃按钮与分层避让、端侧离线 Whisper-Tiny Web Worker 与 VAD `voice-input.js`/`voice-vad.js`/`whisper.worker.js`、「拾光」7 态全触发微动效 + `/shiguang/chat/stream` SSE 流式响应与端侧情绪/家庭巡检 `shiguang-companion.js`/`src/agent/`、记忆明信片 `postcard-ui.js`、池畔伴写 `poolside-capsule.js`、对接 `/api/mcp/policy` 服务端持久化的 `mcp-privacy-panel.js`、液态玻璃折射、锦鲤池交互背景 `koi_interactive.js`、`ba-click-fx.js`、`e2ee.js`）+ `frontend/recall-assets/workspace.js`（约 164 KB，含双页对照视图、多讲述者口述对照、家庭大字追问卡、一键场景胶囊与原文高光跳转、4 阶段思考进度与端侧 BM25F + 96 维 / 浏览器端一键开启真 ONNX 混合检索引擎）。
 - 云同步采用 Vault 级端到端加密（`sync_vaults.e2ee_enabled` + `frontend/src/sync/e2ee.js`，基于 Web Crypto `PBKDF2-HMAC-SHA256` 310,000 次迭代 + 每空间独立盐值 + 不可导出 `AES-256-GCM` `CryptoKey`），完整保留口令大小写与符号熵，强制拒绝明文降级写入，新设备接入需先输入独立口令解锁且错钥不推进拉取游标。
 
 ### A.4 自动化测试与多口径量化基准统计

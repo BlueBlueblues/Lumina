@@ -1177,3 +1177,66 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #
   color: #f6f9fc !important;
 }
 
+
+
+/* ==================== 全站字体与线性 SVG 图标系统统一（V1.6） ==================== */
+.lm-ico {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.17em;
+  flex-shrink: 0;
+  stroke-width: 1.85;
+  pointer-events: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: var(--sans, "Lumina Sans", "HarmonyOS Sans SC", "PingFang SC", sans-serif);
+}
+
+button:has(> .lm-ico),
+.pc-pill,
+.pc-chip,
+.pc-main-btn,
+.sg-prompt-chip,
+.sg-mic-btn,
+.sg-act-btn,
+.sg-tab-btn,
+#koiMoodBar button, #moodBar button,
+.er-link,
+.er-voice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+#koiMoodBar button, #moodBar button {
+  gap: 4px;
+}
+
+.sg-title,
+.sg-name,
+.sg-wk-title,
+.pc-pop-title,
+.mcp-title,
+.lp-title,
+.er-panel h3,
+.er-verdict h3,
+.er-compare h3,
+.sg-card-head > span:first-child {
+  font-family: var(--serif, "Lumina Serif", "Noto Serif SC", serif);
+  letter-spacing: 0.025em;
+}
+
+.sg-spark-head,
+.sg-quote-meta,
+.sg-wk-meta,
+.er-date,
+.pc-vol-val,
+.sg-badge-label {
+  font-variant-numeric: tabular-nums;
+}

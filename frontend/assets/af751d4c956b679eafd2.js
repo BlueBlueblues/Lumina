@@ -2915,97 +2915,186 @@
 
   async function seed() {
     try { await store.ready(); } catch { return toast("本地数据库还未准备好"); }
+    const daysAgoIso = (daysAgo, hour = 15, minute = 20) => {
+      const d = new Date(Date.now() - daysAgo * 86400000);
+      d.setHours(hour, minute, 0, 0);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00+08:00`;
+    };
+    const dayOnly = (daysAgo) => daysAgoIso(daysAgo).slice(0, 10);
+
     const specs = [
       {
-        iso: '2026-11-12T21:10:00+08:00', phi: 218, r: .52, note: '下雨了', thumb: SEED_THUMBS.rain,
-        scene: '窗边的室内', light: '阴天的灰白天光', subj: ['雨点', '玻璃'], abs: ['画面里没有人'], photo: '#8d9b9c',
-        draft: '窗边的室内，雨点挂在玻璃上，屋里只有一盏小灯',
-        final: '下雨了，雨点挂在玻璃上，屋里只开了一盏小灯，我听了很久的雨',
+        id: 'seed0', iso: daysAgoIso(0, 9, 25), phi: 52, r: .64, note: '慢慢吃了一顿早饭', thumb: SEED_THUMBS.toast,
+        scene: '窗边的餐桌', light: '早上的侧光', subj: ['吐司', '盘子', '热茶'], abs: [], photo: '#c9a27a',
+        draft: '窗边的餐桌，盘子里放着吐司和热茶，早上的侧光落在桌面',
+        final: '早上煎了吐司，坐在窗边慢慢吃完，阳光落在盘子上，不慌不忙',
       },
       {
-        iso: '2026-11-10T23:20:00+08:00', phi: 232, r: .72, note: '今天其实有点撑不住', thumb: SEED_THUMBS.book,
-        scene: '夜里的桌面', light: '只有一处暖光', subj: ['摊开的书', '深色布面'], abs: ['画面里没有人'], photo: '#3f4a52',
-        draft: '夜里的桌面，一本摊开的书放在深色布面上，画面里没有人',
-        final: '今天其实有点撑不住，书摊在桌上，我看了很久也没翻页，后来就关灯睡了',
+        id: 'seed1', iso: daysAgoIso(1, 21, 15), phi: 218, r: .52, note: '下雨了，在窗边听雨', thumb: SEED_THUMBS.rain,
+        scene: '窗边的室内', light: '夜雨里的一盏小灯', subj: ['雨点', '玻璃', '台灯'], abs: ['画面里没有人'], photo: '#8d9b9c',
+        draft: '窗边的室内，雨点挂在玻璃上，屋里只亮着一盏小台灯',
+        final: '下雨了，雨点挂在玻璃上，屋里只开了一盏暖黄小台灯，我听了很久的雨',
       },
       {
-        iso: '2026-11-08T10:30:00+08:00', phi: 52, r: .62, note: '慢慢吃了一顿早饭', thumb: SEED_THUMBS.toast,
-        scene: '窗边的餐桌', light: '早上的侧光', subj: ['吐司', '盘子'], abs: [], photo: '#c9a27a',
-        draft: '窗边的餐桌，盘子里放着吐司，早上的侧光落在桌面',
-        final: '早上煎了吐司，坐在窗边慢慢吃完，阳光落在盘子上，哪儿也没去',
-      },
-      {
-        iso: '2026-11-05T08:20:00+08:00', phi: 305, r: .40, note: '早上难得清醒', thumb: SEED_THUMBS.windowPlants,
-        scene: '窗台', light: '上午的阳光', subj: ['一排盆栽', '百叶窗'], abs: [], photo: '#8a9b7a',
-        draft: '窗台上摆着一排盆栽，上午的阳光照在叶子上',
-        final: '早上难得清醒，窗台的盆栽被光照着，我在那儿站了一会儿',
-      },
-      {
-        iso: '2026-11-02T22:40:00+08:00', phi: 246, r: .58, note: '又加班了', thumb: SEED_THUMBS.tea,
-        scene: '木桌上', light: '室内偏暗', subj: ['茶壶', '杯子', '深色木纹'], abs: [], photo: '#5a4a3c',
-        draft: '木桌上放着茶壶和杯子，室内偏暗，桌面是深色木纹',
-        final: '又加班了，茶凉了也没顾上喝，屋里只剩下键盘的声音',
-      },
-      {
-        iso: '2026-10-29T19:30:00+08:00', phi: 52, r: .55, note: '和朋友吃了顿饭', thumb: SEED_THUMBS.dinner,
-        scene: '窗边的餐桌', light: '午后的斜光', subj: ['白桌布', '花', '酒杯'], abs: ['画面里没有人'], photo: '#d8d2c8',
-        draft: '窗边的餐桌，白桌布上摆着盘子、花和酒杯，画面里没有人',
-        final: '和朋友吃了顿饭，杯子和盘子摆了一桌，谁都没看手机，那顿饭吃了很久',
-      },
-      {
-        iso: '2026-10-25T16:20:00+08:00', phi: 305, r: .33, note: '烤了面包', thumb: SEED_THUMBS.bread,
-        scene: '桌面', light: '柔和的自然光', subj: ['面包', '果酱'], abs: [], photo: '#b08a6a',
-        draft: '桌面上放着一整块面包和一小碟果酱，光很柔',
-        final: '烤了面包，抹了果酱，掰了一半给室友，屋里都是麦子的味道',
-      },
-      {
-        iso: '2026-11-11T15:30:00+08:00', phi: 52, r: .55, kind: 'oral',
+        id: 'seed_oral_osmanthus', iso: daysAgoIso(2, 15, 30), phi: 52, r: .55, kind: 'oral',
         note: '桂花树下老照片口述（外婆 · 妈妈各自保留原话）', thumb: SEED_THUMBS.leaves,
-        scene: '院子桂花树下', light: '秋日下午微光', subj: ['桂花', '石凳'], abs: [], photo: '#a85a2a',
+        scene: '老宅院子桂花树下', light: '秋日下午微光', subj: ['桂花', '石凳', '竹篮'], abs: [], photo: '#a85a2a',
         draft: '',
-        final: '[外婆 · 2026-11-11 口述] 桂花树下这张是舅舅拿胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。',
+        final: `[外婆 · ${dayOnly(2)} 口述] 桂花树下这张是舅舅拿海鸥胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。`,
         oralStories: [
           {
             id: 'os_seed_1',
             speaker: '外婆',
-            recordedAt: '2026-11-11',
-            answers: { whoTook: '舅舅拿海鸥胶片机拍的', whoElse: '妈妈也在屋檐下', vivid: '刚下过小雨，台阶上全是桂花' },
-            note: '桂花树下这张是舅舅拿胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。',
+            recordedAt: dayOnly(2),
+            answers: { whoTook: '舅舅拿海鸥胶片机拍的', whoElse: '妈妈也在屋檐下', vivid: '刚下过小雨，台阶上全是桂花，竹篮里是刚摘的橘子' },
+            note: '桂花树下这张是舅舅拿海鸥胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。',
           },
           {
             id: 'os_seed_2',
             speaker: '妈妈',
-            recordedAt: '2026-11-12',
-            answers: { whoTook: '爸爸拿数码相机拍的', whoElse: '外婆和妹妹在石凳旁', vivid: '那天其实没下雨，就是风大' },
-            note: '我记得那天是爸爸拍的，没下雨只是秋风有点凉，你在石凳边笑得很开心。',
+            recordedAt: dayOnly(1),
+            answers: { whoTook: '爸爸拿数码相机拍的', whoElse: '外婆和妹妹在石凳旁', vivid: '那天一路是晴天、只是秋风有点凉，竹篮里装的是青苹果' },
+            note: '我记得那天是爸爸拍的，没下雨只是风大，你在石凳边笑得很开心。',
           },
         ],
       },
       {
-        iso: '2026-11-07T23:10:00+08:00', phi: 232, r: .45, note: '屋里很安静', thumb: SEED_THUMBS.lamp,
-        scene: '卧室的床头', light: '一盏暖灯', subj: ['床头灯', '白色花瓶'], abs: ['画面里没有人'], photo: '#c9b8a8',
-        draft: '卧室的床头，一盏暖灯亮着，旁边有白色花瓶，画面里没有人',
-        final: '晚上把床头灯开着，屋里很安静，什么也没做，就坐了一会儿',
+        id: 'seed3', iso: daysAgoIso(3, 22, 40), phi: 232, r: .68, note: '夜深了，有点累', thumb: SEED_THUMBS.book,
+        scene: '夜里的桌面', light: '只有一处暖光', subj: ['摊开的书', '深色布面'], abs: ['画面里没有人'], photo: '#3f4a52',
+        draft: '夜里的桌面，一本摊开的书放在深色布面上，画面里没有人',
+        final: '今晚其实有点撑不住，书摊在桌上也没翻几页，倒杯温水坐了一会儿就睡了',
       },
       {
-        iso: '2026-09-30T07:30:00+08:00', phi: 305, r: .33, note: '早起走了走', thumb: SEED_THUMBS.dew,
+        id: 'seed4', iso: daysAgoIso(4, 18, 50), phi: 48, r: .58, note: '和老友吃了顿热汤面', thumb: SEED_THUMBS.dinner,
+        scene: '街角小馆的餐桌', light: '暖黄色吊灯', subj: ['粗陶碗', '热汤', '白桌布'], abs: [], photo: '#d8d2c8',
+        draft: '餐桌上放着两碗热汤和一碟小菜，灯光很柔',
+        final: '下班和小林去老店吃了热汤面，谁都没看手机，聊了许多毕业前的小事',
+      },
+      {
+        id: 'seed_oral_bridge', iso: daysAgoIso(6, 16, 20), phi: 305, r: .42, kind: 'oral',
+        note: '城东老石桥渡口合影（爷爷 · 姑姑各自保留原话）', thumb: SEED_THUMBS.dew,
+        scene: '城东老石桥渡口', light: '傍晚河面反光', subj: ['石桥', '木船', '芦苇'], abs: [], photo: '#7d8f7e',
+        draft: '',
+        final: `[爷爷 · ${dayOnly(6)} 口述] 一九八八年秋天，我们在城东老石桥渡口等木船过河，桥头还摆着两盆野菊花。`,
+        oralStories: [
+          {
+            id: 'os_bridge_1',
+            speaker: '爷爷',
+            recordedAt: dayOnly(6),
+            answers: { whoTook: '照相馆陈师傅摇着木船前拍的', whoElse: '你姑姑背着帆布书包站在最左边', vivid: '一九八八年秋天，石桥边还摆着两盆野菊花' },
+            note: '一九八八年秋天，刚修完城东老石桥，我们在渡口等木船过河。',
+          },
+          {
+            id: 'os_bridge_2',
+            speaker: '姑姑',
+            recordedAt: dayOnly(5),
+            answers: { whoTook: '父亲借了厂里的凤凰相机拍的', whoElse: '婶婶拎着热水瓶在后面', vivid: '那年是一九九一年初夏，河边根本没有菊花' },
+            note: '应该是九一年初夏拍的，当时河水涨得很高，我们是走铁索便桥过去的。',
+          },
+        ],
+      },
+      {
+        id: 'seed6', iso: daysAgoIso(8, 20, 30), phi: 232, r: .45, note: '屋里很安静，点着床头灯', thumb: SEED_THUMBS.lamp,
+        scene: '卧室的床头', light: '一盏暖灯', subj: ['床头灯', '白色花瓶'], abs: ['画面里没有人'], photo: '#c9b8a8',
+        draft: '卧室的床头，一盏暖灯亮着，旁边有白色花瓶',
+        final: '晚上只留着床头灯，屋里安静极了，翻了半章散文，心情慢慢落定下来',
+      },
+      {
+        id: 'seed7', iso: daysAgoIso(10, 8, 20), phi: 305, r: .40, note: '早上难得清醒', thumb: SEED_THUMBS.windowPlants,
+        scene: '窗台', light: '上午的阳光', subj: ['一排盆栽', '百叶窗'], abs: [], photo: '#8a9b7a',
+        draft: '窗台上摆着一排盆栽，上午的阳光照在叶子上',
+        final: '早上难得清醒，窗台的盆栽被太阳照着，我在那儿晒了十分钟日光',
+      },
+      {
+        id: 'seed_oral_dumplings', iso: daysAgoIso(12, 14, 20), phi: 46, r: .54, kind: 'oral',
+        note: '腊月灶台包冻饺子（奶奶 · 爸爸各自保留原话）', thumb: SEED_THUMBS.bread,
+        scene: '老屋厨房面板前', light: '冬夜白炽灯暖雾', subj: ['擀面杖', '瓷盆', '水汽'], abs: [], photo: '#b08a6a',
+        draft: '',
+        final: `[奶奶 · ${dayOnly(12)} 口述] 腊月廿八下着小雪，我和你姑把白菜猪肉冻饺子摆满三张木盖帘。`,
+        oralStories: [
+          {
+            id: 'os_dump_1',
+            speaker: '奶奶',
+            recordedAt: dayOnly(12),
+            answers: { whoTook: '爷爷举着海鸥相机站在门槛外拍的', whoElse: '大姑在旁边擀饺子皮', vivid: '腊月廿八飘小雪，白菜猪肉馅里还剁了点海米' },
+            note: '腊月廿八外面飘着雪，大锅水刚滚起来，屋里热气把镜片都熏模糊了。',
+          },
+          {
+            id: 'os_dump_2',
+            speaker: '爸爸',
+            recordedAt: dayOnly(11),
+            answers: { whoTook: '小舅拍完还吃了两碗', vivid: '那锅明明包的是酸菜猪肉馅，那天夜里吹北风没下雪' },
+            note: '我最记得那晚是酸菜馅，面皮擀得厚实，出锅蘸蒜泥香得很。',
+          },
+        ],
+      },
+      {
+        id: 'seed9', iso: daysAgoIso(14, 22, 40), phi: 246, r: .58, note: '又加班了，泡了壶乌龙', thumb: SEED_THUMBS.tea,
+        scene: '木桌上', light: '室内偏暗', subj: ['茶壶', '杯子', '深色木纹'], abs: [], photo: '#5a4a3c',
+        draft: '木桌上放着茶壶和杯子，室内偏暗，桌面是深色木纹',
+        final: '又加班到十点半，茶凉了续上热水，好在明天不用早起赶方案',
+      },
+      {
+        id: 'seed10', iso: daysAgoIso(16, 17, 45), phi: 52, r: .55, note: '和小林在河边看晚霞', thumb: SEED_THUMBS.fruit,
+        scene: '河堤步道', light: '落日前的金橙光', subj: ['橘色天空', '栏杆', '冰豆浆'], abs: [], photo: '#c25a4a',
+        draft: '河堤边晚霞映在水面上，晚风很柔',
+        final: '和小林在河边看晚霞，风很温柔，天边烧成一整片橘粉色，走得都不想回家',
+      },
+      {
+        id: 'seed_oral_bicycle', iso: daysAgoIso(19, 17, 10), phi: 305, r: .38, kind: 'oral',
+        note: '凤凰牌二八大杠接放学（外公口述 · 待补其他人视角）', thumb: SEED_THUMBS.plant,
+        scene: '小学校门口老槐树下', light: '放学时分斜阳', subj: ['老槐树', '二八大杠', '铁饭盒'], abs: [], photo: '#5a7a4a',
+        draft: '',
+        final: `[外公 · ${dayOnly(19)} 口述] 车大梁上绑了块红绒垫，下雨天就披着那件绿色雨衣驮你回家。`,
+        oralStories: [
+          {
+            id: 'os_bike_1',
+            speaker: '外公',
+            recordedAt: dayOnly(19),
+            answers: { whoTook: '校门口照相摊顺手抓拍的', vivid: '车把挂着铝制饭盒，一路叮当响' },
+            note: '车大梁上缠了一圈红绒布怕磕着腿，下小雨时你躲在我墨绿色雨衣后头。',
+          },
+        ],
+      },
+      {
+        id: 'seed12', iso: daysAgoIso(21, 16, 20), phi: 305, r: .33, note: '周末烤了核桃面包', thumb: SEED_THUMBS.bread,
+        scene: '桌面', light: '柔和的自然光', subj: ['面包', '果酱'], abs: [], photo: '#b08a6a',
+        draft: '桌面上放着一整块面包和一小碟果酱，光很柔',
+        final: '烤了核桃面包，抹了杏子果酱，掰了一半给邻居，屋里都是麦子的味道',
+      },
+      {
+        id: 'seed13', iso: daysAgoIso(23, 7, 30), phi: 305, r: .33, note: '早起在公园走了走', thumb: SEED_THUMBS.dew,
         scene: '清晨的草地', light: '刚升起的太阳', subj: ['草叶', '露水'], abs: [], photo: '#b8b06a',
         draft: '清晨的草地，草叶上都是露水，太阳刚出来',
-        final: '早起去楼下走了走，草叶上都是水，太阳刚出来，空气很凉',
+        final: '早起去公园走了两圈，草叶上沾着露水，阳光照在长椅上，心里敞亮不少',
       },
       {
-        iso: '2026-09-26T15:40:00+08:00', phi: 52, r: .55, note: '难得不着急', thumb: SEED_THUMBS.fruit,
-        scene: '桌面', light: '下午的自然光', subj: ['水果盘', '书', '饮料'], abs: [], photo: '#c25a4a',
-        draft: '桌面上有一盘水果、一本打开的书和一杯饮料，下午的光',
-        final: '下午切了一盘水果，翻了两页书，天还亮着，难得不着急',
+        id: 'seed14', iso: daysAgoIso(25, 22, 15), phi: 224, r: .54, note: '连续赶工有点疲惫', thumb: SEED_THUMBS.rain,
+        scene: '深夜窗台', light: '冷蓝夜色微光', subj: ['水杯', '玻璃雾气'], abs: ['画面里没有人'], photo: '#6f818b',
+        draft: '夜色里的玻璃窗，桌上放着半杯温水',
+        final: '改完第三版材料已经凌晨，窗外静悄悄的，给自己放两首雨声慢慢平复',
       },
       {
-        iso: '2026-09-12T16:00:00+08:00', phi: 305, r: .45, note: '绿植长了新叶', thumb: SEED_THUMBS.plant,
-        scene: '窗边的绿植', light: '白天的柔光', subj: ['大叶植物', '窗'], abs: [], photo: '#5a7a4a',
+        id: 'seed15', iso: daysAgoIso(27, 15, 40), phi: 52, r: .55, note: '午后晒着太阳翻完旧书', thumb: SEED_THUMBS.fruit,
+        scene: '桌面', light: '下午的自然光', subj: ['水果盘', '旧书', '桂花茶'], abs: [], photo: '#c25a4a',
+        draft: '桌面上有一盘水果、一本打开的书和一杯茶',
+        final: '下午切了一盘橘子，泡了杯桂花茶晒着太阳看书，难得不赶时间',
+      },
+      {
+        id: 'seed16', iso: daysAgoIso(28, 19, 5), phi: 305, r: .42, note: '整理阳台多肉与绿萝', thumb: SEED_THUMBS.windowPlants,
+        scene: '阳台花架', light: '傍晚余晖', subj: ['绿萝', '陶盆', '喷壶'], abs: [], photo: '#7d9370',
+        draft: '阳台花架上摆满绿萝和陶盆',
+        final: '给绿萝剪掉几片枯叶，换了新的红陶盆，土里散发出一股清新的草木味',
+      },
+      {
+        id: 'seed17', iso: daysAgoIso(29, 16, 0), phi: 305, r: .45, note: '窗边琴叶榕长出新叶', thumb: SEED_THUMBS.plant,
+        scene: '窗边的绿植', light: '白天的柔光', subj: ['大叶植物', '白纱窗'], abs: [], photo: '#5a7a4a',
         draft: '窗边的绿植，大叶子被白天的柔光照着',
-        final: '给窗边的绿植浇了水，新叶子又展开了一点，看着心里松了些',
+        final: '给窗边的琴叶榕浇了水，最顶上那片嫩绿色的新叶子又展开了一点',
       },
     ];
+
     const list = specs.map((sp, i) => {
       const m = moodFrom(sp.phi, sp.r);
       const hour = +sp.iso.slice(11, 13);
@@ -3017,7 +3106,7 @@
         brightness: .45, saturation: .28, conf: .72,
       };
       return {
-        id: 'seed' + i, ts: sp.iso, kind: sp.kind || 'photo',
+        id: sp.id || ('seed' + i), ts: sp.iso, kind: sp.kind || 'photo',
         thumb: sp.thumb || syntheticThumb(sp.photo),
         palette: facts.palette,
         mood: { phi: m.phi, r: m.r, valence: m.valence, arousal: m.arousal, anchor: m.anchor, label: m.label, color: m.color },
@@ -3031,8 +3120,131 @@
       };
     }).sort((a, b) => new Date(b.ts) - new Date(a.ts));
     if (!await store.write(list)) return;
+
+    // Seed 3 verifiable Recall Cards with exact FNV-1a fingerprints matching recall-cards.ts
+    try {
+      const fnv1a32 = (input, seedVal = 0x811c9dc5) => {
+        let h = seedVal >>> 0;
+        for (let i = 0; i < input.length; i++) {
+          h ^= input.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return h.toString(16).padStart(8, '0');
+      };
+      const computeLocalFp = (mem) => {
+        const parts = mem.sources
+          .filter((s) => s.origin !== 'image_model')
+          .slice()
+          .sort((a, b) => a.field.localeCompare(b.field))
+          .map((s) => `${s.field}=${s.text}`);
+        const canonical = `${mem.date}\n${mem.title}\n${parts.join('\n')}`;
+        return `${fnv1a32(canonical, 0x811c9dc5)}${fnv1a32(`${canonical.length}:${canonical}`, 0x9e3779b9)}`;
+      };
+      const toMemSimple = (r) => {
+        const srcs = [];
+        const add = (field, val, origin) => {
+          if (typeof val === 'string' && val.trim()) srcs.push({ field, text: val, origin });
+        };
+        const stories = (r.oralStories || []).slice(0, 30);
+        if (r.kind !== 'oral' || !stories.length || !/^\[[^\n]+ · \d{4}-\d{2}-\d{2} 口述\] /.test(r.note || '')) {
+          add('user_note', r.note, 'user');
+        }
+        add('user_mood', r.mood && r.mood.label, 'user');
+        const date = String(r.ts || '').slice(0, 10);
+        let oralTitle = '';
+        for (const st of stories) {
+          const parts = [st.note, st.answers?.whoTook, st.answers?.whoElse, st.answers?.vivid].filter((x) => x && x.trim());
+          if (!parts.length) continue;
+          const spk = st.speaker || '家人';
+          const dt = st.recordedAt || date;
+          add(`oral:${spk}:${dt}`, parts.join('\n'), 'user');
+          if (!oralTitle) oralTitle = parts[0];
+        }
+        if (date) add('record_date', date, 'metadata');
+        return {
+          id: r.id,
+          date,
+          title: (oralTitle || r.note || '一条记录').slice(0, 80),
+          sources: srcs,
+          generated: '',
+        };
+      };
+      const fpFor = (r) => {
+        const mem = toMemSimple(r);
+        if (window.LuminaRecallCards?.computeMemoryFingerprint) {
+          return window.LuminaRecallCards.computeMemoryFingerprint(mem);
+        }
+        return computeLocalFp(mem);
+      };
+      const recOsm = list.find((r) => r.id === 'seed_oral_osmanthus');
+      const recBridge = list.find((r) => r.id === 'seed_oral_bridge');
+      const recRain = list.find((r) => r.id === 'seed1');
+      const cards = [];
+      if (recOsm) {
+        cards.push({
+          id: 'rc_seed_osmanthus',
+          createdAt: new Date().toISOString(),
+          query: '桂花树下是谁拿胶片机拍的？当时下雨了吗？',
+          corrections: [],
+          demo: false,
+          memoryId: recOsm.id,
+          memoryDate: String(recOsm.ts).slice(0, 10),
+          memoryTitle: '桂花树下老照片口述',
+          fingerprint: fpFor(recOsm),
+          verdictStatus: 'matched',
+          resolutionNote: '外婆与妈妈原话并排对照，各自保留不同记忆视角',
+          quotes: [
+            { clue: '拍摄者与天气', field: `oral:外婆:${recOsm.oralStories[0].recordedAt}`, quote: '桂花树下这张是舅舅拿海鸥胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。', status: 'conflict' },
+            { clue: '拍摄者与天气', field: `oral:妈妈:${recOsm.oralStories[1].recordedAt}`, quote: '我记得那天是爸爸拍的，没下雨只是风大，你在石凳边笑得很开心。', status: 'conflict' },
+          ],
+        });
+      }
+      if (recBridge) {
+        cards.push({
+          id: 'rc_seed_bridge',
+          createdAt: new Date(Date.now() - 3600000).toISOString(),
+          query: '城东老石桥渡口照片是哪一年拍的？',
+          corrections: [],
+          demo: false,
+          memoryId: recBridge.id,
+          memoryDate: String(recBridge.ts).slice(0, 10),
+          memoryTitle: '城东老石桥渡口合影',
+          fingerprint: fpFor(recBridge),
+          verdictStatus: 'matched',
+          resolutionNote: '爷爷记为 1988 年秋，姑姑记为 1991 年初夏',
+          quotes: [
+            { clue: '年份与季节', field: `oral:爷爷:${recBridge.oralStories[0].recordedAt}`, quote: '一九八八年秋天，刚修完城东老石桥，我们在渡口等木船过河。', status: 'conflict' },
+            { clue: '年份与季节', field: `oral:姑姑:${recBridge.oralStories[1].recordedAt}`, quote: '应该是九一年初夏拍的，当时河水涨得很高，我们是走铁索便桥过去的。', status: 'conflict' },
+          ],
+        });
+      }
+      if (recRain) {
+        cards.push({
+          id: 'rc_seed_rain',
+          createdAt: new Date(Date.now() - 7200000).toISOString(),
+          query: '最近下雨那天晚上在窗边做什么？',
+          corrections: [],
+          demo: false,
+          memoryId: recRain.id,
+          memoryDate: String(recRain.ts).slice(0, 10),
+          memoryTitle: '下雨了，在窗边听雨',
+          fingerprint: fpFor(recRain),
+          verdictStatus: 'matched',
+          resolutionNote: '近期夜雨独处静心片段',
+          quotes: [
+            { clue: '窗边听雨', field: 'user_note', quote: '下雨了，在窗边听雨', status: 'supported' },
+          ],
+        });
+      }
+      if (cards.length) {
+        localStorage.setItem('lumina_recall_cards_v1', JSON.stringify(cards));
+      }
+    } catch {}
+
     resetRecallChat();
-    toast('已放进 12 条示例');
+    window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'seed' } }));
+    window.dispatchEvent(new CustomEvent('lumina:recall-cards-changed'));
+    toast('已放进 18 条示例（含 4 段家庭口述与 3 张可核验回忆卡）');
     renderHome(); renderReview();
     if (S.archiveTab === 'analysis') renderAnalysis();
     else renderRecordsPane();

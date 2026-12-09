@@ -18,8 +18,8 @@
 ## 一、架构原则与隐私边界
 
 ```text
-浏览器（本地主工作区 · IndexedDB 唯一事实源 + manifest.webmanifest + sw.js v1.8.0）
-  纸墨 & 液态琉璃统一界面 · 离线 Whisper-Tiny Web Worker + VAD · 「拾光」7 态 SSE 流式伴侣
+浏览器（本地主工作区 · IndexedDB 唯一事实源 + manifest.webmanifest + sw.js v1.9.0）
+  纸墨 & 液态琉璃统一界面 · 离线 Whisper-Tiny Web Worker + VAD · 「拾光」Muse 风格双视图伴侣（7 态 SSE 流式 + 记忆工坊）
   Vue 3 证据回忆工作台（端侧 BM25F + RRF / 浏览器端一键开启 24MB bge-small-zh ONNX）· Vault 级 E2EE
         │ HTTPS :443 ONLY（80 端口 /api/* 返回 426；/vendor/ 与 /models/ 30d immutable）
         ▼
@@ -40,15 +40,15 @@ Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.5.0-20261209）
 
 ---
 
-## 二、核心技术亮点与实测数据（V1.5）
+## 二、核心技术亮点与实测数据（V1.6）
 
 1. **端侧双模混合召回（`recall-workspace/src/hybrid-search.ts` + `onnx-embedder.ts`）**：字段加权 BM25F（用户原话 `4.0` > 视觉观察 `1.8` > AI 正文 `0.8`）+ 96 维概念轴与子词哈希 RRF 融合，1,000 条高冲突近邻干扰库下原始自然语言仍达 **Hit@1 97.9% / Recall@6 100.0%**（`23.62 ms`）；在严苛 OOV 20 问测试中接入同源 24 MB int8 ONNX 模型（`Xenova/bge-small-zh-v1.5`），Recall@12 由 `10.0%` 跃升至 **90.0%**。
 2. **三重防幻觉证据核验与事件主干锚定（`evidence-agent.ts` + `evidence-validation.ts` + `Workspace.vue`）**：
    - **实验 A（60 问固定线索统一分母隔离消融）**：完整三重核验（G4）黄金错误确证率 **0.0% (0/33)**、黄金错误冲突率 **0.0% (0/98)**、声明字段级非法引文率 **0.0% (0/100)**、零冲突严格拒答率 **100.0% (12/12)**，非黄金误报较 G3 再降 **63.6%**（11→4 条）。
    - **实验 B（60 问真·自然语言全链路端到端，零预设线索与搜索词）**：自主 Top-1 命中 **93.8% (45/48)**、跨记录冲突检出 **100.0% (10/10)**、严格字段级非法引文 **0.0% (0/173)**（拦截 **124 项**未过审断言）、严苛双零拒答率 **100.0% (12/12)**，均时 **4.14 s**（P95 **6.33 s**）。
-3. **「拾光」7 态流式伴侣、端侧情绪轨迹与家庭口述巡检**：解耦 `shiguang.soul.md` 与 `shiguang.rules.md`（新增 `/api/lumina/shiguang/chat/stream` 增量 SSE 推送与跨块临床词过滤），支持 `listen`（声波光环）、`offline`（Q 版抱灯打盹+`Zzz`）、`verified`（青玉扫光）、`stop`（红晕微震）等 7 态 `220ms` 微弹切换、「明亮 / 平稳 / 偏低」自然中文情绪刻度及 0 口述一键载入演示样例（0 字节上传）。端侧 Russell 情绪异常检测精确率/召回率 **100%**（0% 误报，0 上传），家庭巡检打扰预算使弹窗减少 **93.3%**。
+3. **「拾光」Muse 风格双视图伴侣、四态池景同色与统一视觉系统**：解耦 `shiguang.soul.md` 与 `shiguang.rules.md`（新增 `/api/lumina/shiguang/chat/stream` 可随时中断的 SSE 增量流式响应与跨块临床词过滤），在抽屉内提供 **「陪伴对话 | 记忆工坊」双视图**（「记忆工坊」并发呈现情绪晴雨脉搏、家庭口述对勘台、FNV-1a 校验的可核验回忆卡墙与 0 照片/0 音频透明审计轨），随锦鲤池心情在 **暖杏晴光 / 青瓷平静 / 烟青微雨 / 靛蓝暮雨** 间 `480ms` 平滑过渡；全站统一自托管 `Lumina Serif / Lumina Sans` 字体排版与 `lumina-icons.js`（Lucide ISC 线性 SVG），升级 `whisper.worker.js` 单线程非代理 WASM + 多分片加权广播进度条消除冷加载卡顿，内置 18 条动态相对日期示例与 3 张预核验回忆卡。
 4. **服务端持久化 MCP 策略强校验与 Vault E2EE**：`sync_vaults` 表持久化存储 `mcp_readonly_enabled / mcp_scope / mcp_exclude_demo` 并通过 `GET/PUT /api/mcp/policy` 与前端隐私面板实时同步落库，`/api/mcp` 网关强制拒绝关闭授权读取（403）或客户端请求头越权提权；同步层采用 Web Crypto `PBKDF2`（31 万次 + 独立盐值）+ 不可导出 `AES-256-GCM CryptoKey` 实现零知识端到端加密。
-5. **版权合规与全栈自动化测试**：`THIRD_PARTY_NOTICES.md` 已完整登记全站字体、台北故宫宋拓《圣教序》故帖 000013、开源组件、9 张 `assets/shiguang/*.webp` 与 2 份 `assets/audio/{rain,stream}.mp3`；自动化测试达 **后端 71 项（10 文件，含 `mcp.test.ts` 6 项、`shiguang-chat.test.ts` 4 项）+ 前端与回忆工作台 55 项（10 文件，含 `shiguang-agent.test.ts` 8 项）= 20 个测试套件、126 项自动化测试全部通过**。
+5. **版权合规与全栈自动化测试**：`THIRD_PARTY_NOTICES.md` 已完整登记全站字体、台北故宫宋拓《圣教序》故帖 000013、Lucide Icons（ISC）与开源组件、9 张 `assets/shiguang/*.webp` 与 2 份 `assets/audio/{rain,stream}.mp3`；自动化测试达 **后端 71 项（10 文件，含 `mcp.test.ts` 6 项、`shiguang-chat.test.ts` 4 项）+ 前端与回忆工作台 55 项（10 文件，含 `shiguang-agent.test.ts` 8 项）= 20 个测试套件、126 项自动化测试全部通过**。
 
 ---
 

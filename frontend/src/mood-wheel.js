@@ -202,7 +202,7 @@
           </div>
           <div class="mwAiRow">
             <button type="button" class="btn primary sm mwAiBtn" id="${idPrefix}AiMoodBtn"
-                    aria-describedby="${idPrefix}AiMoodPrivacy">✨ AI 理解心情（给参考范围）</button>
+                    aria-describedby="${idPrefix}AiMoodPrivacy"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg> <span>AI 理解心情（给参考范围）</span></button>
             <p class="mwAiPrivacy" id="${idPrefix}AiMoodPrivacy">联网时，点击后会将当前文字、场景类型和口述者称呼（如有）发送给 DeepSeek，生成心情参考。你也可以直接在轮盘上手动选择。</p>
           </div>
           <div class="mwAiTip" hidden></div>

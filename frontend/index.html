@@ -57,7 +57,7 @@
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261207-v3">
 
 <!-- button-ui start -->
-<link rel="stylesheet" href="./src/button-ui.css?v=20261208-v15b">
+<link rel="stylesheet" href="./src/button-ui.css?v=20261209-v16">
 </head>
 
 
@@ -2528,13 +2528,13 @@
 
     <div class="koiMoodBar" id="koiMoodBar" role="group" aria-label="今天的心情">
 
-      <button type="button" data-mood="happy" aria-pressed="false"><span aria-hidden="true">☀</span> 愉快</button>
+      <button type="button" data-mood="happy" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> 愉快</button>
 
-      <button type="button" data-mood="calm" aria-pressed="true"><span aria-hidden="true">♧</span> 平静</button>
+      <button type="button" data-mood="calm" aria-pressed="true"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg> 平静</button>
 
-      <button type="button" data-mood="low" aria-pressed="false"><span aria-hidden="true">☂</span> 稍低落</button>
+      <button type="button" data-mood="low" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v1"/><path d="M8 14v1"/><path d="M16 19v1"/><path d="M16 14v1"/><path d="M12 21v1"/><path d="M12 16v1"/></svg> 稍低落</button>
 
-      <button type="button" data-mood="sad" aria-pressed="false"><span aria-hidden="true">☔</span> 很低落</button>
+      <button type="button" data-mood="sad" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg> 很低落</button>
 
     </div>
 
@@ -2705,7 +2705,7 @@
         <p>支持本机离线语音口述，或打字聊几句</p>
 
 
-        <span class="voiceEntryTag">🎙 离线 Whisper 语音 · 音频不上传</span>
+        <span class="voiceEntryTag"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 离线 Whisper 语音 · 音频不上传</span>
 
 
         <span class="letterPad" aria-hidden="true"><span class="hintLine">今天怎么样？想到哪儿说到哪儿</span></span>
@@ -2719,7 +2719,7 @@
       <button class="entry entry--oral" type="button" data-start="oral">
         <h2>家庭口述卡</h2>
         <p>选一张老照片听长辈口述，保留每位家人的原话与日期</p>
-        <span class="voiceEntryTag">🎙 离线语音口述 · 支持多人并排对照</span>
+        <span class="voiceEntryTag"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 离线语音口述 · 支持多人并排对照</span>
         <span class="go">开启一次口述 →</span>
       </button>
 
@@ -3486,7 +3486,7 @@
 
 
           <textarea id="note" rows="2" placeholder="比如：今天有点累，但还好"></textarea>
-          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pNoteVoiceBtn" type="button" aria-pressed="false">🎙 离线语音说一句</button><span class="voiceStatus" id="pNoteVoiceStatus" hidden></span></div>
+          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pNoteVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>离线语音说一句</span></button><span class="voiceStatus" id="pNoteVoiceStatus" hidden></span></div>
 
 
         </details>
@@ -3526,7 +3526,7 @@
 
 
           <textarea id="photoAnswer" rows="2" placeholder="想答就答，不答也可以"></textarea>
-          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pAnswerVoiceBtn" type="button" aria-pressed="false">🎙 语音答一句</button><span class="voiceStatus" id="pAnswerVoiceStatus" hidden></span></div>
+          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pAnswerVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>语音答一句</span></button><span class="voiceStatus" id="pAnswerVoiceStatus" hidden></span></div>
 
 
           <div class="cardActions">
@@ -3551,7 +3551,7 @@
 
 
           <textarea id="extra" rows="2" placeholder="真实感受、想说的话，都可以"></textarea>
-          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pExtraVoiceBtn" type="button" aria-pressed="false">🎙 语音补充</button><span class="voiceStatus" id="pExtraVoiceStatus" hidden></span></div>
+          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pExtraVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>语音补充</span></button><span class="voiceStatus" id="pExtraVoiceStatus" hidden></span></div>
 
 
           <button class="link" id="extraGo" type="button">用这句再写一遍</button>
@@ -3813,7 +3813,7 @@
         <div class="oralVerbatimBox">
           <div class="oralVerbatimHead">
             <label for="oralNote">讲述者原话（保存前请讲述者核对一遍）</label>
-            <button class="btn ghost sm voiceBtn" id="oralVoiceBtn" type="button" aria-pressed="false">🎙 离线语音口述</button>
+            <button class="btn ghost sm voiceBtn" id="oralVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>离线语音口述</span></button>
           </div>
           <textarea id="oralNote" rows="4" maxlength="2000" placeholder="可直接语音口述后在这里轻点改错别字，尽量保留讲述者的原汁原味…"></textarea>
           <div class="voiceStatus" id="oralVoiceStatus" hidden></div>
@@ -4106,7 +4106,7 @@
 
 
       <div id="cloudPairOut" class="cloudSecret" hidden></div>
-      <details class="cloudE2eeBox" style="margin:12px 0;font-size:12.5px;"><summary style="cursor:pointer;">🔒 零知识端到端加密（E2EE · AES-256-GCM）</summary><div class="cloudInline" style="margin-top:8px;display:flex;gap:8px;"><input id="cloudE2eePass" type="password" placeholder="输入独立共享加密口令（至少 8 位）" autocomplete="off" style="flex:1;"><button class="btn sm" id="cloudEnableE2ee" type="button">启用加密</button></div><p style="margin:6px 0 0;color:#616975;font-size:11.5px;">在浏览器本地使用 PBKDF2 + AES-256-GCM 加密正文、原话与心情后再上传，数据库仅存密文。</p></details>
+      <details class="cloudE2eeBox" style="margin:12px 0;font-size:12.5px;"><summary style="cursor:pointer;"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 零知识端到端加密（E2EE · AES-256-GCM）</summary><div class="cloudInline" style="margin-top:8px;display:flex;gap:8px;"><input id="cloudE2eePass" type="password" placeholder="输入独立共享加密口令（至少 8 位）" autocomplete="off" style="flex:1;"><button class="btn sm" id="cloudEnableE2ee" type="button">启用加密</button></div><p style="margin:6px 0 0;color:#616975;font-size:11.5px;">在浏览器本地使用 PBKDF2 + AES-256-GCM 加密正文、原话与心情后再上传，数据库仅存密文。</p></details>
 
 
       <div class="cloudDanger">
@@ -4197,7 +4197,7 @@
 
 
 <script src="./src/mood-wheel.js?v=20261207-v4"></script>
-<script src="/assets/af751d4c956b679eafd2.js?v=20261208-persona"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261209-v16"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
@@ -4221,10 +4221,10 @@
 <script type="module" src="./src/lumina-bridge.js?v=20261207-v4"></script>
 
 
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261208-shiguang">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261209-v16">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261209-onnx"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261209-v16"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261207-v3"></script>
@@ -4241,15 +4241,16 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 </script>
 <link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
 <script type="module" src="./src/mcp-privacy-panel.js?v=20261208-v15"></script>
-<script type="module" src="./src/voice-input.js?v=20261208-agent2"></script>
-<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261208-v15">
-<script type="module" src="./src/shiguang-companion.js?v=20261209-v15s"></script>
+<script type="module" src="./src/lumina-icons.js?v=20261209-v16"></script>
+<script type="module" src="./src/voice-input.js?v=20261209-v16"></script>
+<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261209-v16b">
+<script type="module" src="./src/shiguang-companion.js?v=20261209-v16b"></script>
 <script defer src="./src/button-ui.js?v=20261208-lg2"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261208-lg2"></script>
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261208-lg2">
-<script type="module" src="./src/postcard-ui.js?v=20261207-v6"></script>
+<script type="module" src="./src/postcard-ui.js?v=20261209-v16"></script>
 <link rel="stylesheet" href="./src/poolside-capsule.css?v=20261208-lg2">
-<script defer src="./src/poolside-capsule.js?v=20261208-lg2"></script>
+<script defer src="./src/poolside-capsule.js?v=20261209-v16"></script>
 </body>
 
 

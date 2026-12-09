@@ -5,11 +5,24 @@
  */
 
 import { analyzeSpeechPcm, createLiveVadMonitor } from "./voice-vad.js";
+import { iconSvg } from "./lumina-icons.js";
 
 export const WHISPER_MODEL_ID = "Xenova/whisper-tiny";
 const VENDOR_RUNTIME_URL = "/vendor/transformers/transformers.min.js";
 const CDN_RUNTIME_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js";
+const COLD_LOAD_TIMEOUT_MS = 90_000;
 const TRANSCRIBE_TIMEOUT_MS = 25_000;
+
+function setBtnVisual(btn, iconName, label) {
+  if (!btn) return;
+  const cleanLabel = String(label || "").replace(/^[🎙\s]+/, "");
+  const ico = typeof document !== "undefined" && iconName ? iconSvg(iconName) : "";
+  if (ico && "innerHTML" in btn) {
+    btn.innerHTML = `${ico}<span>${cleanLabel.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span>`;
+  } else {
+    btn.textContent = cleanLabel;
+  }
+}
 
 let pipelinePromise = null;
 let modelReady = false;
@@ -160,14 +173,20 @@ function resetAsrWorker(reason = "已取消本地识别。") {
 
 function ensureAsrWorker() {
   if (asrWorker) return asrWorker;
-  const workerUrl = new URL("./whisper.worker.js?v=20261208-vad", import.meta.url);
+  const workerUrl = new URL("./whisper.worker.js?v=20261209-v16", import.meta.url);
   const worker = new Worker(workerUrl, { type: "module" });
   worker.addEventListener("message", (event) => {
     const data = event.data || {};
     const job = data.id != null ? pendingWorkerJobs.get(data.id) : null;
     if (data.type === "progress") {
       if (data.pct >= 100) modelReady = true;
-      job?.onProgress?.(data.pct, data.message);
+      if (data.broadcast) {
+        for (const pending of pendingWorkerJobs.values()) {
+          pending.onProgress?.(data.pct, data.message);
+        }
+      } else {
+        job?.onProgress?.(data.pct, data.message);
+      }
       return;
     }
     if (data.type === "ready") {
@@ -214,7 +233,16 @@ function runWorkerJob(type, payload, onProgress, { signal, timeoutMs = TRANSCRIB
 
     const onAbort = () => {
       window.clearTimeout(timer);
+      const pending = pendingWorkerJobs.get(id);
       pendingWorkerJobs.delete(id);
+      signal?.removeEventListener("abort", onAbort);
+      if (type === "transcribe" && !modelReady && asrWorker) {
+        // Keep the background model download running so next click starts instantly.
+        const err = new Error("已取消本次识别（离线模型仍在后台缓存，下次点击更快）。");
+        err.name = "AbortError";
+        pending?.reject(err);
+        return;
+      }
       resetAsrWorker("已取消本地识别。");
     };
 
@@ -255,7 +283,7 @@ function shouldUseWorker() {
 export async function loadWhisperPipeline(onProgress) {
   if (shouldUseWorker()) {
     if (modelReady) return { worker: true };
-    await runWorkerJob("preload", {}, onProgress, { timeoutMs: 45_000 });
+    await runWorkerJob("preload", {}, onProgress, { timeoutMs: COLD_LOAD_TIMEOUT_MS });
     return { worker: true };
   }
   if (pipelinePromise) return pipelinePromise;
@@ -272,6 +300,10 @@ export async function loadWhisperPipeline(onProgress) {
     if (env) {
       if (localVendor && env.backends?.onnx?.wasm) {
         env.backends.onnx.wasm.wasmPaths = "/vendor/transformers/";
+        env.backends.onnx.wasm.proxy = false;
+        if (typeof crossOriginIsolated !== "undefined" && !crossOriginIsolated) {
+          env.backends.onnx.wasm.numThreads = 1;
+        }
       }
       if (hasLocalModel) {
         env.allowLocalModels = true;
@@ -477,7 +509,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
     recording = false;
     button.classList.remove("recording", "cancelling");
     button.setAttribute("aria-pressed", "false");
-    button.textContent = defaultLabel;
+    setBtnVisual(button, "mic", defaultLabel);
     if (wasRecording && window.LuminaCompanion?.getState() === "listen") {
       window.LuminaCompanion.setState("calm");
     }
@@ -511,7 +543,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
     }
     if (!cancel) {
       button.classList.remove("recording");
-      button.textContent = "准备识别…";
+      setBtnVisual(button, "clock", "准备识别…");
     }
     try {
       if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
@@ -538,7 +570,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
         transcribing = true;
         button.classList.add("recording");
         button.setAttribute("aria-pressed", "true");
-        button.textContent = "转写中…";
+        setBtnVisual(button, "square", "转写中…");
         setStatus("正在通过自定义转写钩子录入…");
         const text = await window.LUMINA_VOICE_TRANSCRIBER();
         if (text) {
@@ -586,7 +618,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
         }
         if (wasCancelled || !blob.size) {
           button.disabled = false;
-          if (!wasCancelled) setStatus("未录到有效声音，请靠近麦克风再试。");
+          setStatus(wasCancelled ? "已取消录音。" : "未录到有效声音，请靠近麦克风再试。");
           return;
         }
 
@@ -594,13 +626,19 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
         activeAbort = new AbortController();
         button.disabled = false;
         button.classList.add("cancelling");
-        button.textContent = "取消识别";
+        setBtnVisual(button, "square", "取消识别");
+        setStatus(
+          modelReady
+            ? "正在本机离线识别中文语音（0 音频上传）…"
+            : "正在加载离线语音模型（首次缓存后秒开）…",
+          true,
+        );
 
         try {
           const pcm16k = await decodeBlobTo16kPcm(blob);
-          const text = await transcribePcmWithWhisper(pcm16k, (_pct, msg) => setStatus(msg), {
+          const text = await transcribePcmWithWhisper(pcm16k, (_pct, msg) => setStatus(msg, true), {
             signal: activeAbort.signal,
-            timeoutMs: TRANSCRIBE_TIMEOUT_MS,
+            timeoutMs: modelReady ? TRANSCRIBE_TIMEOUT_MS : COLD_LOAD_TIMEOUT_MS,
           });
           if (text) {
             appendSentence(target, text);
@@ -620,7 +658,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
           transcribing = false;
           button.disabled = false;
           button.classList.remove("cancelling");
-          button.textContent = defaultLabel;
+          setBtnVisual(button, "mic", defaultLabel);
         }
       };
 
@@ -629,7 +667,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
       if (window.LuminaCompanion?.getState() !== "think") window.LuminaCompanion?.setState("listen");
       button.classList.add("recording");
       button.setAttribute("aria-pressed", "true");
-      button.textContent = "停止 00:00";
+      setBtnVisual(button, "square", "停止 00:00");
       const readyNote = modelReady ? "本机模型已就绪 · 断网可用" : "正在后台预热本机语音引擎…";
       setStatus(`正在等开口（${readyNote} · 无声 4 秒自动停止）`, true);
       startMeter(micStream);
@@ -655,7 +693,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
 
       timerId = window.setInterval(() => {
         seconds += 1;
-        if (recording) button.textContent = `停止 ${formatSeconds(seconds)}`;
+        if (recording) setBtnVisual(button, "square", `停止 ${formatSeconds(seconds)}`);
       }, 1000);
 
       loadWhisperPipeline((_pct, msg) => {
@@ -682,9 +720,9 @@ export function initVoiceInput() {
   const ctrls = [
     createController({ button: document.getElementById("tVoiceBtn"), target: document.getElementById("tNote"), statusEl: document.getElementById("tVoiceStatus"), defaultLabel: "离线语音口述" }),
     createController({ button: document.getElementById("tTalkVoiceBtn"), target: document.getElementById("tAnswer"), statusEl: document.getElementById("tTalkVoiceStatus"), defaultLabel: "离线语音接着说" }),
-    createController({ button: document.getElementById("pNoteVoiceBtn"), target: document.getElementById("note"), statusEl: document.getElementById("pNoteVoiceStatus"), defaultLabel: "🎙 离线语音说一句" }),
-    createController({ button: document.getElementById("pAnswerVoiceBtn"), target: document.getElementById("photoAnswer"), statusEl: document.getElementById("pAnswerVoiceStatus"), defaultLabel: "🎙 语音答一句" }),
-    createController({ button: document.getElementById("pExtraVoiceBtn"), target: document.getElementById("extra"), statusEl: document.getElementById("pExtraVoiceStatus"), defaultLabel: "🎙 语音补充" }),
+    createController({ button: document.getElementById("pNoteVoiceBtn"), target: document.getElementById("note"), statusEl: document.getElementById("pNoteVoiceStatus"), defaultLabel: "离线语音说一句" }),
+    createController({ button: document.getElementById("pAnswerVoiceBtn"), target: document.getElementById("photoAnswer"), statusEl: document.getElementById("pAnswerVoiceStatus"), defaultLabel: "语音答一句" }),
+    createController({ button: document.getElementById("pExtraVoiceBtn"), target: document.getElementById("extra"), statusEl: document.getElementById("pExtraVoiceStatus"), defaultLabel: "语音补充" }),
   ];
 
   const stopAll = () => {
@@ -700,13 +738,13 @@ export function initVoiceInput() {
     const qInput = document.getElementById("er-query");
     const qStat = document.getElementById("erVoiceStatus");
     if (qBtn && qInput) {
-      ctrls.push(createController({ button: qBtn, target: qInput, statusEl: qStat, defaultLabel: "🎙 语音说线索" }));
+      ctrls.push(createController({ button: qBtn, target: qInput, statusEl: qStat, defaultLabel: "语音说线索" }));
     }
     const rBtn = document.getElementById("erRefineVoiceBtn");
     const rInput = document.getElementById("er-correction");
     const rStat = document.getElementById("erRefineVoiceStatus");
     if (rBtn && rInput) {
-      ctrls.push(createController({ button: rBtn, target: rInput, statusEl: rStat, defaultLabel: "🎙 语音纠正" }));
+      ctrls.push(createController({ button: rBtn, target: rInput, statusEl: rStat, defaultLabel: "语音纠正" }));
     }
   };
   bindRecallVoice();

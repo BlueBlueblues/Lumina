@@ -6,8 +6,3 @@ dist/
 *.log
 .DS_Store
 coverage/
-*.onnx
-__pycache__/
-frontend/models/
-*.wasm
-frontend/vendor/

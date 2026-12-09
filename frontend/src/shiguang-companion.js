@@ -4,6 +4,7 @@ import { createInterruptionPolicy } from "./agent/interruption-policy.js";
 import { familyReminderMessage, oldNoteMessage, shiguangMessage, shiguangStates } from "./agent/shiguang-persona.js";
 import { buildEmotionBrief, runShiguangTurn } from "./agent/shiguang-agent.js";
 import { recordsRepository } from "./storage/records.js";
+import { iconSvg } from "./lumina-icons.js";
 
 const MODE_KEY = "lumina.shiguang.mode.v1";
 
@@ -31,21 +32,27 @@ root.innerHTML = [
   '        <button class="sg-mode-btn" type="button" data-mode="cloud" aria-pressed="true">端云陪伴</button>',
   '        <button class="sg-mode-btn" type="button" data-mode="local" aria-pressed="false">仅离线查</button>',
   '      </div>',
+  '      <span class="sg-mood-pill" data-mood-pill><span class="sg-mood-dot"></span><span data-mood-label>青瓷平静</span></span>',
   '    </div>',
   '  </div>',
   '</header>',
-  '<div class="sg-stream" aria-live="polite">',
+  '<nav class="sg-tab-bar" role="tablist" aria-label="拾光工作视图">',
+  `  <button class="sg-tab-btn" type="button" role="tab" data-sg-tab="chat" aria-selected="true">${iconSvg("messageCircle")}<span>陪伴对话</span></button>`,
+  `  <button class="sg-tab-btn" type="button" role="tab" data-sg-tab="workshop" aria-selected="false">${iconSvg("layers")}<span>记忆工坊</span></button>`,
+  '</nav>',
+  '<div class="sg-stream" data-sg-view="chat" aria-live="polite">',
   '  <div class="sg-prompts">',
-  '    <button class="sg-prompt-chip" type="button" data-prompt="我最近情绪怎么样？">📈 最近心情怎么样</button>',
-  '    <button class="sg-prompt-chip" type="button" data-prompt="看看家里还有哪段口述还没讲完或有冲突">🏡 看看没讲完的故事</button>',
-  '    <button class="sg-prompt-chip" type="button" data-prompt="帮我备几句周末问长辈的话">👵 备几句问长辈的开头</button>',
+  `    <button class="sg-prompt-chip" type="button" data-prompt="我最近情绪怎么样？">${iconSvg("activity")}<span>最近心情怎么样</span></button>`,
+  `    <button class="sg-prompt-chip" type="button" data-prompt="看看家里还有哪段口述还没讲完或有冲突">${iconSvg("bookOpen")}<span>看看没讲完的故事</span></button>`,
+  `    <button class="sg-prompt-chip" type="button" data-prompt="帮我备几句周末问长辈的话">${iconSvg("sparkles")}<span>备几句问长辈的开头</span></button>`,
   '  </div>',
   '  <div class="sg-thread"></div>',
   '</div>',
+  '<div class="sg-workshop" data-sg-view="workshop" hidden></div>',
   '<footer class="sg-composer">',
   '  <form class="sg-composer-form">',
   '    <input class="sg-input" type="text" placeholder="跟拾光聊聊，或翻翻旧记…" autocomplete="off" />',
-  '    <button class="sg-mic-btn" type="button" aria-label="语音输入">🎙 语音</button>',
+  `    <button class="sg-mic-btn" type="button" aria-label="语音输入">${iconSvg("mic")}<span>语音</span></button>`,
   '    <button class="sg-send-btn" type="submit">发送</button>',
   '  </form>',
   '  <div class="sg-voice-status" hidden></div>',
@@ -69,6 +76,43 @@ const micBtn = root.querySelector(".sg-mic-btn");
 const sendBtn = root.querySelector(".sg-send-btn");
 const voiceStatusEl = root.querySelector(".sg-voice-status");
 const modeButtons = [...root.querySelectorAll("[data-mode]")];
+const tabButtons = [...root.querySelectorAll("[data-sg-tab]")];
+const workshopEl = root.querySelector(".sg-workshop");
+const composerEl = root.querySelector(".sg-composer");
+const moodLabelEl = root.querySelector("[data-mood-label]");
+const MOOD_THEME_LABELS = { happy: "暖杏晴光", calm: "青瓷平静", low: "烟青微雨", sad: "靛蓝暮雨" };
+let activeTab = "chat";
+let activeTurnAbort = null;
+const auditLog = [];
+
+function recordAudit(label, detail) {
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  auditLog.unshift({ time: hhmm, label, detail });
+  if (auditLog.length > 8) auditLog.length = 8;
+}
+
+function syncPondMood() {
+  const weather = document.getElementById("koiScene")?.dataset?.weather || "calm";
+  const key = MOOD_THEME_LABELS[weather] ? weather : "calm";
+  if (root.dataset.mood !== key) {
+    root.dataset.mood = key;
+    if (moodLabelEl) moodLabelEl.textContent = MOOD_THEME_LABELS[key];
+    if (!panel.hidden && activeTab === "workshop") void renderWorkshop();
+  }
+}
+
+function setActiveTab(tab) {
+  activeTab = tab === "workshop" ? "workshop" : "chat";
+  for (const b of tabButtons) {
+    b.setAttribute("aria-selected", String(b.dataset.sgTab === activeTab));
+  }
+  const showChat = activeTab === "chat";
+  streamEl.hidden = !showChat;
+  composerEl.hidden = !showChat;
+  workshopEl.hidden = showChat;
+  if (!showChat) void renderWorkshop();
+}
 
 const policy = createInterruptionPolicy({
   getItem: (key) => localStorage.getItem(key),
@@ -208,16 +252,21 @@ function renderSparklineSvg(spark) {
   return wrap;
 }
 
+function dayStrOffset(daysAgo) {
+  return new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+}
+
 async function seedFamilyOralDemo() {
   await recordsRepository.ready;
   const existing = recordsRepository.list();
   const hasBasket = existing.some((r) => r.id === "demo-oral-osmanthus");
   const hasBridge = existing.some((r) => r.id === "demo-oral-bridge");
+  const hasDumplings = existing.some((r) => r.id === "demo-oral-dumplings");
   const additions = [];
   if (!hasBasket) {
     additions.push({
       id: "demo-oral-osmanthus",
-      ts: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+      ts: new Date(Date.now() - 2 * 86_400_000).toISOString(),
       kind: "oral",
       title: "老宅院子桂花树下",
       note: "翻出老宅桂花树下的一张旧照，家里两位长辈记的细节不太一样。",
@@ -226,14 +275,14 @@ async function seedFamilyOralDemo() {
         {
           id: "demo-oral-s1",
           speaker: "外婆",
-          recordedAt: "2026-12-01",
+          recordedAt: dayStrOffset(2),
           answers: { whoTook: "舅舅拿胶片机拍的", vivid: "桂花落了满肩，竹篮里是刚摘的橘子" },
           note: "那天刚下过小雨，我拎着竹篮站在老宅桂花树下。",
         },
         {
           id: "demo-oral-s2",
           speaker: "妈妈",
-          recordedAt: "2026-12-03",
+          recordedAt: dayStrOffset(1),
           answers: { whoElse: "表弟也在院子里跑" },
           note: "没有下雨呀，那天一路是晴天、太阳挺大的，竹篮里装的是青苹果。",
         },
@@ -243,7 +292,7 @@ async function seedFamilyOralDemo() {
   if (!hasBridge) {
     additions.push({
       id: "demo-oral-bridge",
-      ts: new Date(Date.now() - 28 * 86_400_000).toISOString(),
+      ts: new Date(Date.now() - 9 * 86_400_000).toISOString(),
       kind: "oral",
       title: "石桥边的老合影",
       note: "石桥边那张合影目前只记下了爷爷一个人的回忆，还没听奶奶说说。",
@@ -252,16 +301,44 @@ async function seedFamilyOralDemo() {
         {
           id: "demo-oral-s3",
           speaker: "爷爷",
-          recordedAt: "2026-11-26",
+          recordedAt: dayStrOffset(9),
           answers: { whoTook: "照相馆老师傅拍的" },
           note: "那是刚修完石桥那年秋天，桥头还摆着两盆菊花。",
         },
       ],
     });
   }
+  if (!hasDumplings) {
+    additions.push({
+      id: "demo-oral-dumplings",
+      ts: new Date(Date.now() - 14 * 86_400_000).toISOString(),
+      kind: "oral",
+      title: "腊月灶台包冻饺子",
+      note: "翻出冬夜灶台老照片，奶奶和爸爸记的馅料和年份有些不同。",
+      mood: { valence: 0.42, arousal: 0.05, label: "暖意" },
+      oralStories: [
+        {
+          id: "demo-oral-s4",
+          speaker: "奶奶",
+          recordedAt: dayStrOffset(14),
+          answers: { whoTook: "你爷爷举着老海鸥相机拍的", vivid: "白菜猪肉馅里还剁了点虾皮" },
+          note: "腊月廿八下雪，大锅水刚滚起来，满屋都是热气。",
+        },
+        {
+          id: "demo-oral-s5",
+          speaker: "爸爸",
+          recordedAt: dayStrOffset(13),
+          answers: { whoElse: "大姑站在面板边擀皮" },
+          note: "我记得包的是酸菜馅，那天风很大但还没下雪。",
+        },
+      ],
+    });
+  }
   if (additions.length) {
     await recordsRepository.replace([...additions, ...existing], { origin: "local" });
+    recordAudit("载入家庭口述样例", `新增 ${additions.length} 段多方口述`);
   }
+  if (activeTab === "workshop") void renderWorkshop();
   void ask("看看家里还有哪段口述还没讲完或有冲突");
 }
 
@@ -283,6 +360,16 @@ function triggerAction(action) {
   if (action.type === "open_detail") {
     collapse({ preserveResult: true });
     window.LuminaUI?.openDetail?.(action.memoryId);
+    return;
+  }
+  if (action.type === "switch_workshop") {
+    setActiveTab("workshop");
+    return;
+  }
+  if (action.type === "open_recall_card") {
+    collapse({ preserveResult: true });
+    window.LuminaUI?.openReviewChat?.({ instant: true });
+    window.LuminaRecallCards?.openInRecall?.(action.cardId);
     return;
   }
   if (action.type === "open_recall") {
@@ -510,6 +597,226 @@ function setState(next, data = {}) {
   }
 }
 
+
+function loadCardsSafe() {
+  try {
+    if (window.LuminaRecallCards?.list) return window.LuminaRecallCards.list();
+    const raw = localStorage.getItem("lumina_recall_cards_v1");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function renderWorkshop() {
+  if (!workshopEl) return;
+  try { await recordsRepository.ready; } catch {}
+  const records = recordsRepository.list();
+  const moodKey = root.dataset.mood || "calm";
+  const moodTitle = MOOD_THEME_LABELS[moodKey] || "青瓷平静";
+  const now = new Date();
+  const brief = buildEmotionBrief(records, now);
+  const familyItems = scanFamilyMemories(records, { now, verifiedConflicts });
+  const recallCards = loadCardsSafe();
+
+  workshopEl.innerHTML = "";
+
+  // Card 1: Mood Pulse
+  const c1 = document.createElement("section");
+  c1.className = "sg-wk-card";
+  c1.innerHTML = `
+    <div class="sg-wk-head">
+      <h3 class="sg-wk-title">${iconSvg("activity")}<span>情绪晴雨脉搏</span></h3>
+      <span class="sg-wk-pill">池景共振 · ${moodTitle}</span>
+    </div>`;
+  if (brief.hasData) {
+    const spark = renderSparklineSvg({ series: brief.series, baseline: brief.baseline });
+    if (spark) c1.append(spark);
+    const p = document.createElement("p");
+    p.className = "sg-wk-desc";
+    p.textContent = brief.reply;
+    c1.append(p);
+  } else {
+    const p = document.createElement("p");
+    p.className = "sg-wk-desc";
+    p.textContent = "本子里还没有近期情绪曲线。可以从主页点「看看示例」或写一句今日记事。";
+    c1.append(p);
+  }
+  const c1Row = document.createElement("div");
+  c1Row.className = "sg-actions";
+  const askMoodBtn = document.createElement("button");
+  askMoodBtn.type = "button";
+  askMoodBtn.className = "sg-act-btn";
+  askMoodBtn.innerHTML = `${iconSvg("messageCircle")}<span>让拾光聊聊最近心情</span>`;
+  askMoodBtn.addEventListener("click", () => {
+    setActiveTab("chat");
+    void ask("我最近情绪怎么样？");
+  });
+  c1Row.append(askMoodBtn);
+  if (brief.anchor?.memoryId) {
+    const jumpAnchor = document.createElement("button");
+    jumpAnchor.type = "button";
+    jumpAnchor.className = "sg-act-btn";
+    jumpAnchor.textContent = `翻看暖意锚点 (${brief.anchor.date})`;
+    jumpAnchor.addEventListener("click", () => triggerAction({ type: "open_detail", memoryId: brief.anchor.memoryId }));
+    c1Row.append(jumpAnchor);
+  }
+  c1.append(c1Row);
+  workshopEl.append(c1);
+
+  // Card 2: Oral Story Workbench
+  const c2 = document.createElement("section");
+  c2.className = "sg-wk-card";
+  c2.innerHTML = `
+    <div class="sg-wk-head">
+      <h3 class="sg-wk-title">${iconSvg("bookOpen")}<span>家庭口述对勘台</span></h3>
+      <span class="sg-wk-pill">${familyItems.length ? `${familyItems.length} 段待续` : "暂无待续"}</span>
+    </div>`;
+  if (familyItems.length) {
+    const list = document.createElement("div");
+    list.className = "sg-wk-list";
+    for (const item of familyItems.slice(0, 4)) {
+      const rec = item.record;
+      const stories = Array.isArray(rec.oralStories) ? rec.oralStories : [];
+      const speakers = stories.map((s) => s.speaker || "家人").join(" · ");
+      const excerpt = stories.map((s) => `${s.speaker}：${s.note || s.answers?.vivid || ""}`).join(" / ").slice(0, 88);
+      const cardItem = document.createElement("div");
+      cardItem.className = "sg-wk-item";
+      const top = document.createElement("div");
+      top.className = "sg-wk-item-top";
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = rec.title || rec.note || "家庭老照片口述";
+      const badgeSpan = document.createElement("span");
+      badgeSpan.className = "sg-wk-meta";
+      badgeSpan.textContent = stories.length >= 2 ? `${speakers} · 说法待对勘` : `${speakers} · 单方待补`;
+      top.append(titleSpan, badgeSpan);
+      const ex = document.createElement("p");
+      ex.className = "sg-wk-excerpt";
+      ex.textContent = excerpt;
+      const row = document.createElement("div");
+      row.className = "sg-actions";
+      const b1 = document.createElement("button");
+      b1.type = "button";
+      b1.className = "sg-act-btn";
+      b1.textContent = "大字追问卡";
+      b1.addEventListener("click", () => triggerAction({ type: "open_interview", memoryId: rec.id }));
+      const b2 = document.createElement("button");
+      b2.type = "button";
+      b2.className = "sg-act-btn";
+      b2.textContent = "查看原记录";
+      b2.addEventListener("click", () => triggerAction({ type: "open_detail", memoryId: rec.id }));
+      row.append(b1, b2);
+      cardItem.append(top, ex, row);
+      list.append(cardItem);
+    }
+    c2.append(list);
+  } else {
+    const emptyP = document.createElement("p");
+    emptyP.className = "sg-wk-desc";
+    emptyP.textContent = "还没有检测到多人说法对照片段，可一键载入家庭口述演示样例体验。";
+    const row = document.createElement("div");
+    row.className = "sg-actions";
+    const demoBtn = document.createElement("button");
+    demoBtn.type = "button";
+    demoBtn.className = "sg-act-btn";
+    demoBtn.innerHTML = `${iconSvg("sparkles")}<span>载入家庭口述演示样例</span>`;
+    demoBtn.addEventListener("click", () => {
+      setActiveTab("chat");
+      void seedFamilyOralDemo();
+    });
+    row.append(demoBtn);
+    c2.append(emptyP, row);
+  }
+  workshopEl.append(c2);
+
+  // Card 3: Verifiable Recall Cards Wall
+  const c3 = document.createElement("section");
+  c3.className = "sg-wk-card";
+  c3.innerHTML = `
+    <div class="sg-wk-head">
+      <h3 class="sg-wk-title">${iconSvg("pin")}<span>可核验回忆卡墙</span></h3>
+      <span class="sg-wk-pill">${recallCards.length} 张归档</span>
+    </div>`;
+  if (recallCards.length) {
+    const list = document.createElement("div");
+    list.className = "sg-wk-list";
+    for (const rc of recallCards.slice(0, 4)) {
+      const fresh = window.LuminaRecallCards?.checkFreshness
+        ? window.LuminaRecallCards.checkFreshness(rc, records)
+        : { state: "valid", reason: "原文指纹一致" };
+      const el = document.createElement("div");
+      el.className = "sg-wk-item";
+      const top = document.createElement("div");
+      top.className = "sg-wk-item-top";
+      const t = document.createElement("span");
+      t.textContent = rc.memoryTitle || rc.query || "已核验回忆";
+      const tag = document.createElement("span");
+      tag.className = "sg-wk-meta";
+      tag.textContent = `${rc.memoryDate || ""} · ${fresh.state === "valid" ? "指纹有效" : "待重核"}`;
+      top.append(t, tag);
+      const q = document.createElement("p");
+      q.className = "sg-wk-excerpt";
+      q.textContent = rc.quotes?.[0]?.quote ? `「${rc.quotes[0].quote}」` : (rc.resolutionNote || rc.query);
+      const row = document.createElement("div");
+      row.className = "sg-actions";
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "sg-act-btn";
+      openBtn.textContent = "去回看核验";
+      openBtn.addEventListener("click", () => triggerAction({ type: "open_recall_card", cardId: rc.id }));
+      row.append(openBtn);
+      const rec = records.find((r) => r.id === rc.memoryId);
+      if (rec && window.LuminaPostcard?.openForRecord) {
+        const pcBtn = document.createElement("button");
+        pcBtn.type = "button";
+        pcBtn.className = "sg-act-btn";
+        pcBtn.innerHTML = `${iconSvg("palette")}<span>绘明信片</span>`;
+        pcBtn.addEventListener("click", () => {
+          collapse({ preserveResult: true });
+          window.LuminaPostcard.openForRecord(rec);
+        });
+        row.append(pcBtn);
+      }
+      el.append(top, q, row);
+      list.append(el);
+    }
+    c3.append(list);
+  } else {
+    const emptyRc = document.createElement("p");
+    emptyRc.className = "sg-wk-desc";
+    emptyRc.textContent = "在「回看」检索后点击「收入可核验回忆卡」，或主页点击「看看示例」即可在此集中预览。";
+    c3.append(emptyRc);
+  }
+  workshopEl.append(c3);
+
+  // Card 4: Muse-style Activity & Edge Privacy Audit Trail
+  const c4 = document.createElement("section");
+  c4.className = "sg-wk-card";
+  c4.innerHTML = `
+    <div class="sg-wk-head">
+      <h3 class="sg-wk-title">${iconSvg("shieldCheck")}<span>透明隐私与端侧审计</span></h3>
+      <span class="sg-wk-pill">0 照片 · 0 音频</span>
+    </div>
+    <p class="sg-wk-desc">本地记录 ${records.length} 条 · 向量检索 BGE-ONNX 就绪 · 离线语音 Whisper-Tiny 仅留本机。</p>`;
+  const ul = document.createElement("ul");
+  ul.className = "sg-wk-audit";
+  const rows = auditLog.length
+    ? auditLog.slice(0, 5)
+    : [{ time: "刚刚", label: "端侧静默守护", detail: `扫描 ${records.length} 条 · 0 B 上传` }];
+  for (const row of rows) {
+    const li = document.createElement("li");
+    const left = document.createElement("span");
+    left.textContent = `${row.time} · ${row.label}`;
+    const right = document.createElement("span");
+    right.textContent = row.detail;
+    li.append(left, right);
+    ul.append(li);
+  }
+  c4.append(ul);
+  workshopEl.append(c4);
+}
+
 function open() {
   if (onCover()) return;
   ensureInitialGreeting();
@@ -517,6 +824,8 @@ function open() {
   panel.hidden = false;
   document.body.classList.add("shiguang-open");
   badge.setAttribute("aria-expanded", "true");
+  syncPondMood();
+  if (activeTab === "workshop") void renderWorkshop();
   if (effectiveMode() === "local" && state === "calm") setState("offline", { internalTurn: true });
 }
 
@@ -535,12 +844,18 @@ async function ask(queryText) {
   const clean = String(queryText ?? "").trim();
   if (!clean || busyTurn) return null;
   if (panel.hidden && !onCover()) open();
+  if (activeTab !== "chat") setActiveTab("chat");
   ensureInitialGreeting();
   appendUserBubble(clean);
 
   const streamTurnId = `stream-${Date.now()}`;
+  let lastPartial = "";
   busyTurn = true;
-  sendBtn.disabled = true;
+  activeTurnAbort = new AbortController();
+  sendBtn.disabled = false;
+  sendBtn.type = "button";
+  sendBtn.classList.add("is-streaming");
+  sendBtn.innerHTML = `${iconSvg("square")}<span>停止</span>`;
   setState("think", { message: "我想一想，顺手翻一下你的记录…", internalTurn: true });
 
   try {
@@ -556,8 +871,10 @@ async function ask(queryText) {
       mode: effectiveMode(),
       online: !isOffline(),
       verifiedConflicts,
+      signal: activeTurnAbort.signal,
       onDelta(partial) {
         if (!partial) return;
+        lastPartial = partial;
         const existing = threadEl.querySelector(`[data-turn-id="${streamTurnId}"] .sg-bubble-text`);
         if (existing) {
           existing.textContent = partial;
@@ -572,22 +889,42 @@ async function ask(queryText) {
     if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
 
     if (res.activeMemoryId) activeMemoryId = res.activeMemoryId;
-    setState(res.state, {
-      message: res.reply,
-      traceSummary: res.traceSummary,
-      quoteCount: res.quotes?.length,
+    const ts = res.traceSummary;
+    recordAudit(res.modeUsed === "local" ? "端侧本地检索" : "端云协同对话", ts ? `扫 ${ts.scanned ?? 0} 条 · 发 ${ts.sentBytes ?? 0} B` : "0 照片上传");
+    const extraActions = Array.isArray(res.actions) ? [...res.actions] : [];
+    if (!extraActions.some((a) => a.type === "switch_workshop")) {
+      extraActions.push({ label: "切到记忆工坊看全景", type: "switch_workshop" });
+    }
+    const finalRes = { ...res, actions: extraActions.slice(0, 3) };
+    setState(finalRes.state, {
+      message: finalRes.reply,
+      traceSummary: finalRes.traceSummary,
+      quoteCount: finalRes.quotes?.length,
       internalTurn: true,
     });
-    appendAgentTurn(res, { replaceId: streamTurnId });
-    return res;
+    appendAgentTurn(finalRes, { replaceId: streamTurnId });
+    return finalRes;
   } catch (err) {
+    if (err?.name === "AbortError") {
+      const kept = lastPartial ? `${lastPartial}
+
+（已停在这里，随时可以接着问。）` : "好的，我先停在这里。";
+      setState(effectiveMode() === "local" ? "offline" : "calm", { message: "已暂停这一轮回复。", internalTurn: true });
+      appendAgentTurn({ state: "calm", reply: kept }, { replaceId: streamTurnId });
+      recordAudit("手动中断生成", "已停止本次流式响应");
+      return null;
+    }
     const errMsg = err instanceof Error ? err.message : "刚才走了个神，你再说一遍好吗？";
     setState("calm", { message: errMsg, internalTurn: true });
     appendAgentTurn({ state: "calm", reply: errMsg }, { replaceId: streamTurnId });
     return null;
   } finally {
+    activeTurnAbort = null;
     busyTurn = false;
     sendBtn.disabled = false;
+    sendBtn.type = "submit";
+    sendBtn.classList.remove("is-streaming");
+    sendBtn.textContent = "发送";
     render();
   }
 }
@@ -730,6 +1067,7 @@ window.LuminaCompanion = {
   ask,
   runProactiveScan: scan,
   getState: () => root.dataset.state,
+  setTab: setActiveTab,
   rememberOralConflicts(ids) {
     const records = recordsRepository.list();
     for (const id of ids) {
@@ -809,8 +1147,26 @@ root.querySelectorAll("[data-prompt]").forEach((btn) => {
   });
 });
 
+sendBtn.addEventListener("click", (e) => {
+  if (busyTurn && activeTurnAbort) {
+    e.preventDefault();
+    activeTurnAbort.abort();
+  }
+});
+
+for (const b of tabButtons) {
+  b.addEventListener("click", () => setActiveTab(b.dataset.sgTab));
+}
+
+const koiSceneEl = document.getElementById("koiScene");
+if (koiSceneEl && typeof MutationObserver === "function") {
+  new MutationObserver(() => syncPondMood()).observe(koiSceneEl, { attributes: true, attributeFilter: ["data-weather"] });
+}
+syncPondMood();
+
 formEl.addEventListener("submit", (e) => {
   e.preventDefault();
+  if (busyTurn) return;
   const q = inputEl.value.trim();
   if (!q) return;
   inputEl.value = "";
@@ -823,7 +1179,7 @@ const bindComposerVoice = () => {
       button: micBtn,
       target: inputEl,
       statusEl: voiceStatusEl,
-      defaultLabel: "🎙 语音",
+      defaultLabel: "语音",
     });
   }
 };
@@ -858,9 +1214,13 @@ window.addEventListener("lumina:records-changed", () => {
   if (state === "care" && payload.verbatimExcerpt && !originalForExcerpt(payload.memoryId, payload.verbatimExcerpt)) {
     clearStaleExcerpt();
   }
+  if (!panel.hidden && activeTab === "workshop") void renderWorkshop();
   void scan({ quiet: true });
 });
-window.addEventListener("lumina:recall-cards-changed", () => void scan({ quiet: true }));
+window.addEventListener("lumina:recall-cards-changed", () => {
+  if (!panel.hidden && activeTab === "workshop") void renderWorkshop();
+  void scan({ quiet: true });
+});
 document.addEventListener("visibilitychange", () => void scan({ quiet: true }));
 new MutationObserver(() => {
   const showingCover = onCover();

@@ -382,6 +382,7 @@ async function callSoulChat({
   context = {},
   toolContext,
   onDelta,
+  signal,
 }) {
   const payload = JSON.stringify({
     message: query,
@@ -396,6 +397,7 @@ async function callSoulChat({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: payload,
+        signal,
       });
       const ct = String(streamRes?.headers?.get?.("content-type") || "");
       if (streamRes?.ok && ct.includes("text/event-stream") && streamRes.body?.getReader) {
@@ -405,12 +407,16 @@ async function callSoulChat({
         const data = await streamRes.json();
         return { data, sentBytes: bytes };
       }
-    } catch { /* fall back to standard JSON endpoint below */ }
+    } catch (err) {
+      if (err?.name === "AbortError" || signal?.aborted) throw err;
+      /* fall back to standard JSON endpoint below */
+    }
   }
   const res = await fetchImpl("/api/lumina/shiguang/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: payload,
+    signal,
   });
   if (!res.ok) throw new Error(`chat HTTP ${res.status}`);
   const data = await res.json();
@@ -428,6 +434,7 @@ export async function runShiguangTurn({
   verifiedConflicts = new Map(),
   now = new Date(),
   onDelta = null,
+  signal = undefined,
   fetchImpl = typeof fetch === "function" ? fetch.bind(globalThis) : null,
 } = {}) {
   const cleanQuery = String(query ?? "").trim();
@@ -446,6 +453,7 @@ export async function runShiguangTurn({
         const { data, sentBytes: b } = await callSoulChat({
           fetchImpl,
           onDelta,
+          signal,
           query: cleanQuery,
           history,
           context,
@@ -491,6 +499,7 @@ export async function runShiguangTurn({
         const { data, sentBytes: b } = await callSoulChat({
           fetchImpl,
           onDelta,
+          signal,
           query: cleanQuery,
           history,
           context,
@@ -509,7 +518,7 @@ export async function runShiguangTurn({
         reply = sanitizeGentleText(data.reply);
         finalState = brief.trigger ? "care" : (data.state || "calm");
         sentBytes = b;
-      } catch { /* retain gentle local reply */ }
+      } catch (err) { if (err?.name === "AbortError" || signal?.aborted) throw err; /* retain gentle local reply */ }
     }
 
     const traceSummary = { scanned: totalRecords, hit: brief.daysCount, sentBytes, accepted: brief.anchor ? 1 : 0, rejected: 0 };
@@ -568,7 +577,7 @@ export async function runShiguangTurn({
         cards: [],
         traceSteps: [{ id: "scan", label: "端侧家庭口述巡检", detail: `扫描 ${totalRecords} 条记录 → 暂无家庭口述，已本地提供演示样例引导（0 字节上传）`, status: "done" }],
         traceSummary: { scanned: totalRecords, hit: 0, sentBytes: 0, accepted: 0, rejected: 0 },
-        actions: [{ type: "load_family_demo", label: "✨ 载入家庭口述演示样例" }],
+        actions: [{ type: "load_family_demo", label: "载入家庭口述演示样例" }],
         activeMemoryId,
         modeUsed: "local",
       };
@@ -585,6 +594,7 @@ export async function runShiguangTurn({
         const { data, sentBytes: b } = await callSoulChat({
           fetchImpl,
           onDelta,
+          signal,
           query: cleanQuery,
           history,
           context,
@@ -597,7 +607,7 @@ export async function runShiguangTurn({
         reply = sanitizeGentleText(data.reply);
         if (!cards.length && data.state) finalState = data.state;
         sentBytes = b;
-      } catch { /* retain gentle local reply */ }
+      } catch (err) { if (err?.name === "AbortError" || signal?.aborted) throw err; /* retain gentle local reply */ }
     }
 
     return {
@@ -627,6 +637,7 @@ export async function runShiguangTurn({
         const { data, sentBytes: b } = await callSoulChat({
           fetchImpl,
           onDelta,
+          signal,
           query: cleanQuery,
           history,
           context,
@@ -645,7 +656,7 @@ export async function runShiguangTurn({
           questions = data.questions;
         }
         sentBytes = b;
-      } catch { /* retain deterministic warm questions */ }
+      } catch (err) { if (err?.name === "AbortError" || signal?.aborted) throw err; /* retain deterministic warm questions */ }
     }
 
     const cards = guide.target && questions.length ? [{
@@ -788,6 +799,7 @@ export async function runShiguangTurn({
         const { data: soulData, sentBytes: b } = await callSoulChat({
           fetchImpl,
           onDelta,
+          signal,
           query: cleanQuery,
           history,
           context,
@@ -799,7 +811,7 @@ export async function runShiguangTurn({
         });
         sentBytes += b;
         reply = sanitizeGentleText(soulData.reply);
-      } catch { /* retain gentle reply above */ }
+      } catch (err) { if (err?.name === "AbortError" || signal?.aborted) throw err; /* retain gentle reply above */ }
 
       const traceSummary = { scanned: scannedCount, hit: hitCount, sentBytes, accepted, rejected };
       const traceSteps = [
@@ -825,7 +837,8 @@ export async function runShiguangTurn({
         activeMemoryId: topId,
         modeUsed: "cloud",
       };
-    } catch {
+    } catch (err) {
+      if (err?.name === "AbortError" || signal?.aborted) throw err;
       // Fall through cleanly to offline / local search
     }
   }

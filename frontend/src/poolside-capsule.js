@@ -6,10 +6,20 @@
     rain: "./assets/audio/rain.mp3",
     stream: "./assets/audio/stream.mp3",
   };
+  const ICON_SVG = {
+    headphones: `<svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>`,
+    volumeX: `<svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`,
+    rain: `<svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>`,
+    stream: `<svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`,
+    clock: `<svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+    play: `<svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+    pause: `<svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
+  };
+  const iconFor = (k) => (window.LuminaIcons?.svg ? window.LuminaIcons.svg(k) : "") || ICON_SVG[k] || "";
   const SOUND_META = {
-    off: { label: "静音", icon: "🎧" },
-    rain: { label: "细雨", icon: "🌧" },
-    stream: { label: "溪水", icon: "〰" },
+    off: { label: "静音", iconKey: "volumeX" },
+    rain: { label: "细雨", iconKey: "rain" },
+    stream: { label: "溪水", iconKey: "stream" },
   };
   const PRESETS = [3, 5, 10];
 
@@ -330,9 +340,9 @@
         <div class="pc-row-inline">
           <span class="pc-label">环境声</span>
           <div class="pc-seg" role="group" aria-label="环境声选择">
-            <button class="pc-chip" type="button" data-pc-sound="off">静音</button>
-            <button class="pc-chip" type="button" data-pc-sound="rain">细雨</button>
-            <button class="pc-chip" type="button" data-pc-sound="stream">溪水</button>
+            <button class="pc-chip" type="button" data-pc-sound="off">${iconFor("volumeX")}<span>静音</span></button>
+            <button class="pc-chip" type="button" data-pc-sound="rain">${iconFor("rain")}<span>细雨</span></button>
+            <button class="pc-chip" type="button" data-pc-sound="stream">${iconFor("stream")}<span>溪水</span></button>
           </div>
         </div>
         <div class="pc-vol-row">
@@ -383,13 +393,13 @@
     pill.dataset.active = String(isActive);
 
     if (state.sound !== "off" && state.timerRunning) {
-      pill.textContent = `${meta.icon} ${meta.label} · ${formatMmSs(state.remainingSec)}`;
+      pill.innerHTML = `${iconFor(meta.iconKey)}<span>${meta.label} · ${formatMmSs(state.remainingSec)}</span>`;
     } else if (state.sound !== "off") {
-      pill.textContent = `${meta.icon} ${meta.label}`;
+      pill.innerHTML = `${iconFor(meta.iconKey)}<span>${meta.label}</span>`;
     } else if (state.timerRunning) {
-      pill.textContent = `⏱ ${formatMmSs(state.remainingSec)}`;
+      pill.innerHTML = `${iconFor("clock")}<span>${formatMmSs(state.remainingSec)}</span>`;
     } else {
-      pill.textContent = "🎧 池畔伴写";
+      pill.innerHTML = `${iconFor("headphones")}<span>池畔伴写</span>`;
     }
 
     wrap.querySelectorAll("[data-pc-sound]").forEach((btn) => {
@@ -403,11 +413,11 @@
     volRange.value = String(pct);
     volLabel.textContent = `${pct}%`;
 
-    timerToggle.textContent = state.timerRunning
-      ? `⏸ 暂停 · ${formatMmSs(state.remainingSec)}`
+    timerToggle.innerHTML = state.timerRunning
+      ? `${iconFor("pause")}<span>暂停 · ${formatMmSs(state.remainingSec)}</span>`
       : state.remainingSec < state.minutes * 60
-        ? `▶ 继续 · ${formatMmSs(state.remainingSec)}`
-        : "▶ 开始静心书写";
+        ? `${iconFor("play")}<span>继续 · ${formatMmSs(state.remainingSec)}</span>`
+        : `${iconFor("play")}<span>开始静心书写</span>`;
     requestAnimationFrame(syncDockMetrics);
   }
 

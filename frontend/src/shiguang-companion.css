@@ -7,13 +7,23 @@
   --sg-accent: #1d464f;
   --sg-warn: #aa5b42;
   --sg-button: linear-gradient(160deg, rgba(255, 254, 250, 0.76) 0%, rgba(246, 244, 238, 0.56) 100%);
+  --sg-accent-soft: rgba(29, 78, 70, 0.11);
+  --sg-user-bg: linear-gradient(155deg, rgba(24, 56, 64, 0.84) 0%, rgba(11, 27, 34, 0.74) 100%);
+  --sg-aura: rgba(74, 158, 136, 0.32);
+  --sg-border: rgba(255, 255, 255, 0.84);
+  --sg-hero-bg: linear-gradient(160deg, rgba(255, 254, 250, 0.48) 0%, rgba(248, 245, 238, 0.30) 100%);
+  --sg-composer-bg: linear-gradient(180deg, rgba(255, 254, 250, 0.44) 0%, rgba(246, 243, 235, 0.56) 100%);
+  --sg-card-bg: rgba(255, 252, 245, 0.88);
+  --sg-card-border: rgba(164, 152, 118, 0.34);
+  --sg-quote-bg: rgba(248, 251, 248, 0.90);
+  --sg-btn-ink: #1c262f;
   position: fixed;
   z-index: 80;
   /* Dock side-by-side to the left of .pc-wrap so opening .pc-popover above never overlaps .sg-badge */
   inset-inline-end: calc(max(16px, env(safe-area-inset-right)) + var(--lumina-pc-pill-w, 122px) + 10px);
   inset-block-end: max(15px, env(safe-area-inset-bottom));
   color: var(--sg-ink);
-  font-family: var(--sans, system-ui, -apple-system, sans-serif);
+  font-family: var(--sans);
   line-height: 1.5;
   transition: inset-inline-end 0.2s ease, opacity 0.2s ease;
 }
@@ -85,7 +95,7 @@ body.shiguang-open .pc-wrap {
 }
 
 .sg-badge-label {
-  font-family: var(--serif, Georgia, serif);
+  font-family: var(--serif);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -120,9 +130,10 @@ body.shiguang-open .pc-wrap {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.84);
+  border: 1px solid var(--sg-border);
   border-radius: 24px;
   background: var(--sg-paper);
+  transition: background 0.48s ease, border-color 0.48s ease, color 0.36s ease, box-shadow 0.48s ease;
   backdrop-filter: blur(28px) saturate(195%) brightness(1.05);
   -webkit-backdrop-filter: blur(28px) saturate(195%) brightness(1.05);
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.96), inset 0 -1.5px 2px rgba(20, 42, 48, 0.06), 0 26px 64px rgba(12, 30, 36, 0.24);
@@ -184,7 +195,7 @@ body.shiguang-open .pc-wrap {
   right: 9px;
   pointer-events: none;
   z-index: 3;
-  font-family: var(--serif, Georgia, serif);
+  font-family: var(--serif);
   font-weight: 700;
   color: #5b8577;
   text-shadow: 0 1px 4px rgba(255, 252, 240, 0.9);
@@ -378,7 +389,7 @@ body.shiguang-open .pc-wrap {
 }
 
 .sg-title {
-  font: 600 17px/1.3 var(--serif, Georgia, serif);
+  font: 600 17px/1.3 var(--serif);
   color: var(--sg-ink);
 }
 
@@ -557,7 +568,7 @@ body.shiguang-open .pc-wrap {
 
 .sg-turn--user .sg-bubble {
   max-width: 86%;
-  background: linear-gradient(155deg, rgba(24, 56, 64, 0.84) 0%, rgba(11, 27, 34, 0.74) 100%);
+  background: var(--sg-user-bg);
   color: #fcfaf4;
   border: 1px solid rgba(244, 224, 178, 0.52);
   box-shadow: inset 0 1.5px 1px rgba(255, 253, 246, 0.52), 0 8px 18px rgba(8, 24, 30, 0.18);
@@ -951,4 +962,386 @@ body.no-motion .shiguang .sg-stage-zzz span {
     width: 78px;
     height: 98px;
   }
+}
+
+
+/* ==================== V1.6 池景同色四态主题（愉快 / 平静 / 稍低落 / 很低落） ==================== */
+.shiguang[data-mood="happy"] {
+  --sg-ink: #2a2113;
+  --sg-muted: #6d5836;
+  --sg-paper: linear-gradient(160deg, rgba(255, 251, 240, 0.88) 0%, rgba(252, 241, 214, 0.76) 100%);
+  --sg-surface: rgba(255, 252, 242, 0.76);
+  --sg-button: linear-gradient(160deg, rgba(255, 252, 244, 0.86) 0%, rgba(250, 239, 212, 0.68) 100%);
+  --sg-accent: #8f5b14;
+  --sg-accent-soft: rgba(180, 122, 34, 0.14);
+  --sg-user-bg: linear-gradient(155deg, rgba(143, 91, 20, 0.90) 0%, rgba(105, 64, 12, 0.86) 100%);
+  --sg-aura: rgba(235, 176, 68, 0.46);
+  --sg-border: rgba(255, 244, 210, 0.90);
+  --sg-hero-bg: linear-gradient(160deg, rgba(255, 251, 238, 0.56) 0%, rgba(250, 238, 206, 0.38) 100%);
+  --sg-composer-bg: linear-gradient(180deg, rgba(255, 250, 238, 0.52) 0%, rgba(249, 238, 212, 0.66) 100%);
+  --sg-card-bg: rgba(255, 250, 236, 0.90);
+  --sg-card-border: rgba(201, 152, 74, 0.38);
+  --sg-quote-bg: rgba(255, 252, 244, 0.92);
+  --sg-btn-ink: #362712;
+}
+
+.shiguang[data-mood="calm"] {
+  --sg-ink: #162324;
+  --sg-muted: #4b5d5e;
+  --sg-paper: linear-gradient(160deg, rgba(252, 255, 252, 0.85) 0%, rgba(236, 246, 241, 0.74) 100%);
+  --sg-surface: rgba(252, 255, 252, 0.72);
+  --sg-button: linear-gradient(160deg, rgba(255, 254, 250, 0.80) 0%, rgba(240, 248, 244, 0.62) 100%);
+  --sg-accent: #1d4e46;
+  --sg-accent-soft: rgba(29, 78, 70, 0.11);
+  --sg-user-bg: linear-gradient(155deg, rgba(31, 78, 70, 0.88) 0%, rgba(17, 48, 43, 0.84) 100%);
+  --sg-aura: rgba(74, 158, 136, 0.34);
+  --sg-border: rgba(255, 255, 255, 0.86);
+  --sg-hero-bg: linear-gradient(160deg, rgba(252, 255, 252, 0.54) 0%, rgba(238, 247, 242, 0.34) 100%);
+  --sg-composer-bg: linear-gradient(180deg, rgba(250, 254, 251, 0.50) 0%, rgba(238, 246, 241, 0.62) 100%);
+  --sg-card-bg: rgba(250, 253, 250, 0.90);
+  --sg-card-border: rgba(74, 128, 108, 0.28);
+  --sg-quote-bg: rgba(246, 251, 248, 0.92);
+  --sg-btn-ink: #1a2d2b;
+}
+
+.shiguang[data-mood="low"] {
+  --sg-ink: #162430;
+  --sg-muted: #4b6172;
+  --sg-paper: linear-gradient(160deg, rgba(244, 249, 252, 0.87) 0%, rgba(226, 237, 245, 0.78) 100%);
+  --sg-surface: rgba(244, 249, 253, 0.76);
+  --sg-button: linear-gradient(160deg, rgba(248, 252, 255, 0.84) 0%, rgba(229, 239, 247, 0.68) 100%);
+  --sg-accent: #2c5268;
+  --sg-accent-soft: rgba(44, 82, 104, 0.12);
+  --sg-user-bg: linear-gradient(155deg, rgba(44, 82, 104, 0.90) 0%, rgba(27, 54, 70, 0.86) 100%);
+  --sg-aura: rgba(94, 146, 174, 0.38);
+  --sg-border: rgba(234, 244, 252, 0.86);
+  --sg-hero-bg: linear-gradient(160deg, rgba(242, 248, 252, 0.56) 0%, rgba(224, 236, 244, 0.36) 100%);
+  --sg-composer-bg: linear-gradient(180deg, rgba(240, 247, 252, 0.52) 0%, rgba(224, 236, 245, 0.66) 100%);
+  --sg-card-bg: rgba(245, 250, 253, 0.90);
+  --sg-card-border: rgba(94, 134, 158, 0.32);
+  --sg-quote-bg: rgba(240, 247, 251, 0.92);
+  --sg-btn-ink: #192d3b;
+}
+
+.shiguang[data-mood="sad"] {
+  --sg-ink: #edf3f8;
+  --sg-muted: #b6c6d4;
+  --sg-paper: linear-gradient(160deg, rgba(18, 30, 42, 0.90) 0%, rgba(11, 20, 30, 0.86) 100%);
+  --sg-surface: rgba(28, 43, 59, 0.78);
+  --sg-line: rgba(164, 194, 220, 0.24);
+  --sg-button: linear-gradient(160deg, rgba(38, 56, 75, 0.88) 0%, rgba(24, 38, 53, 0.78) 100%);
+  --sg-accent: #e5ba73;
+  --sg-accent-soft: rgba(229, 186, 115, 0.18);
+  --sg-user-bg: linear-gradient(155deg, rgba(55, 84, 110, 0.92) 0%, rgba(36, 58, 79, 0.90) 100%);
+  --sg-aura: rgba(229, 186, 115, 0.42);
+  --sg-border: rgba(168, 198, 224, 0.30);
+  --sg-hero-bg: linear-gradient(160deg, rgba(26, 41, 56, 0.68) 0%, rgba(16, 27, 39, 0.50) 100%);
+  --sg-composer-bg: linear-gradient(180deg, rgba(19, 31, 43, 0.64) 0%, rgba(12, 22, 32, 0.78) 100%);
+  --sg-card-bg: rgba(25, 39, 54, 0.86);
+  --sg-card-border: rgba(168, 198, 224, 0.24);
+  --sg-quote-bg: rgba(21, 34, 48, 0.90);
+  --sg-btn-ink: #eef5fb;
+}
+
+.sg-hero {
+  background: var(--sg-hero-bg);
+  border-bottom-color: var(--sg-border);
+  transition: background 0.48s ease, border-color 0.48s ease;
+}
+
+.sg-composer {
+  background: var(--sg-composer-bg);
+  border-top-color: var(--sg-border);
+  transition: background 0.48s ease, border-color 0.48s ease;
+}
+
+.sg-icon-btn,
+.sg-close,
+.sg-prompt-chip,
+.sg-act-btn,
+.sg-mic-btn {
+  color: var(--sg-btn-ink);
+  transition: transform 0.22s ease, border-color 0.22s ease, background 0.36s ease, color 0.36s ease;
+}
+
+/* Muse-style Ambient Breathing Halo around Portrait Stage */
+.sg-stage {
+  box-shadow: 0 0 0 1px var(--sg-border), 0 0 22px -4px var(--sg-aura);
+  transition: box-shadow 0.48s ease, border-color 0.48s ease;
+}
+.shiguang[data-state="listen"] .sg-stage {
+  box-shadow: 0 0 0 2px var(--sg-accent), 0 0 28px 2px var(--sg-aura);
+}
+.shiguang[data-state="think"] .sg-stage {
+  box-shadow: 0 0 0 1.5px var(--sg-aura), 0 0 26px 1px var(--sg-aura);
+}
+
+/* Mood Resonance Tag inside Header */
+.sg-mood-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--sg-accent-soft);
+  color: var(--sg-accent);
+  border: 1px solid rgba(128, 128, 128, 0.16);
+  white-space: nowrap;
+}
+.sg-mood-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sg-accent);
+  box-shadow: 0 0 6px var(--sg-aura);
+}
+
+/* Segmented View Tabs (陪伴对话 | 记忆工坊) */
+.sg-tab-bar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--sg-border);
+  background: var(--sg-surface);
+  flex-shrink: 0;
+  transition: background 0.48s ease, border-color 0.48s ease;
+}
+
+.sg-tab-btn {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: transparent;
+  color: var(--sg-muted);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sg-tab-btn[aria-selected="true"] {
+  background: var(--sg-accent);
+  color: #fcfaf4;
+  box-shadow: 0 4px 12px -2px var(--sg-aura);
+}
+
+.shiguang[data-mood="sad"] .sg-tab-btn[aria-selected="true"] {
+  color: #16202a;
+  font-weight: 600;
+}
+
+/* Muse-style Non-Linear Card Canvas (记忆工坊) */
+.sg-workshop {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sg-wk-card {
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--sg-card-border);
+  background: var(--sg-card-bg);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 6px 16px rgba(12, 26, 34, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background 0.42s ease, border-color 0.42s ease;
+}
+
+.sg-wk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sg-wk-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--sg-ink);
+}
+
+.sg-wk-pill {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--sg-accent-soft);
+  color: var(--sg-accent);
+  white-space: nowrap;
+}
+
+.sg-wk-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--sg-muted);
+  line-height: 1.5;
+}
+
+.sg-wk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sg-wk-item {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--sg-card-border);
+  background: var(--sg-quote-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sg-wk-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sg-ink);
+}
+
+.sg-wk-meta {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--sg-muted);
+}
+
+.sg-wk-excerpt {
+  margin: 0;
+  font-size: 12px;
+  color: var(--sg-muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sg-wk-audit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--sg-muted);
+}
+
+.sg-wk-audit li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--sg-accent-soft);
+}
+
+/* Streaming Abort Stop Button */
+.sg-send-btn.is-streaming {
+  background: linear-gradient(155deg, rgba(168, 72, 52, 0.90) 0%, rgba(126, 46, 32, 0.88) 100%);
+  border-color: rgba(255, 210, 194, 0.65);
+}
+
+/* Dark Dusk (`sad`) Mode High-Contrast Fixes */
+.shiguang[data-mood="sad"] .sg-badge {
+  background: linear-gradient(160deg, rgba(24, 38, 52, 0.86) 0%, rgba(14, 24, 34, 0.78) 100%);
+  border-color: rgba(168, 198, 224, 0.36);
+}
+.shiguang[data-mood="sad"] .sg-badge-label {
+  color: #edf3f8;
+}
+.shiguang[data-mood="sad"] .sg-icon-btn,
+.shiguang[data-mood="sad"] .sg-close,
+.shiguang[data-mood="sad"] .sg-prompt-chip,
+.shiguang[data-mood="sad"] .sg-act-btn,
+.shiguang[data-mood="sad"] .sg-mic-btn {
+  border-color: rgba(168, 198, 224, 0.28);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14), 0 4px 12px rgba(4, 10, 18, 0.30);
+}
+.shiguang[data-mood="sad"] .sg-mode-switch {
+  background: rgba(20, 32, 46, 0.72);
+  border-color: rgba(168, 198, 224, 0.28);
+}
+.shiguang[data-mood="sad"] .sg-mode-btn {
+  color: #b6c6d4;
+}
+.shiguang[data-mood="sad"] .sg-mode-btn[aria-pressed="true"] {
+  color: #15202b;
+  background: linear-gradient(155deg, #ecc57f, #d3a357);
+  font-weight: 600;
+}
+.shiguang[data-mood="sad"] .sg-turn--agent .sg-bubble {
+  background: linear-gradient(160deg, rgba(27, 42, 58, 0.88) 0%, rgba(19, 31, 44, 0.80) 100%);
+  border-color: rgba(168, 198, 224, 0.24);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12), 0 6px 16px rgba(4, 12, 20, 0.28);
+}
+.shiguang[data-mood="sad"] .sg-spark-wrap,
+.shiguang[data-mood="sad"] .sg-trace,
+.shiguang[data-mood="sad"] .sg-card {
+  background: rgba(20, 33, 46, 0.82);
+  border-color: rgba(168, 198, 224, 0.24);
+  color: var(--sg-ink);
+}
+.shiguang[data-mood="sad"] .sg-quote {
+  background: rgba(20, 33, 46, 0.88);
+  border-color: rgba(168, 198, 224, 0.26);
+  color: var(--sg-ink);
+}
+.shiguang[data-mood="sad"] .sg-quote-tag,
+.shiguang[data-mood="sad"] .sg-card-tag {
+  background: rgba(229, 186, 115, 0.18);
+  color: #f2cf8c;
+}
+.shiguang[data-mood="sad"] .sg-input {
+  background: rgba(14, 24, 34, 0.82);
+  border-color: rgba(168, 198, 224, 0.30);
+  color: #f2f7fc;
+}
+.shiguang[data-mood="sad"] .sg-input::placeholder {
+  color: #8ea3b7;
+}
+.shiguang[data-mood="sad"] .sg-send-btn {
+  background: linear-gradient(155deg, #e2b66c, #c79545);
+  color: #16202a;
+  font-weight: 600;
+  border-color: rgba(255, 236, 190, 0.72);
+}
+.shiguang[data-mood="sad"] .sg-spark-svg text {
+  fill: #cbd8e4;
+}
+
+.sg-title {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sg-hero-btns {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.sg-icon-btn,
+.sg-close {
+  padding: 3px 9px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.shiguang[data-mood="sad"] .sg-spark-svg polyline {
+  stroke: #7ad0b9;
+}
+.shiguang[data-mood="sad"] .sg-spark-svg polygon {
+  fill: rgba(122, 208, 185, 0.16);
 }

@@ -59,3 +59,8 @@
 | **「拾光」个人记忆智能体 7 态立绘与头像（9 张）** | `shiguang/shiguang-calm.webp`、`shiguang/shiguang-care.webp`、`shiguang/shiguang-listen.webp`、`shiguang/shiguang-think.webp`、`shiguang/shiguang-verified.webp`、`shiguang/shiguang-stop.webp`、`shiguang/shiguang-offline.webp`、`shiguang/shiguang-badge-128.webp`、`shiguang/shiguang-badge-256.webp` | 团队原创角色设定，由 AI 辅助生成后经团队手工去底抠图、修边与 WebP 压缩（本项目专属原创演示角色资产，未盗用任何第三方商业/二游 IP） | 「拾光」7 状态立绘联动与底栏圆形悬浮徽章 |
 | **池畔伴写环境白噪音（2 段）** | `audio/rain.mp3`（细雨）、`audio/stream.mp3`（溪水） | 竞赛原型演示用免版税环境音效（系统已内置 Web Audio 粉红噪声程序化合成兜底，正式商业发行前可无痛替换自有实录音源） | 池畔伴写胶囊无缝交叉淡入循环白噪音 |
 | **封面静帧与开场过渡视频（2 个）** | `633ec9112ae35c051bd7.jpg`、`6fb21e6599e1124abc38.mp4` | AI 辅助生成的秋日巷口黄昏过场素材（仅作参赛演示开场氛围，非核心算法组件；如公开商业分发应按规范保留生成标识或替换为实拍空镜） | 封面开场 3 秒过场与落定静帧 |
+
+### 5. UI Linear Icons — Lucide Geometry
+- **Source**: Lucide Icons (`https://lucide.dev` / `lucide-icons/lucide`, inline SVG paths in `frontend/src/lumina-icons.js`, `frontend/src/poolside-capsule.js`, `frontend/index.html`, and `recall-workspace/src/Workspace.vue`)
+- **License**: ISC License (MIT-equivalent; attribution retained in repository notices)
+- **Usage**: Unified 1.85px-stroke monochrome linear icons across mood bar, poolside soundscape capsule, voice dictation controls, Shiguang companion & workshop cards, and evidence recall actions.
