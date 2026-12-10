@@ -163,9 +163,20 @@ async function mapConcurrent<T, R>(items: T[], concurrency: number, fn: (item: T
 async function main() {
   console.log("=== Experiment B: True Natural-Language Full-Pipeline E2E Evaluation (60 queries, ZERO goldClues, ZERO preset searchTerms) ===");
   const tStart = performance.now();
-  // Concurrency 3 respects MAX_SESSIONS_PER_IP=4 cleanly
-  const reports = await mapConcurrent(dataset.queries, 3, async (q: any, i: number) => {
-    const r = await runOneQuery(q, i);
+  // Concurrency 3 by default (set EVAL_CONCURRENCY=1 for strict-rate-limited endpoints)
+  const concurrency = Math.max(1, Math.min(4, Number(process.env.EVAL_CONCURRENCY || "3")));
+  const reports = await mapConcurrent(dataset.queries, concurrency, async (q: any, i: number) => {
+    let r: E2eQueryReport | null = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        r = await runOneQuery(q, i);
+        break;
+      } catch (err) {
+        if (attempt === 3) throw err;
+        await new Promise((res) => setTimeout(res, 1500 * attempt));
+      }
+    }
+    if (!r) throw new Error("Unreachable");
     process.stdout.write(`  [E2E-NL] ${i + 1}/60 ${q.id} (${q.category}) -> status=${r.actualStatus} loaded=${r.loadedIds.length} hit=${r.anyRelevantHit} invCite=${r.invalidCitations}/${r.totalCitations} ${r.latencyMs}ms\n`);
     return r;
   });

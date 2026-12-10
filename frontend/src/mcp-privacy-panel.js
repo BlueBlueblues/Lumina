@@ -181,7 +181,7 @@ async function runPrivacyAudit() {
         ? (e2eeText || "查看云同步面板")
         : (webCryptoOk ? "本地专属 · extractable: false 就绪" : "本地专属模式"),
       cls: "ok",
-      detail: "开启端到端加密后，浏览器用 AES-GCM-256 不可导出密钥加密待同步的记录，服务器保存密文信封。",
+      detail: "开启端到端加密后，浏览器用 AES-GCM-256 不可导出密钥加密待同步记录；服务端默认禁止云端 /api/mcp 读取密文（零知识隔离），加密空间可通过本地 Stdio MCP 读取本机导出快照。",
     },
     {
       label: "语音转写与回忆核对的数据边界",
