@@ -4,7 +4,7 @@
 * @license MIT
 **/
 // @__NO_SIDE_EFFECTS__
-function $s(e) {
+function Rs(e) {
   const t = /* @__PURE__ */ Object.create(null);
   for (const n of e.split(",")) t[n] = 1;
   return (n) => n in t;
@@ -14,7 +14,7 @@ const ae = {}, zt = [], Ft = () => {
 (e.charCodeAt(2) > 122 || e.charCodeAt(2) < 97), Fs = (e) => e.startsWith("onUpdate:"), tt = Object.assign, Ko = (e, t) => {
   const n = e.indexOf(t);
   n > -1 && e.splice(n, 1);
-}, sl = Object.prototype.hasOwnProperty, se = (e, t) => sl.call(e, t), G = Array.isArray, Xt = (e) => zn(e) === "[object Map]", Wo = (e) => zn(e) === "[object Set]", oe = (e) => typeof e == "function", _e = (e) => typeof e == "string", Mt = (e) => typeof e == "symbol", me = (e) => e !== null && typeof e == "object", zo = (e) => (me(e) || oe(e)) && oe(e.then) && oe(e.catch), Xo = Object.prototype.toString, zn = (e) => Xo.call(e), ol = (e) => zn(e).slice(8, -1), Jo = (e) => zn(e) === "[object Object]", Ns = (e) => _e(e) && e !== "NaN" && e[0] !== "-" && "" + parseInt(e, 10) === e, an = /* @__PURE__ */ $s(
+}, sl = Object.prototype.hasOwnProperty, se = (e, t) => sl.call(e, t), G = Array.isArray, Xt = (e) => zn(e) === "[object Map]", Wo = (e) => zn(e) === "[object Set]", oe = (e) => typeof e == "function", _e = (e) => typeof e == "string", Mt = (e) => typeof e == "symbol", me = (e) => e !== null && typeof e == "object", zo = (e) => (me(e) || oe(e)) && oe(e.then) && oe(e.catch), Xo = Object.prototype.toString, zn = (e) => Xo.call(e), ol = (e) => zn(e).slice(8, -1), Jo = (e) => zn(e) === "[object Object]", Ns = (e) => _e(e) && e !== "NaN" && e[0] !== "-" && "" + parseInt(e, 10) === e, an = /* @__PURE__ */ Rs(
   // the leading comma is intentional so empty string "" is also included
   ",key,ref,ref_for,ref_key,onVnodeBeforeMount,onVnodeMounted,onVnodeBeforeUpdate,onVnodeUpdated,onVnodeBeforeUnmount,onVnodeUnmounted"
 ), Xn = (e) => {
@@ -26,7 +26,7 @@ const ae = {}, zt = [], Ft = () => {
   (e) => e.replace(ll, "-$1").toLowerCase()
 ), Go = Xn((e) => e.charAt(0).toUpperCase() + e.slice(1)), ls = Xn(
   (e) => e ? `on${Go(e)}` : ""
-), _t = (e, t) => !Object.is(e, t), $n = (e, ...t) => {
+), _t = (e, t) => !Object.is(e, t), Rn = (e, ...t) => {
   for (let n = 0; n < e.length; n++)
     e[n](...t);
 }, Yo = (e, t, n, s = !1) => {
@@ -79,7 +79,7 @@ function Ue(e) {
       e[n] && (t += n + " ");
   return t.trim();
 }
-const fl = "itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,readonly", dl = /* @__PURE__ */ $s(fl);
+const fl = "itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,readonly", dl = /* @__PURE__ */ Rs(fl);
 function Qo(e) {
   return !!e || e === "";
 }
@@ -576,7 +576,7 @@ function on(e, t, n = []) {
   const s = te(e)[t].apply(e, n);
   return Ps(), xt(), s;
 }
-const _l = /* @__PURE__ */ $s("__proto__,__v_isRef,__isVue"), cr = new Set(
+const _l = /* @__PURE__ */ Rs("__proto__,__v_isRef,__isVue"), cr = new Set(
   /* @__PURE__ */ Object.getOwnPropertyNames(Symbol).filter((e) => e !== "arguments" && e !== "caller").map((e) => Symbol[e]).filter(Mt)
 );
 function bl(e) {
@@ -806,7 +806,7 @@ function Ol(e) {
       return 0;
   }
 }
-function Rl(e) {
+function $l(e) {
   return e.__v_skip || !Object.isExtensible(e) ? 0 : Ol(ol(e));
 }
 function mr(e) {
@@ -818,7 +818,7 @@ function mr(e) {
     dr
   );
 }
-function $l(e) {
+function Rl(e) {
   return qs(
     e,
     !1,
@@ -839,7 +839,7 @@ function xs(e) {
 function qs(e, t, n, s, o) {
   if (!me(e) || e.__v_raw && !(t && e.__v_isReactive))
     return e;
-  const r = Rl(e);
+  const r = $l(e);
   if (r === 0)
     return e;
   const l = o.get(e);
@@ -930,8 +930,8 @@ function jl(e, t, n = !1) {
   return oe(e) ? s = e : (s = e.get, o = e.set), new Pl(s, o, n);
 }
 const Tn = {}, Pn = /* @__PURE__ */ new WeakMap();
-let Rt;
-function Vl(e, t = !1, n = Rt) {
+let $t;
+function Vl(e, t = !1, n = $t) {
   if (n) {
     let s = Pn.get(n);
     s || Pn.set(n, s = []), s.push(e);
@@ -939,8 +939,8 @@ function Vl(e, t = !1, n = Rt) {
 }
 function Hl(e, t, n = ae) {
   const { immediate: s, deep: o, once: r, scheduler: l, augmentJob: i, call: a } = n, f = (N) => o ? N : We(N) || o === !1 || o === 0 ? it(N, 1) : it(N);
-  let u, p, _, M, B = !1, $ = !1;
-  if (Ae(e) ? (p = () => e.value, B = We(e)) : Jt(e) ? (p = () => f(e), B = !0) : G(e) ? ($ = !0, B = e.some((N) => Jt(N) || We(N)), p = () => e.map((N) => {
+  let u, p, _, M, B = !1, R = !1;
+  if (Ae(e) ? (p = () => e.value, B = We(e)) : Jt(e) ? (p = () => f(e), B = !0) : G(e) ? (R = !0, B = e.some((N) => Jt(N) || We(N)), p = () => e.map((N) => {
     if (Ae(N))
       return N.value;
     if (Jt(N))
@@ -956,12 +956,12 @@ function Hl(e, t, n = ae) {
         xt();
       }
     }
-    const N = Rt;
-    Rt = u;
+    const N = $t;
+    $t = u;
     try {
       return a ? a(e, 3, [M]) : e(M);
     } finally {
-      Rt = N;
+      $t = N;
     }
   } : p = Ft, t && o) {
     const N = p, K = o === !0 ? 1 / 0 : o;
@@ -976,20 +976,20 @@ function Hl(e, t, n = ae) {
       N(...K), P();
     };
   }
-  let q = $ ? new Array(e.length).fill(Tn) : Tn;
+  let q = R ? new Array(e.length).fill(Tn) : Tn;
   const U = (N) => {
     if (!(!(u.flags & 1) || !u.dirty && !N))
       if (t) {
         const K = u.run();
-        if (o || B || ($ ? K.some((Z, be) => _t(Z, q[be])) : _t(K, q))) {
+        if (o || B || (R ? K.some((Z, be) => _t(Z, q[be])) : _t(K, q))) {
           _ && _();
-          const Z = Rt;
-          Rt = u;
+          const Z = $t;
+          $t = u;
           try {
             const be = [
               K,
               // pass undefined as the old value when it's changed for the first time
-              q === Tn ? void 0 : $ && q[0] === Tn ? [] : q,
+              q === Tn ? void 0 : R && q[0] === Tn ? [] : q,
               M
             ];
             q = K, a ? a(t, 3, be) : (
@@ -997,7 +997,7 @@ function Hl(e, t, n = ae) {
               t(...be)
             );
           } finally {
-            Rt = Z;
+            $t = Z;
           }
         }
       } else
@@ -1096,7 +1096,7 @@ const Gt = [];
 let vt = null, Kt = 0;
 const vr = /* @__PURE__ */ Promise.resolve();
 let jn = null;
-function $t(e) {
+function Rt(e) {
   const t = jn || vr;
   return e ? t.then(this ? e.bind(this) : e) : t;
 }
@@ -1240,9 +1240,9 @@ const Hn = /* @__PURE__ */ new WeakMap();
 function fn(e, t, n, s, o = !1) {
   if (G(e)) {
     e.forEach(
-      (B, $) => fn(
+      (B, R) => fn(
         B,
-        t && (G(t) ? t[$] : t),
+        t && (G(t) ? t[R] : t),
         n,
         s,
         o
@@ -1267,8 +1267,8 @@ function fn(e, t, n, s, o = !1) {
   if (oe(a))
     xn(a, i, 12, [l, u]);
   else {
-    const B = _e(a), $ = Ae(a);
-    if (B || $) {
+    const B = _e(a), R = Ae(a);
+    if (B || R) {
       const z = () => {
         if (e.f) {
           const P = B ? M(a) ? p[a] : u[a] : a.value;
@@ -1282,7 +1282,7 @@ function fn(e, t, n, s, o = !1) {
             const q = [r];
             a.value = q, e.k && (u[e.k] = q);
           }
-        } else B ? (u[a] = l, M(a) && (p[a] = l)) : $ && (a.value = l, e.k && (u[e.k] = l));
+        } else B ? (u[a] = l, M(a) && (p[a] = l)) : R && (a.value = l, e.k && (u[e.k] = l));
       };
       if (l) {
         const P = () => {
@@ -1369,7 +1369,7 @@ const Ss = (e) => e ? Dr(e) ? es(e) : Ss(e.parent) : null, hn = (
     $forceUpdate: (e) => e.f || (e.f = () => {
       Ks(e.update);
     }),
-    $nextTick: (e) => e.n || (e.n = $t.bind(e.proxy)),
+    $nextTick: (e) => e.n || (e.n = Rt.bind(e.proxy)),
     $watch: (e) => Ft
   })
 ), fs = (e, t) => e !== ae && !e.__isScriptSetup && se(e, t), si = {
@@ -1537,7 +1537,7 @@ function ii(e, t, n, s = !1) {
   e.propsDefaults = /* @__PURE__ */ Object.create(null), Er(e, t, o, r);
   for (const l in e.propsOptions[0])
     l in o || (o[l] = void 0);
-  n ? e.props = s ? o : $l(o) : e.type.props ? e.props = o : e.props = r, e.attrs = r;
+  n ? e.props = s ? o : Rl(o) : e.type.props ? e.props = o : e.props = r, e.attrs = r;
 }
 function ai(e, t, n, s) {
   const {
@@ -1675,14 +1675,14 @@ function ci(e, t, n = !1) {
       const u = bt(f);
       if (fo(u)) {
         const p = r[f], _ = l[u] = G(p) || oe(p) ? { type: p } : tt({}, p), M = _.type;
-        let B = !1, $ = !0;
+        let B = !1, R = !0;
         if (G(M))
           for (let z = 0; z < M.length; ++z) {
             const P = M[z], q = oe(P) && P.name;
             if (q === "Boolean") {
               B = !0;
               break;
-            } else q === "String" && ($ = !1);
+            } else q === "String" && (R = !1);
           }
         else
           B = oe(M) && M.name === "Boolean";
@@ -1692,7 +1692,7 @@ function ci(e, t, n = !1) {
         ] = B, _[
           1
           /* shouldCastTrue */
-        ] = $, (B || se(_, "default")) && i.push(u);
+        ] = R, (B || se(_, "default")) && i.push(u);
       }
     }
   const a = [l, i];
@@ -1760,10 +1760,10 @@ function pi(e, t) {
     nextSibling: _,
     setScopeId: M = Ft,
     insertStaticContent: B
-  } = e, $ = (c, d, v, S = null, b = null, w = null, O = void 0, I = null, k = !!d.dynamicChildren) => {
+  } = e, R = (c, d, v, S = null, b = null, w = null, O = void 0, I = null, k = !!d.dynamicChildren) => {
     if (c === d)
       return;
-    c && !rn(c, d) && (S = $e(c), Re(c, b, w, !0), c = null), d.patchFlag === -2 && (k = !1, d.dynamicChildren = null);
+    c && !rn(c, d) && (S = Re(c), $e(c, b, w, !0), c = null), d.patchFlag === -2 && (k = !1, d.dynamicChildren = null);
     const { type: x, ref: L, shapeFlag: F } = d;
     switch (x) {
       case Zn:
@@ -1920,7 +1920,7 @@ function pi(e, t) {
         M(c, S[w]);
     if (b) {
       let w = b.subTree;
-      if (d === w || $r(w.type) && (w.ssContent === d || w.ssFallback === d)) {
+      if (d === w || Rr(w.type) && (w.ssContent === d || w.ssFallback === d)) {
         const O = b.vnode;
         be(
           c,
@@ -1934,7 +1934,7 @@ function pi(e, t) {
   }, ce = (c, d, v, S, b, w, O, I, k = 0) => {
     for (let x = k; x < c.length; x++) {
       const L = c[x] = I ? yt(c[x]) : Ze(c[x]);
-      $(
+      R(
         null,
         L,
         d,
@@ -2001,7 +2001,7 @@ function pi(e, t) {
           v
         )
       );
-      $(
+      R(
         k,
         x,
         L,
@@ -2130,7 +2130,7 @@ function pi(e, t) {
       if (c.isMounted) {
         let { next: F, bu: D, u: H, parent: W, vnode: Y } = c;
         {
-          const Pe = Rr(c);
+          const Pe = $r(c);
           if (Pe) {
             F && (F.el = Y.el, ft(c, F, O)), Pe.asyncDep.then(() => {
               c.isUnmounted || I();
@@ -2139,15 +2139,15 @@ function pi(e, t) {
           }
         }
         let Q = F, ve;
-        Ot(c, !1), F ? (F.el = Y.el, ft(c, F, O)) : F = Y, D && $n(D), (ve = F.props && F.props.onVnodeBeforeUpdate) && Ye(ve, W, F, Y), Ot(c, !0);
+        Ot(c, !1), F ? (F.el = Y.el, ft(c, F, O)) : F = Y, D && Rn(D), (ve = F.props && F.props.onVnodeBeforeUpdate) && Ye(ve, W, F, Y), Ot(c, !0);
         const xe = po(c), Be = c.subTree;
-        c.subTree = xe, $(
+        c.subTree = xe, R(
           Be,
           xe,
           // parent may have changed if it's in a teleport
           p(Be.el),
           // anchor may have changed if it's in a fragment
-          $e(Be),
+          Re(Be),
           c,
           b,
           w
@@ -2158,12 +2158,12 @@ function pi(e, t) {
       } else {
         let F;
         const { el: D, props: H } = d, { bm: W, m: Y, parent: Q, root: ve, type: xe } = c, Be = dn(d);
-        Ot(c, !1), W && $n(W), !Be && (F = H && H.onVnodeBeforeMount) && Ye(F, Q, d), Ot(c, !0);
+        Ot(c, !1), W && Rn(W), !Be && (F = H && H.onVnodeBeforeMount) && Ye(F, Q, d), Ot(c, !0);
         {
           ve.ce && // @ts-expect-error _def is private
           ve.ce._def.shadowRoot !== !1 && ve.ce._injectChildStyle(xe);
           const Pe = c.subTree = po(c);
-          $(
+          R(
             null,
             Pe,
             v,
@@ -2249,7 +2249,7 @@ function pi(e, t) {
     let D;
     for (D = 0; D < F; D++) {
       const H = d[D] = k ? yt(d[D]) : Ze(d[D]);
-      $(
+      R(
         c[D],
         H,
         v,
@@ -2286,7 +2286,7 @@ function pi(e, t) {
     for (; x <= F && x <= D; ) {
       const H = c[x], W = d[x] = k ? yt(d[x]) : Ze(d[x]);
       if (rn(H, W))
-        $(
+        R(
           H,
           W,
           v,
@@ -2304,7 +2304,7 @@ function pi(e, t) {
     for (; x <= F && x <= D; ) {
       const H = c[F], W = d[D] = k ? yt(d[D]) : Ze(d[D]);
       if (rn(H, W))
-        $(
+        R(
           H,
           W,
           v,
@@ -2323,7 +2323,7 @@ function pi(e, t) {
       if (x <= D) {
         const H = D + 1, W = H < L ? d[H].el : S;
         for (; x <= D; )
-          $(
+          R(
             null,
             d[x] = k ? yt(d[x]) : Ze(d[x]),
             v,
@@ -2337,7 +2337,7 @@ function pi(e, t) {
       }
     } else if (x > D)
       for (; x <= F; )
-        Re(c[x], b, w, !0), x++;
+        $e(c[x], b, w, !0), x++;
     else {
       const H = x, W = x, Y = /* @__PURE__ */ new Map();
       for (x = W; x <= D; x++) {
@@ -2352,7 +2352,7 @@ function pi(e, t) {
       for (x = H; x <= F; x++) {
         const ye = c[x];
         if (ve >= xe) {
-          Re(ye, b, w, !0);
+          $e(ye, b, w, !0);
           continue;
         }
         let je;
@@ -2364,7 +2364,7 @@ function pi(e, t) {
               je = Q;
               break;
             }
-        je === void 0 ? Re(ye, b, w, !0) : (Tt[je - W] = x + 1, je >= Pe ? Pe = je : Be = !0, $(
+        je === void 0 ? $e(ye, b, w, !0) : (Tt[je - W] = x + 1, je >= Pe ? Pe = je : Be = !0, R(
           ye,
           d[je],
           v,
@@ -2382,7 +2382,7 @@ function pi(e, t) {
           // #13559, fallback to el placeholder for unresolved async component
           en.el || en.placeholder
         ) : S;
-        Tt[x] === 0 ? $(
+        Tt[x] === 0 ? R(
           null,
           je,
           v,
@@ -2438,7 +2438,7 @@ function pi(e, t) {
       }
     else
       s(w, d, v);
-  }, Re = (c, d, v, S = !1, b = !1) => {
+  }, $e = (c, d, v, S = !1, b = !1) => {
     const {
       type: w,
       props: O,
@@ -2511,15 +2511,15 @@ function pi(e, t) {
     o(d);
   }, De = (c, d, v) => {
     const { bum: S, scope: b, job: w, subTree: O, um: I, m: k, a: x } = c;
-    ho(k), ho(x), S && $n(S), b.stop(), w && (w.flags |= 8, Re(O, c, d, v)), I && Ne(I, d), Ne(() => {
+    ho(k), ho(x), S && Rn(S), b.stop(), w && (w.flags |= 8, $e(O, c, d, v)), I && Ne(I, d), Ne(() => {
       c.isUnmounted = !0;
     }, d);
   }, Ee = (c, d, v, S = !1, b = !1, w = 0) => {
     for (let O = w; O < c.length; O++)
-      Re(c[O], d, v, S, b);
-  }, $e = (c) => {
+      $e(c[O], d, v, S, b);
+  }, Re = (c) => {
     if (c.shapeFlag & 6)
-      return $e(c.component.subTree);
+      return Re(c.component.subTree);
     if (c.shapeFlag & 128)
       return c.suspense.next();
     const d = _(c.anchor || c.el), v = d && d[zl];
@@ -2527,7 +2527,7 @@ function pi(e, t) {
   };
   let Pt = !1;
   const Cn = (c, d, v) => {
-    c == null ? d._vnode && Re(d._vnode, null, null, !0) : $(
+    c == null ? d._vnode && $e(d._vnode, null, null, !0) : R(
       d._vnode || null,
       c,
       d,
@@ -2537,15 +2537,15 @@ function pi(e, t) {
       v
     ), d._vnode = c, Pt || (Pt = !0, co(), _r(), Pt = !1);
   }, ht = {
-    p: $,
-    um: Re,
+    p: R,
+    um: $e,
     m: Me,
     r: Sn,
     mt: nt,
     mc: ce,
     pc: dt,
     pbc: ke,
-    n: $e,
+    n: Re,
     o: e
   };
   return {
@@ -2593,10 +2593,10 @@ function gi(e) {
     n[r] = l, l = t[l];
   return n;
 }
-function Rr(e) {
+function $r(e) {
   const t = e.subTree.component;
   if (t)
-    return t.asyncDep && !t.asyncResolved ? t : Rr(t);
+    return t.asyncDep && !t.asyncResolved ? t : $r(t);
 }
 function ho(e) {
   if (e)
@@ -2621,7 +2621,7 @@ function bi(e, t, n = ae) {
     }
   }
   const u = kt;
-  i.call = (M, B, $) => ct(M, u, B, $);
+  i.call = (M, B, R) => ct(M, u, B, R);
   let p = !1;
   r === "post" ? i.scheduler = (M) => {
     Ne(M, u && u.suspense);
@@ -2689,7 +2689,7 @@ function po(e) {
     data: _,
     setupState: M,
     ctx: B,
-    inheritAttrs: $
+    inheritAttrs: R
   } = e, z = Vn(e);
   let P, q;
   try {
@@ -2722,7 +2722,7 @@ function po(e) {
     pn.length = 0, Yn(N, e, 1), P = et(Ct);
   }
   let U = P;
-  if (q && $ !== !1) {
+  if (q && R !== !1) {
     const N = Object.keys(q), { shapeFlag: K } = U;
     N.length && K & 7 && (r && N.some(Fs) && (q = ki(
       q,
@@ -2783,7 +2783,7 @@ function Ei({ vnode: e, parent: t }, n) {
       break;
   }
 }
-const $r = (e) => e.__isSuspense;
+const Rr = (e) => e.__isSuspense;
 function Ii(e, t) {
   t && t.pendingBranch ? G(e) ? t.effects.push(...e) : t.effects.push(e) : Kl(e);
 }
@@ -2890,11 +2890,11 @@ function Oi(e, t = null, n = null, s = 0, o = null, r = !1) {
     return n && Js(i, n), yn > 0 && !r && Le && (i.shapeFlag & 6 ? Le[Le.indexOf(e)] = i : Le.push(i)), i.patchFlag = -2, i;
   }
   if (Hi(e) && (e = e.__vccOpts), t) {
-    t = Ri(t);
+    t = $i(t);
     let { class: i, style: a } = t;
     i && !_e(i) && (t.class = Ue(i)), me(a) && (Us(a) && !G(a) && (a = tt({}, a)), t.style = Ds(a));
   }
-  const l = _e(e) ? 1 : $r(e) ? 128 : Xl(e) ? 64 : me(e) ? 4 : oe(e) ? 2 : 0;
+  const l = _e(e) ? 1 : Rr(e) ? 128 : Xl(e) ? 64 : me(e) ? 4 : oe(e) ? 2 : 0;
   return g(
     e,
     t,
@@ -2906,11 +2906,11 @@ function Oi(e, t = null, n = null, s = 0, o = null, r = !1) {
     !0
   );
 }
-function Ri(e) {
+function $i(e) {
   return e ? Us(e) || Mr(e) ? tt({}, e) : e : null;
 }
 function Qt(e, t, n = !1, s = !1) {
-  const { props: o, ref: r, patchFlag: l, children: i, transition: a } = e, f = t ? $i(o || {}, t) : o, u = {
+  const { props: o, ref: r, patchFlag: l, children: i, transition: a } = e, f = t ? Ri(o || {}, t) : o, u = {
     __v_isVNode: !0,
     __v_skip: !0,
     type: e.type,
@@ -3000,7 +3000,7 @@ function Js(e, t) {
   else oe(t) ? (t = { default: t, _ctx: Ke }, n = 32) : (t = String(t), s & 64 ? (n = 16, t = [ge(t)]) : n = 8);
   e.children = t, e.shapeFlag |= n;
 }
-function $i(...e) {
+function Ri(...e) {
   const t = {};
   for (let n = 0; n < e.length; n++) {
     const s = e[n];
@@ -3472,7 +3472,7 @@ function aa(e, t, n, s) {
 }
 const Ao = (e) => {
   const t = e.props["onUpdate:modelValue"] || !1;
-  return G(t) ? (n) => $n(t, n) : t;
+  return G(t) ? (n) => Rn(t, n) : t;
 };
 function ca(e) {
   e.target.composing = !0;
@@ -3482,7 +3482,7 @@ function Oo(e) {
   t.composing && (t.composing = !1, t.dispatchEvent(new Event("input")));
 }
 const ms = Symbol("_assign");
-function Ro(e, t, n) {
+function $o(e, t, n) {
   return t && (e = e.trim()), n && (e = Ls(e)), e;
 }
 const gs = {
@@ -3490,9 +3490,9 @@ const gs = {
     e[ms] = Ao(o);
     const r = s || o.props && o.props.type === "number";
     Wt(e, t ? "change" : "input", (l) => {
-      l.target.composing || e[ms](Ro(e.value, n, r));
+      l.target.composing || e[ms]($o(e.value, n, r));
     }), (n || r) && Wt(e, "change", () => {
-      e.value = Ro(e.value, n, r);
+      e.value = $o(e.value, n, r);
     }), t || (Wt(e, "compositionstart", ca), Wt(e, "compositionend", Oo), Wt(e, "change", Oo));
   },
   // set value on mounted so it's after min/max for type="range"
@@ -3533,7 +3533,7 @@ const gs = {
   right: "arrow-right",
   down: "arrow-down",
   delete: "backspace"
-}, $o = (e, t) => {
+}, Ro = (e, t) => {
   const n = e._withKeys || (e._withKeys = {}), s = t.join(".");
   return n[s] || (n[s] = (o) => {
     if (!("key" in o))
@@ -3773,8 +3773,8 @@ function zr(e, t, n) {
     let f = 0;
     const u = 1 - l + l * (a.len / o);
     for (const p of t) {
-      const _ = i.get(p) ?? 0, M = Math.log(1 + (s - _ + 0.5) / (_ + 0.5)), B = a.original.includes(p) ? Math.max(1, _a(a.original, p)) : 0, $ = a.image.includes(p) ? 1 : 0, z = a.generated.includes(p) ? 1 : 0;
-      let P = B * 4 + $ * 1.8 + z * 0.8;
+      const _ = i.get(p) ?? 0, M = Math.log(1 + (s - _ + 0.5) / (_ + 0.5)), B = a.original.includes(p) ? Math.max(1, _a(a.original, p)) : 0, R = a.image.includes(p) ? 1 : 0, z = a.generated.includes(p) ? 1 : 0;
+      let P = B * 4 + R * 1.8 + z * 0.8;
       if (B === 0) {
         const q = n.get(p) ?? [];
         let U = 0, N = 0, K = 0;
@@ -3794,10 +3794,10 @@ function Xr(e, t, n, s) {
   if (!o.length) return [];
   const r = 60, l = [...o].sort((u, p) => p.bm25Score - u.bm25Score || p.semanticScore - u.semanticScore), i = [...o].sort((u, p) => p.semanticScore - u.semanticScore || p.bm25Score - u.bm25Score), a = /* @__PURE__ */ new Map(), f = /* @__PURE__ */ new Map();
   return l.forEach((u, p) => a.set(u.memory.id, p + 1)), i.forEach((u, p) => f.set(u.memory.id, p + 1)), o.map((u) => {
-    const p = a.get(u.memory.id) ?? o.length, _ = f.get(u.memory.id) ?? o.length, M = u.bm25Score > 0 ? n / (r + p) : 0, B = u.semanticScore > 0.08 ? s / (r + _) : 0, $ = M + B + u.bm25Score * 5e-4 + Math.max(0, u.semanticScore) * 1e-3;
+    const p = a.get(u.memory.id) ?? o.length, _ = f.get(u.memory.id) ?? o.length, M = u.bm25Score > 0 ? n / (r + p) : 0, B = u.semanticScore > 0.08 ? s / (r + _) : 0, R = M + B + u.bm25Score * 5e-4 + Math.max(0, u.semanticScore) * 1e-3;
     return {
       memory: u.memory,
-      score: $,
+      score: R,
       bm25Score: u.bm25Score,
       semanticScore: u.semanticScore
     };
@@ -3894,7 +3894,7 @@ function Ma(e, t, n, s, o) {
   } : null;
 }
 function Qs(e) {
-  var a, f, u, p, _, M, B, $, z, P, q, U, N;
+  var a, f, u, p, _, M, B, R, z, P, q, U, N;
   const t = [], n = (K, Z, be) => {
     if (typeof Z == "string" && Z.trim())
       for (let ce = 0; ce < Z.length; ce += 8e3) t.push({ field: Z.length > 8e3 ? `${K}_part_${ce / 8e3}` : K, text: Z.slice(ce, ce + 8e3), origin: be });
@@ -3911,7 +3911,7 @@ function Qs(e) {
     l.set(he, ke), n(ke === 1 ? he : `${he}:${ke}`, Z.join(`
 `), "user"), i || (i = Z[0] ?? "");
   }
-  return r !== "日期未知" && n("record_date", r, "metadata"), n("image_scene", (M = e.facts) == null ? void 0 : M.scene, "image_model"), n("image_light", (B = e.facts) == null ? void 0 : B.light, "image_model"), n("image_subjects", (z = ($ = e.facts) == null ? void 0 : $.subjects) == null ? void 0 : z.join("、"), "image_model"), n("image_text", (q = (P = e.facts) == null ? void 0 : P.text_spans) == null ? void 0 : q.join(`
+  return r !== "日期未知" && n("record_date", r, "metadata"), n("image_scene", (M = e.facts) == null ? void 0 : M.scene, "image_model"), n("image_light", (B = e.facts) == null ? void 0 : B.light, "image_model"), n("image_subjects", (z = (R = e.facts) == null ? void 0 : R.subjects) == null ? void 0 : z.join("、"), "image_model"), n("image_text", (q = (P = e.facts) == null ? void 0 : P.text_spans) == null ? void 0 : q.join(`
 `), "image_model"), {
     id: e.id,
     date: r,
@@ -3928,10 +3928,10 @@ function Ea(e, t, n, s, o, r) {
     const B = M.sources.filter((U) => U.origin === "user").map((U) => U.text).join(`
 `);
     if (B.length <= 500) return B;
-    const $ = B.toLowerCase();
+    const R = B.toLowerCase();
     let z = -1;
     for (const U of p) {
-      const N = $.indexOf(U);
+      const N = R.indexOf(U);
       N !== -1 && (z === -1 || N < z) && (z = N);
     }
     if (z <= 200) return B.slice(0, 500);
@@ -3962,16 +3962,49 @@ const On = {
     return await e.ready, e.list().map(Qs);
   }
 };
-function Rs() {
+function $s() {
   const e = (/* @__PURE__ */ new Date()).getFullYear() - 1;
   return [
     { id: "synthetic-rain", ts: `${e}-09-18T18:00:00+08:00`, note: "傍晚在河边看晚霞。刚坐下就下雨了，我在桥下等雨停。" },
     { id: "synthetic-friend", ts: `${e}-09-25T18:00:00+08:00`, note: "今天和小林去了河边看晚霞。全程晴天，没有下雨。我们沿河走回家。" },
-    { id: "synthetic-coffee", ts: `${e}-10-02T14:00:00+08:00`, note: "下午和小林在咖啡店聊天，没有去河边。" }
+    { id: "synthetic-coffee", ts: `${e}-10-02T14:00:00+08:00`, note: "下午和小林在咖啡店聊天，没有去河边。" },
+    {
+      id: "synthetic-oral-osmanthus",
+      ts: `${e}-10-15T15:30:00+08:00`,
+      kind: "oral",
+      note: "老宅院子桂花树下旧照口述",
+      oralStories: [
+        {
+          id: "syn-oral-1",
+          speaker: "外婆",
+          recordedAt: `${e}-10-15`,
+          answers: { whoTook: "舅舅拿海鸥胶片机拍的", vivid: "刚下过小雨，院子台阶上全是桂花" },
+          note: "桂花树下这张是舅舅拿海鸥胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。"
+        },
+        {
+          id: "syn-oral-2",
+          speaker: "妈妈",
+          recordedAt: `${e}-10-16`,
+          answers: { whoTook: "爸爸拿相机拍的", vivid: "没下雨只是风大，你在石凳边笑得很开心" },
+          note: "我记得那天是爸爸拍的，没下雨只是风大，你在石凳边笑得很开心。"
+        }
+      ]
+    },
+    {
+      id: "synthetic-ai-trap",
+      ts: `${e}-10-20T21:00:00+08:00`,
+      note: "今晚一直待在书房整理旧信件，没有出门。",
+      draft: "画外AI猜测：窗外海边正在放烟花，很热闹"
+    },
+    {
+      id: "synthetic-bookstore",
+      ts: `${e}-11-03T16:10:00+08:00`,
+      note: "周末午后躲进巷口旧书店翻完半本散文集，老板娘端来一杯温热的陈皮茶。"
+    }
   ].map(Qs);
 }
 const vs = "Xenova/bge-small-zh-v1.5", Vo = "/vendor/transformers/transformers.min.js", Ia = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js";
-let Rn = null;
+let $n = null;
 async function Jr(e) {
   if (typeof window > "u" || typeof fetch != "function") return !1;
   try {
@@ -3992,8 +4025,8 @@ async function Ta() {
 }
 async function Aa(e) {
   var a;
-  if (Rn)
-    return Is(Rn), Ts(), e == null || e(100, "已启用端侧 ONNX 语义模型（bge-small-zh-v1.5）"), Rn;
+  if ($n)
+    return Is($n), Ts(), e == null || e(100, "已启用端侧 ONNX 语义模型（bge-small-zh-v1.5）"), $n;
   e == null || e(5, "正在初始化 WebAssembly / ONNX 推理引擎…");
   const { mod: t, localVendor: n } = await Ta(), s = t.env, o = t.pipeline;
   if (typeof o != "function")
@@ -4020,7 +4053,7 @@ async function Aa(e) {
       return Float32Array.from(u.data);
     }
   };
-  return Rn = i, Is(i), Ts(), e == null || e(100, "已启用端侧 ONNX 语义向量（OOV 词表外语义检索已激活）"), i;
+  return $n = i, Is(i), Ts(), e == null || e(100, "已启用端侧 ONNX 语义向量（OOV 词表外语义检索已激活）"), i;
 }
 function Oa() {
   Is(null), Ts();
@@ -4039,11 +4072,11 @@ ${t.join(`
 `)}`;
   return `${Ho(n, 2166136261)}${Ho(`${n.length}:${n}`, 2654435769)}`;
 }
-function Ra(e) {
+function $a(e) {
   return e.map((t) => "sources" in t && Array.isArray(t.sources) ? t : Qs(t));
 }
 function Gr(e, t) {
-  const s = (e.demo ? Rs() : Ra(t)).find((l) => l.id === e.memoryId);
+  const s = (e.demo ? $s() : $a(t)).find((l) => l.id === e.memoryId);
   if (!s)
     return {
       state: "deleted",
@@ -4090,7 +4123,7 @@ function Zr(e) {
   }
   return Yr(), t;
 }
-function $a(e) {
+function Ra(e) {
   window.LuminaRecallCards = {
     list: wn,
     save: Qr,
@@ -4152,10 +4185,10 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
   class: "er-compare-clues",
   role: "group",
   "aria-label": "对照线索"
-}, kc = ["aria-pressed", "onClick"], Mc = { class: "er-compare-meta" }, Ec = { class: "er-date" }, Ic = ["data-status"], Tc = ["onClick"], Ac = ["data-status"], Oc = ["onClick"], Rc = {
+}, kc = ["aria-pressed", "onClick"], Mc = { class: "er-compare-meta" }, Ec = { class: "er-date" }, Ic = ["data-status"], Tc = ["onClick"], Ac = ["data-status"], Oc = ["onClick"], $c = {
   key: 0,
   class: "er-hint"
-}, $c = ["aria-label", "onClick"], Fc = {
+}, Rc = ["aria-label", "onClick"], Fc = {
   key: 8,
   class: "er-grid"
 }, Nc = { class: "er-panel er-clues" }, Lc = ["aria-pressed", "onClick"], Dc = {
@@ -4203,7 +4236,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
 }, Eu = /* @__PURE__ */ Gl({
   __name: "Workspace",
   setup(e, { expose: t }) {
-    const n = J(""), s = J(""), o = J([]), r = J(""), l = J(!1), i = J("说说你记得的片段，线索记不准也没关系。"), a = J(""), f = J(!1), u = J(!1), p = J(typeof navigator > "u" ? !0 : navigator.onLine), _ = J(!1), M = J(null), B = J(null), $ = J(null), z = J([]), P = J(""), q = J(""), U = J(null), N = J(null), K = J(null), Z = J([]), be = J(null), ce = /* @__PURE__ */ new Set(), he = J(!1), ke = J(!1), ze = J(0), ut = J(""), Lt = J(0), nt = J([]), we = J({
+    const n = J(""), s = J(""), o = J([]), r = J(""), l = J(!1), i = J("说说你记得的片段，线索记不准也没关系。"), a = J(""), f = J(!1), u = J(!1), p = J(typeof navigator > "u" ? !0 : navigator.onLine), _ = J(!1), M = J(null), B = J(null), R = J(null), z = J([]), P = J(""), q = J(""), U = J(null), N = J(null), K = J(null), Z = J([]), be = J(null), ce = /* @__PURE__ */ new Set(), he = J(!1), ke = J(!1), ze = J(0), ut = J(""), Lt = J(0), nt = J([]), we = J({
       localScanned: 0,
       localMatched: 0,
       localRead: 0,
@@ -4213,19 +4246,19 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
       engine: "BM25F + 96维词袋"
     }), It = J([]), ft = J({}), dt = J(""), Dt = J(""), Bt = J(null);
     let Me = 0;
-    function Re(y, { accepted: h = 0, rejected: R = 0, actions: V, message: m } = {}) {
+    function $e(y, { accepted: h = 0, rejected: $ = 0, actions: V, message: m } = {}) {
       var Xe, st;
       const { localScanned: C, localMatched: j, cloudPayloadBytes: ue, engine: ne } = we.value, ie = (Xe = nt.value.find((Ht) => Ht.key === "search")) == null ? void 0 : Xe.state, Ve = y === "think" ? "running" : "done";
       (st = window.LuminaCompanion) == null || st.setState(y, {
         message: m,
         quoteCount: h,
         actions: V,
-        traceSummary: { scanned: C, hit: j, sentBytes: ue, accepted: h, rejected: R },
+        traceSummary: { scanned: C, hit: j, sentBytes: ue, accepted: h, rejected: $ },
         steps: [
           { id: "scan", label: "本机扫描 IndexedDB", detail: f.value ? "合成案例 · " + C + " 条" : C + " 条", status: "done" },
           { id: "search", label: "端侧混合检索", detail: ie === "pending" ? y === "think" ? "等待检索请求" : "本次未执行" : ne + " · 命中 " + j + " 条", status: ie === "done" ? "done" : ie === "active" ? "running" : "warn" },
           { id: "cloud", label: "云端推理工具链", detail: ue + " 字节 · 0 原图 / 0 音频", status: Ve },
-          { id: "gate", label: "逐字引文硬闸门", detail: "放行 " + h + " 条 / 拦截 " + R + " 条", status: R ? "blocked" : Ve }
+          { id: "gate", label: "逐字引文硬闸门", detail: "放行 " + h + " 条 / 拦截 " + $ + " 条", status: $ ? "blocked" : Ve }
         ]
       });
     }
@@ -4240,50 +4273,53 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
         { key: "verify", label: "4. 三重逐字与语义核验", detail: "来源隔离 + 规则 + 审批", state: "pending" }
       ];
     }
-    function De(y, h, R) {
+    function De(y, h, $) {
       const V = nt.value.find((m) => m.key === y);
-      V && (V.state = h, R !== void 0 && (V.detail = R));
+      V && (V.state = h, $ !== void 0 && (V.detail = $));
     }
-    const Ee = gt(() => z.value.find((y) => y.id === P.value)), $e = gt(() => {
+    const Ee = gt(() => z.value.find((y) => y.id === P.value)), Re = gt(() => {
       var y;
-      return (((y = $.value) == null ? void 0 : y.candidates) ?? []).map((h) => ({ ...h, memory: z.value.find((R) => R.id === h.memoryId) })).filter((h) => h.memory);
+      return (((y = R.value) == null ? void 0 : y.candidates) ?? []).map((h) => ({ ...h, memory: z.value.find(($) => $.id === h.memoryId) })).filter((h) => h.memory);
     }), Pt = gt(() => {
       var y;
-      return $e.value.length >= 2 && !!((y = $.value) != null && y.clues.length);
+      return Re.value.length >= 2 && !!((y = R.value) != null && y.clues.length);
     }), Cn = gt(() => {
       var y;
-      return ((y = U.value) == null ? void 0 : y.map((h) => z.value.find((R) => R.id === h)).filter((h) => !!h)) ?? [];
+      return ((y = U.value) == null ? void 0 : y.map((h) => z.value.find(($) => $.id === h)).filter((h) => !!h)) ?? [];
     }), ht = { supported: "原文支持", conflict: "明确冲突", unknown: "没有足够证据" };
     function pt(y) {
       const h = /^oral:(.+):((?:\d{4}-\d{2}-\d{2})|日期未知)(?::(\d+))?(?:_part_(\d+))?$/.exec(y);
       return h ? `${h[1]} · ${h[2]}${h[3] ? ` · 第 ${h[3]} 段` : ""}${h[4] ? ` · 片段 ${Number(h[4]) + 1}` : ""}` : { user_note: "用户原话", user_supplement: "用户补充", user_mood: "自选心情", record_date: "记录日期", image_scene: "图像分析·场景", image_light: "图像分析·光线", image_subjects: "图像分析·主体", image_text: "图像分析·文字" }[y] ?? (y.startsWith("oral_story_") ? "家庭口述原话" : y.startsWith("user_turn_") ? "用户对话原话" : y);
     }
     const c = gt(() => {
-      const y = $.value;
-      return y ? y.status === "matched" ? "一条记录与当前线索吻合" : y.status === "uncertain" ? y.candidates.some((R) => y.clues.some((V) => d(R.memoryId, V.id))) ? "同一张口述卡有相反讲述，暂无法确认" : "有相关记录，暂时无法确认是哪一次" : "现有记录无法确认这段经历" : "";
+      const y = R.value;
+      return y ? y.status === "matched" ? "一条记录与当前线索吻合" : y.status === "uncertain" ? y.candidates.some(($) => y.clues.some((V) => d($.memoryId, V.id))) ? "同一张口述卡有相反讲述，暂无法确认" : "有相关记录，暂时无法确认是哪一次" : "现有记录无法确认这段经历" : "";
     });
     function d(y, h) {
       var m;
-      const R = ((m = $.value) == null ? void 0 : m.comparisons.filter((C) => C.sourceField && C.memoryId === y && C.clueId === h)) ?? [], V = (C) => {
+      const $ = ((m = R.value) == null ? void 0 : m.comparisons.filter((C) => C.sourceField && C.memoryId === y && C.clueId === h)) ?? [], V = (C) => {
         var j;
         return (j = /^oral:(.+?):(?:\d{4}-\d{2}-\d{2}|日期未知)/.exec(C ?? "")) == null ? void 0 : j[1];
       };
-      return R.some((C) => C.status === "supported" && V(C.sourceField) && R.some((j) => j.status === "conflict" && V(j.sourceField) && V(C.sourceField) !== V(j.sourceField)));
+      return $.some((C) => C.status === "supported" && V(C.sourceField) && $.some((j) => j.status === "conflict" && V(j.sourceField) && V(C.sourceField) !== V(j.sourceField)));
     }
     const v = gt(() => {
       var y;
-      return (((y = $.value) == null ? void 0 : y.comparisons) ?? []).filter((h) => h.memoryId === P.value && (!q.value || h.clueId === q.value));
+      return (((y = R.value) == null ? void 0 : y.comparisons) ?? []).filter((h) => h.memoryId === P.value && (!q.value || h.clueId === q.value));
     }), S = J(null), b = gt(() => f.value ? [
       { tag: "精准命中", text: "去年9月和小林在河边看晚霞，全程晴天", switchDemo: !1 },
       { tag: "冲突核验", text: "我记得去年有次和小林在河边看晚霞，好像还下雨了", switchDemo: !1 },
+      { tag: "家族口述分歧", text: "桂花树下那张老照片是谁拍的，当时下雨了吗？", switchDemo: !1 },
+      { tag: "AI防污染", text: "10月20号晚上我是不是去海边看烟花了？", switchDemo: !1 },
       { tag: "诚实拒答", text: "上周和小林去海边看日出吃烧烤", switchDemo: !1 }
     ] : [
-      { tag: "场景回想", text: "最近一次在窗边发呆是什么时候", switchDemo: !1 },
+      { tag: "家族口述对照", text: "桂花树下是谁拿胶片机拍的？当时下雨了吗？", switchDemo: !1 },
+      { tag: "场景回想", text: "最近一次和老友吃热汤面或看晚霞是什么时候", switchDemo: !1 },
       { tag: "情绪线索", text: "前阵子有点累的那个晚上写了什么", switchDemo: !1 },
-      { tag: "试用冲突演示", text: "我记得去年有次和小林在河边看晚霞，好像还下雨了", switchDemo: !0 }
-    ]), w = gt(() => !!($.value && !he.value && !ke.value && !l.value && ($e.value.length === 0 || $e.value.every((y) => y.supported === 0))));
+      { tag: "试用冲突沙盒", text: "我记得去年有次和小林在河边看晚霞，好像还下雨了", switchDemo: !0 }
+    ]), w = gt(() => !!(R.value && !he.value && !ke.value && !l.value && (Re.value.length === 0 || Re.value.every((y) => y.supported === 0))));
     function O(y) {
-      l.value || _.value || (y.switchDemo && !f.value && nn(!0), n.value = y.text, a.value = "", $t(() => {
+      l.value || _.value || (y.switchDemo && !f.value && nn(!0), n.value = y.text, a.value = "", Rt(() => {
         var h;
         (h = document.getElementById("er-query")) == null || h.focus();
       }));
@@ -4292,7 +4328,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
       l.value || _.value || nn(!0);
     }
     async function k() {
-      var h, R, V, m, C;
+      var h, $, V, m, C;
       if (l.value || _.value) return;
       const y = n.value.trim();
       if (!y) {
@@ -4301,22 +4337,22 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
       }
       (h = window.LuminaCompanion) == null || h.setState("think", { steps: [
         { id: "scan", label: "本机扫描 IndexedDB", detail: "", status: "running" }
-      ] }), _.value = !0, a.value = "", i.value = "", $.value = null, Z.value = [], M.value = null;
+      ] }), _.value = !0, a.value = "", i.value = "", R.value = null, Z.value = [], M.value = null;
       try {
-        const j = f.value ? Rs() : await On.list(), ue = [{ id: "scan", label: f.value ? "读取合成案例" : "本机扫描 IndexedDB", detail: j.length + " 条 · 0 字节上传", status: "done" }], ne = j.map((He) => ({
+        const j = f.value ? $s() : await On.list(), ue = [{ id: "scan", label: f.value ? "读取合成案例" : "本机扫描 IndexedDB", detail: j.length + " 条 · 0 字节上传", status: "done" }], ne = j.map((He) => ({
           ...He,
           sources: He.sources.filter((Mn) => Mn.origin === "user"),
           generated: ""
         })).filter((He) => He.sources.length);
         if (!ne.length) {
-          i.value = "这台设备还没有可查的原文。可以先记一条，或打开合成案例。", (R = window.LuminaCompanion) == null || R.setState("calm", { message: i.value, steps: ue });
+          i.value = "这台设备还没有可查的原文。可以先记一条，或打开合成案例。", ($ = window.LuminaCompanion) == null || $.setState("calm", { message: i.value, steps: ue });
           return;
         }
         const { matches: ie, searched: Ve, total: Xe } = await jo(ne, { terms: [y], limit: 5 }), st = new Map(ne.map((He) => [He.id, He]));
         M.value = { query: y, memories: ie.map(({ id: He }) => st.get(He)) }, i.value = `已在本机查找 ${Ve} 条原文。`, (V = window.LuminaCompanion) == null || V.setState("calm", {
           message: "本机查找完成，命中 " + Xe + " 条记录。",
           steps: [...ue, { id: "search", label: "端侧混合检索", detail: "命中 " + Xe + " 条", status: "done" }]
-        }), await $t();
+        }), await Rt();
         const Ht = window.matchMedia("(max-width: 720px)").matches;
         (m = B.value) == null || m.focus({ preventScroll: !Ht });
       } catch {
@@ -4326,19 +4362,19 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
       }
     }
     function x(y, h) {
-      const R = S.value;
-      if (!R || R.memoryId !== P.value || R.field !== h || !R.quote)
+      const $ = S.value;
+      if (!$ || $.memoryId !== P.value || $.field !== h || !$.quote)
         return [{ text: y, hit: !1 }];
-      const V = y.indexOf(R.quote);
+      const V = y.indexOf($.quote);
       if (V === -1) return [{ text: y, hit: !1 }];
       const m = [];
-      V > 0 && m.push({ text: y.slice(0, V), hit: !1 }), m.push({ text: y.slice(V, V + R.quote.length), hit: !0 });
-      const C = V + R.quote.length;
+      V > 0 && m.push({ text: y.slice(0, V), hit: !1 }), m.push({ text: y.slice(V, V + $.quote.length), hit: !0 });
+      const C = V + $.quote.length;
       return C < y.length && m.push({ text: y.slice(C), hit: !1 }), m;
     }
-    async function L(y, h, R) {
+    async function L(y, h, $) {
       var m, C, j;
-      ve(y), S.value = { memoryId: y, field: h, quote: R }, await $t(), K.value && (K.value.open = !0), await $t();
+      ve(y), S.value = { memoryId: y, field: h, quote: $ }, await Rt(), K.value && (K.value.open = !0), await Rt();
       const V = (m = N.value) == null ? void 0 : m.querySelector(".er-quote-hl");
       V && typeof V.scrollIntoView == "function" ? V.scrollIntoView({ behavior: "smooth", block: "center" }) : ((C = N.value) == null || C.focus(), (j = N.value) == null || j.scrollIntoView({ block: "start" }));
     }
@@ -4363,35 +4399,35 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
         }
       }
     }
-    async function H(y, h, R) {
+    async function H(y, h, $) {
       var ne;
       const V = JSON.stringify(h), m = new TextEncoder().encode(V).length;
       if (m > 16 * 1024 * 1024) throw new Error("本次核验资料超过请求大小上限，请缩小查找范围。");
       const C = new AbortController(), j = () => C.abort();
-      R.addEventListener("abort", j, { once: !0 }), R.aborted && C.abort();
+      $.addEventListener("abort", j, { once: !0 }), $.aborted && C.abort();
       const ue = window.setTimeout(() => C.abort(), 1e5);
       try {
         if (C.signal.aborted) throw new DOMException("Aborted", "AbortError");
-        we.value.cloudPayloadBytes += m, Re("think");
+        we.value.cloudPayloadBytes += m, $e("think");
         const ie = await fetch(`/api/recall/${y}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: V, signal: C.signal }), Ve = await ie.json();
         if (!ie.ok) throw new Error(((ne = Ve.error) == null ? void 0 : ne.message) || `请求失败（${ie.status}）`);
         return Ve;
       } finally {
-        clearTimeout(ue), R.removeEventListener("abort", j);
+        clearTimeout(ue), $.removeEventListener("abort", j);
       }
     }
     function W() {
-      var h, R;
+      var h, $;
       const y = l.value;
-      Me++, (h = be.value) == null || h.abort(), be.value = null, l.value = !1, i.value = "已停止。可以调整线索后重新查找。", y && ((R = window.LuminaCompanion) == null || R.setState("calm", { message: i.value }));
+      Me++, (h = be.value) == null || h.abort(), be.value = null, l.value = !1, i.value = "已停止。可以调整线索后重新查找。", y && (($ = window.LuminaCompanion) == null || $.setState("calm", { message: i.value }));
     }
     function Y(y, h) {
-      var R;
-      return (R = $.value) == null ? void 0 : R.comparisons.find((V) => !V.sourceField && V.memoryId === y && V.clueId === h);
+      var $;
+      return ($ = R.value) == null ? void 0 : $.comparisons.find((V) => !V.sourceField && V.memoryId === y && V.clueId === h);
     }
     function Q(y, h) {
-      var R;
-      return d(y, h) ? "讲述相反" : ht[((R = Y(y, h)) == null ? void 0 : R.status) ?? "unknown"];
+      var $;
+      return d(y, h) ? "讲述相反" : ht[(($ = Y(y, h)) == null ? void 0 : $.status) ?? "unknown"];
     }
     function ve(y) {
       P.value !== y && (S.value = null), P.value = y;
@@ -4404,23 +4440,23 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
         U.value = null;
         return;
       }
-      const [y, h] = $e.value;
+      const [y, h] = Re.value;
       y && h && (U.value = [y.memoryId, h.memoryId]);
     }
     function Pe(y, h) {
       if (!U.value) return;
-      const R = h.target.value;
-      R !== U.value[1 - y] && (U.value[y] = R);
+      const $ = h.target.value;
+      $ !== U.value[1 - y] && (U.value[y] = $);
     }
     async function Tt(y) {
-      var h, R;
-      ve(y), q.value = "", await $t(), K.value && (K.value.open = !0), (h = N.value) == null || h.focus(), (R = N.value) == null || R.scrollIntoView({ block: "start" });
+      var h, $;
+      ve(y), q.value = "", await Rt(), K.value && (K.value.open = !0), (h = N.value) == null || h.focus(), ($ = N.value) == null || $.scrollIntoView({ block: "start" });
     }
     function Zt() {
       const y = window.LuminaVoice;
       if (!y) return;
-      const h = document.getElementById("erVoiceBtn"), R = document.getElementById("er-query"), V = document.getElementById("erVoiceStatus");
-      h && R && y.bind({ button: h, target: R, statusEl: V, defaultLabel: "语音说线索" });
+      const h = document.getElementById("erVoiceBtn"), $ = document.getElementById("er-query"), V = document.getElementById("erVoiceStatus");
+      h && $ && y.bind({ button: h, target: $, statusEl: V, defaultLabel: "语音说线索" });
       const m = document.getElementById("erRefineVoiceBtn"), C = document.getElementById("er-correction"), j = document.getElementById("erRefineVoiceStatus");
       m && C && y.bind({ button: m, target: C, statusEl: j, defaultLabel: "语音纠正" });
     }
@@ -4434,13 +4470,13 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
         h = [];
       }
       !h.length && !f.value && z.value.length && (h = z.value);
-      const R = {};
+      const $ = {};
       for (const V of y)
-        R[V.id] = Gr(V, h);
-      ft.value = R;
+        $[V.id] = Gr(V, h);
+      ft.value = $;
     }
     function je() {
-      const y = Ee.value, h = $.value;
+      const y = Ee.value, h = R.value;
       if (!y || !h) return;
       const V = h.comparisons.filter((C) => C.memoryId === y.id).flatMap((C) => {
         var ue;
@@ -4468,20 +4504,20 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
       Qr(m), Bt.value = m, dt.value = "", Dt.value = "已存入「可核验回忆卡」（已绑定原文指纹）", ye();
     }
     function en(y) {
-      var h, R;
-      (R = (h = window.LuminaPostcard) == null ? void 0 : h.openForRecallCard) == null || R.call(h, y);
+      var h, $;
+      ($ = (h = window.LuminaPostcard) == null ? void 0 : h.openForRecallCard) == null || $.call(h, y);
     }
     function jt(y) {
       l.value || (f.value !== y.demo && nn(y.demo), n.value = y.query, o.value = [...y.corrections], Vt(!0));
     }
     function el(y) {
-      var R;
+      var $;
       if (y.demo) {
         jt(y);
         return;
       }
       const h = window.LuminaUI;
-      (R = h == null ? void 0 : h.openDetail) == null || R.call(h, y.memoryId);
+      ($ = h == null ? void 0 : h.openDetail) == null || $.call(h, y.memoryId);
     }
     function tl(y) {
       Zr(y), ye();
@@ -4493,12 +4529,12 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
     };
     ei(() => {
       var y;
-      Zt(), tn(), (y = document.getElementById("openRecallDemo")) == null || y.addEventListener("click", I), $a(jt), ye(), window.addEventListener("online", tn), window.addEventListener("offline", tn), window.addEventListener("lumina:records-changed", kn), window.addEventListener("lumina:recall-cards-changed", kn);
+      Zt(), tn(), (y = document.getElementById("openRecallDemo")) == null || y.addEventListener("click", I), Ra(jt), ye(), window.addEventListener("online", tn), window.addEventListener("offline", tn), window.addEventListener("lumina:records-changed", kn), window.addEventListener("lumina:recall-cards-changed", kn);
     }), ti(() => {
       var y;
       (y = document.getElementById("openRecallDemo")) == null || y.removeEventListener("click", I), window.removeEventListener("online", tn), window.removeEventListener("offline", tn), window.removeEventListener("lumina:records-changed", kn), window.removeEventListener("lumina:recall-cards-changed", kn);
-    }), _i($, async () => {
-      await $t(), Zt();
+    }), _i(R, async () => {
+      await Rt(), Zt();
     });
     async function Vt(y = !1) {
       var ie, Ve, Xe, st, Ht, He, Mn, no;
@@ -4510,24 +4546,24 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
         return;
       }
       y || (o.value = []), M.value = null, l.value = !0;
-      const R = ++Me;
+      const $ = ++Me;
       (Xe = window.LuminaCompanion) == null || Xe.setState("think", { steps: [
         { id: "scan", label: "本机扫描 IndexedDB", detail: "", status: "running" }
       ] });
       let V;
       try {
-        V = f.value ? Rs() : await On.list();
+        V = f.value ? $s() : await On.list();
       } catch {
-        if (R !== Me) return;
+        if ($ !== Me) return;
         l.value = !1, a.value = "本机数据暂时无法读取，请联网刷新一次。", (st = window.LuminaCompanion) == null || st.setState("calm", { message: a.value });
         return;
       }
-      if (R !== Me) return;
+      if ($ !== Me) return;
       if (!V.length) {
         l.value = !1, a.value = "这台设备还没有记录。先记一条，或试用合成案例。", (Ht = window.LuminaCompanion) == null || Ht.setState("calm", { message: a.value });
         return;
       }
-      z.value = V, l.value = !0, a.value = "", $.value = null, Z.value = [], P.value = "", q.value = "", S.value = null, ce.clear(), U.value = null, Dt.value = "", we.value = {
+      z.value = V, l.value = !0, a.value = "", R.value = null, Z.value = [], P.value = "", q.value = "", S.value = null, ce.clear(), U.value = null, Dt.value = "", we.value = {
         localScanned: V.length,
         localMatched: 0,
         localRead: 0,
@@ -4539,7 +4575,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
       const m = new AbortController();
       be.value = m;
       const C = /* @__PURE__ */ new Date(), j = `${C.getFullYear()}-${String(C.getMonth() + 1).padStart(2, "0")}-${String(C.getDate()).padStart(2, "0")}`, ue = performance.now(), ne = window.setInterval(() => {
-        R === Me && (Lt.value = Math.round(performance.now() - ue));
+        $ === Me && (Lt.value = Math.round(performance.now() - ue));
       }, 200);
       try {
         i.value = "正在理解线索，决定检索条件…";
@@ -4551,9 +4587,9 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             let Fe, sn;
             if (fe.name === "search_memories") {
               const qe = fe.args;
-              i.value = "正在本机查找相关记录…", De("search", "active", he.value ? "BM25F + ONNX 语义计算中" : "BM25F + 96维融合中"), Re("think");
+              i.value = "正在本机查找相关记录…", De("search", "active", he.value ? "BM25F + ONNX 语义计算中" : "BM25F + 96维融合中"), $e("think");
               const mt = new URLSearchParams(window.location.search).get("fragment-recall") === "1", Ge = await jo(z.value, qe, "hybrid", mt);
-              if (Fe = Ge, R !== Me) return { callId: fe.id, result: null };
+              if (Fe = Ge, $ !== Me) return { callId: fe.id, result: null };
               we.value.localScanned = Math.max(we.value.localScanned, Ge.searched), we.value.localMatched = Math.max(we.value.localMatched, Ge.total), sn = `检索 ${Ge.searched} 条，命中 ${Ge.total} 条，返回 ${Ge.matches.length} 条`, De("search", "done", `${Ge.matches.length} 条候选（${he.value ? "ONNX" : "BM25F+96d"}）`);
             } else if (fe.name === "get_memory") {
               i.value = "正在读取候选原文…", De("read", "active", `正在读取第 ${ce.size + 1} 条`);
@@ -4562,21 +4598,21 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             } else throw new Error("模型请求了不支持的工具。");
             return Z.value.push({ name: fe.name, args: JSON.stringify(fe.args), result: sn, time: Math.round(performance.now() - ue) }), { callId: fe.id, result: Fe };
           }));
-          if (R !== Me) return;
+          if ($ !== Me) return;
           i.value = "正在对照原文，并检查引用和语义…", De("verify", "active", "逐字核验 + 独立零温审批中"), pe = await H("continue", { sessionId: pe.sessionId, results: Se }, m.signal);
         }
-        if (R !== Me) return;
+        if ($ !== Me) return;
         if (!pe.result) throw new Error("没有收到完整的证据结果，请重试。");
         const so = new Map((f.value ? V : await On.list()).map((re) => [re.id, re]));
-        if (R !== Me) return;
+        if ($ !== Me) return;
         let ss = 0;
         for (const re of pe.result.comparisons) {
           const Se = so.get(re.memoryId);
           (!ce.has(re.memoryId) || !Se || re.sourceField && !Se.sources.some((fe) => fe.field === re.sourceField && fe.origin === "user") || re.sources.some((fe) => !fe.quote.trim() || re.sourceField && fe.field !== re.sourceField || !Se.sources.some((Fe) => Fe.field === fe.field && (Fe.origin === "user" || Fe.field === "record_date" && Fe.origin === "metadata" && Fe.text === fe.quote) && Fe.text.includes(fe.quote)))) && ss++;
         }
         if (ss)
-          throw Re("stop", { rejected: pe.result.rejected + ss }), new Error("证据与本地原文不一致，本次结果未展示。请重新查找。");
-        De("parse", "done"), ce.size && De("read", "done", `已精读 ${ce.size} 条`), De("verify", "done", `放行 ${pe.result.checkedQuotes} 处 / 拦截 ${pe.result.rejected} 项`), $.value = pe.result, z.value = V.map((re) => so.get(re.id) ?? re), P.value = ((He = pe.result.candidates[0]) == null ? void 0 : He.memoryId) ?? "";
+          throw $e("stop", { rejected: pe.result.rejected + ss }), new Error("证据与本地原文不一致，本次结果未展示。请重新查找。");
+        De("parse", "done"), ce.size && De("read", "done", `已精读 ${ce.size} 条`), De("verify", "done", `放行 ${pe.result.checkedQuotes} 处 / 拦截 ${pe.result.rejected} 项`), R.value = pe.result, z.value = V.map((re) => so.get(re.id) ?? re), P.value = ((He = pe.result.candidates[0]) == null ? void 0 : He.memoryId) ?? "";
         const { checkedQuotes: os, rejected: rs } = pe.result, oo = /* @__PURE__ */ new Set(), ro = [], nl = [...pe.result.comparisons].sort((re, Se) => +!!Se.sourceField - +!!re.sourceField);
         for (const re of nl) for (const { field: Se, quote: fe } of re.sources) {
           if (Se === "record_date") continue;
@@ -4589,7 +4625,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             (qe = window.LuminaCompanion) == null || qe.collapse({ preserveResult: !0 }), (Ge = (mt = window.LuminaUI) == null ? void 0 : mt.openReviewChat) == null || Ge.call(mt, { instant: !0 }), L(re.memoryId, Se, fe);
           } });
         }
-        if (Re(rs ? "stop" : os ? "verified" : "calm", {
+        if ($e(rs ? "stop" : os ? "verified" : "calm", {
           accepted: os,
           rejected: rs,
           actions: ro,
@@ -4600,10 +4636,10 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
         }
         i.value = `已完成 ${Z.value.length} 次本地工具执行；${((performance.now() - ue) / 1e3).toFixed(1)} 秒。`;
       } catch (pe) {
-        if (R !== Me) return;
+        if ($ !== Me) return;
         a.value = m.signal.aborted ? "已停止检索。" : pe instanceof DOMException && pe.name === "AbortError" ? "请求超时，请稍后重试。" : pe instanceof Error ? pe.message : "检索失败，请稍后重试。", ((no = window.LuminaCompanion) == null ? void 0 : no.getState()) === "think" && window.LuminaCompanion.setState("calm", { message: a.value }), i.value = "这次没有生成结论，也没有修改日记。";
       } finally {
-        window.clearInterval(ne), R === Me && (Lt.value = Math.round(performance.now() - ue), l.value = !1, be.value = null);
+        window.clearInterval(ne), $ === Me && (Lt.value = Math.round(performance.now() - ue), l.value = !1, be.value = null);
       }
     }
     function to(y) {
@@ -4614,10 +4650,10 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
       o.value.push(y), s.value = "", Vt(!0);
     }
     function nn(y) {
-      f.value !== y && (M.value = null, W(), f.value = y, $.value = null, Z.value = [], o.value = [], z.value = [], P.value = "", q.value = "", S.value = null, a.value = "", U.value = null, r.value = "", s.value = "", nt.value = [], n.value = f.value ? "我记得去年有次和小林在河边看晚霞，好像还下雨了。" : "", i.value = f.value ? "当前使用三条合成日记；点击查找后将真实执行模型和本地工具。" : "已切回这台设备的记录。");
+      f.value !== y && (M.value = null, W(), f.value = y, R.value = null, Z.value = [], o.value = [], z.value = [], P.value = "", q.value = "", S.value = null, a.value = "", U.value = null, r.value = "", s.value = "", nt.value = [], n.value = f.value ? "我记得去年有次和小林在河边看晚霞，好像还下雨了。" : "", i.value = f.value ? "当前使用六条合成日记（含跨代家庭口述与防污染陷阱）；点击查找后将真实执行模型和本地工具。" : "已切回这台设备的记录。");
     }
     return t({ openDemo: () => nn(!0) }), (y, h) => {
-      var R, V;
+      var $, V;
       return E(), T("section", {
         class: Ue(["er-workspace", { "er-workspace--large": u.value }]),
         "aria-label": "证据回忆工作台"
@@ -4701,8 +4737,8 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             placeholder: "例如：去年和小林在河边看晚霞那次",
             "aria-describedby": "er-data-note",
             onKeydown: [
-              h[3] || (h[3] = $o(Ut((m) => p.value ? Vt(!1) : k(), ["ctrl", "prevent"]), ["enter"])),
-              h[4] || (h[4] = $o(Ut((m) => p.value ? Vt(!1) : k(), ["meta", "prevent"]), ["enter"]))
+              h[3] || (h[3] = Ro(Ut((m) => p.value ? Vt(!1) : k(), ["ctrl", "prevent"]), ["enter"])),
+              h[4] || (h[4] = Ro(Ut((m) => p.value ? Vt(!1) : k(), ["meta", "prevent"]), ["enter"]))
             ]
           }, null, 40, qa), [
             [gs, n.value]
@@ -4784,7 +4820,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             ]))), 128))
           ], 8, tc))), 128))
         ])) : ee("", !0),
-        (l.value || $.value) && nt.value.length ? (E(), T("div", sc, [
+        (l.value || R.value) && nt.value.length ? (E(), T("div", sc, [
           g("div", oc, [
             g("span", null, A(l.value ? "实时思考与端侧执行进度" : "本次检索与核验步骤"), 1),
             g("span", rc, A((Lt.value / 1e3).toFixed(1)) + "s", 1)
@@ -4819,7 +4855,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             ]),
             g("div", dc, [
               h[20] || (h[20] = g("small", null, "逐字引文校验", -1)),
-              $.value ? (E(), T("strong", hc, "放行 " + A($.value.checkedQuotes) + " 处 · 拦截 " + A($.value.rejected) + " 项", 1)) : (E(), T("strong", pc, "等待核验裁决"))
+              R.value ? (E(), T("strong", hc, "放行 " + A(R.value.checkedQuotes) + " 处 · 拦截 " + A(R.value.rejected) + " 项", 1)) : (E(), T("strong", pc, "等待核验裁决"))
             ])
           ])
         ])) : ee("", !0),
@@ -4835,10 +4871,10 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             onClick: F
           }, "开启端侧语义并重检")
         ])) : ee("", !0),
-        $.value ? (E(), T("div", vc, [
+        R.value ? (E(), T("div", vc, [
           g("div", null, [
             g("h3", null, A(c.value), 1),
-            g("p", null, "这是记录与线索的吻合情况，不能证明当时实际发生了什么。" + A($.value.rejected ? `有 ${$.value.rejected} 项判断未通过核验，已按未知处理。` : ""), 1)
+            g("p", null, "这是记录与线索的吻合情况，不能证明当时实际发生了什么。" + A(R.value.rejected ? `有 ${R.value.rejected} 项判断未通过核验，已按未知处理。` : ""), 1)
           ]),
           Pt.value ? (E(), T("button", {
             key: 0,
@@ -4849,7 +4885,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             onClick: Be
           }, A(U.value ? "收起对照" : "对照两条记录"), 9, yc)) : ee("", !0)
         ])) : ee("", !0),
-        $.value && Pt.value ? An((E(), T("section", _c, [
+        R.value && Pt.value ? An((E(), T("section", _c, [
           h[23] || (h[23] = g("h3", { id: "er-compare-title" }, "两条记录对照", -1)),
           U.value ? (E(), T("div", bc, [
             (E(), T(X, null, de([0, 1], (m) => g("div", {
@@ -4864,7 +4900,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
                 value: U.value[m],
                 onChange: (C) => Pe(m, C)
               }, [
-                (E(!0), T(X, null, de($e.value, (C) => (E(), T("option", {
+                (E(!0), T(X, null, de(Re.value, (C) => (E(), T("option", {
                   key: C.memoryId,
                   value: C.memoryId,
                   disabled: C.memoryId === U.value[1 - m]
@@ -4873,7 +4909,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             ])), 64))
           ])) : ee("", !0),
           g("div", Cc, [
-            (E(!0), T(X, null, de($.value.clues, (m) => (E(), T("button", {
+            (E(!0), T(X, null, de(R.value.clues, (m) => (E(), T("button", {
               key: m.id,
               class: Ue(["er-clue", { active: q.value === m.id }]),
               type: "button",
@@ -4881,7 +4917,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
               onClick: (C) => xe(m.id)
             }, A(m.text), 11, kc))), 128))
           ]),
-          (E(!0), T(X, null, de($.value.clues, (m) => (E(), T("article", {
+          (E(!0), T(X, null, de(R.value.clues, (m) => (E(), T("article", {
             key: m.id,
             class: Ue(["er-compare-row", { "er-compare-row-active": q.value === m.id }])
           }, [
@@ -4920,7 +4956,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
                     ])
                   ], 8, Tc);
                 }), 128)),
-                (ne = Y(C.id, m.id)) != null && ne.sources.length ? ee("", !0) : (E(), T("p", Rc, "这条记录没有可引用的原文依据。")),
+                (ne = Y(C.id, m.id)) != null && ne.sources.length ? ee("", !0) : (E(), T("p", $c, "这条记录没有可引用的原文依据。")),
                 g("button", {
                   class: "er-source-link",
                   type: "button",
@@ -4929,18 +4965,18 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
                 }, [...h[22] || (h[22] = [
                   ge("查看原文 ", -1),
                   g("span", { "aria-hidden": "true" }, "→", -1)
-                ])], 8, $c)
+                ])], 8, Rc)
               ]);
             }), 128))
           ], 2))), 128))
         ], 512)), [
           [Ji, U.value]
         ]) : ee("", !0),
-        $.value ? (E(), T("div", Fc, [
+        R.value ? (E(), T("div", Fc, [
           g("aside", Nc, [
             h[25] || (h[25] = g("h3", null, "你的线索", -1)),
             h[26] || (h[26] = g("p", { class: "er-hint" }, "点选一条，查看候选与原文如何对应。", -1)),
-            (E(!0), T(X, null, de($.value.clues, (m) => (E(), T("button", {
+            (E(!0), T(X, null, de(R.value.clues, (m) => (E(), T("button", {
               key: m.id,
               class: Ue(["er-clue", { active: q.value === m.id }]),
               "aria-pressed": q.value === m.id,
@@ -4954,10 +4990,10 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
           g("section", Bc, [
             g("h3", null, [
               h[27] || (h[27] = ge("候选记忆 ", -1)),
-              g("span", null, A($e.value.length), 1)
+              g("span", null, A(Re.value.length), 1)
             ]),
-            $e.value.length ? ee("", !0) : (E(), T("p", Pc, "没有读到可用候选。可以删除不确定的日期或换一个场景词。")),
-            (E(!0), T(X, null, de($e.value, (m) => (E(), T("button", {
+            Re.value.length ? ee("", !0) : (E(), T("p", Pc, "没有读到可用候选。可以删除不确定的日期或换一个场景词。")),
+            (E(!0), T(X, null, de(Re.value, (m) => (E(), T("button", {
               key: m.memoryId,
               class: Ue(["er-memory", { active: P.value === m.memoryId }]),
               "aria-pressed": P.value === m.memoryId,
@@ -4967,11 +5003,11 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
               g("strong", null, A(m.memory.title), 1),
               g("span", Hc, [
                 ge(A(m.supported) + " 条线索有支持 · " + A(m.conflicts) + " 条明确冲突", 1),
-                $.value.clues.some((C) => d(m.memoryId, C.id)) ? (E(), T(X, { key: 0 }, [
+                R.value.clues.some((C) => d(m.memoryId, C.id)) ? (E(), T(X, { key: 0 }, [
                   ge(" · 有相反讲述")
                 ], 64)) : ee("", !0)
               ]),
-              (E(!0), T(X, null, de($.value.clues.filter((C) => !q.value || C.id === q.value), (C) => {
+              (E(!0), T(X, null, de(R.value.clues.filter((C) => !q.value || C.id === q.value), (C) => {
                 var j;
                 return E(), T("span", {
                   key: C.id,
@@ -5002,7 +5038,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
                   class: "er-proof"
                 }, [
                   g("h4", null, [
-                    ge(A((C = $.value.clues.find((j) => j.id === m.clueId)) == null ? void 0 : C.text), 1),
+                    ge(A((C = R.value.clues.find((j) => j.id === m.clueId)) == null ? void 0 : C.text), 1),
                     m.sourceField ? (E(), T(X, { key: 0 }, [
                       ge(" · " + A(pt(m.sourceField)), 1)
                     ], 64)) : ee("", !0)
@@ -5108,10 +5144,10 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
             ], 64)) : (E(), T("p", su, "选一条候选记录查看证据。"))
           ], 512)
         ])) : ee("", !0),
-        $.value ? (E(), T("section", ou, [
-          g("h3", null, A(((R = $.value.clarification) == null ? void 0 : R.question) || "有什么线索需要调整？"), 1),
+        R.value ? (E(), T("section", ou, [
+          g("h3", null, A((($ = R.value.clarification) == null ? void 0 : $.question) || "有什么线索需要调整？"), 1),
           g("div", ru, [
-            (E(!0), T(X, null, de(((V = $.value.clarification) == null ? void 0 : V.options) ?? [], (m, C) => (E(), T("button", {
+            (E(!0), T(X, null, de(((V = R.value.clarification) == null ? void 0 : V.options) ?? [], (m, C) => (E(), T("button", {
               key: C,
               class: "er-option",
               disabled: l.value,
@@ -5247,7 +5283,7 @@ const Fa = { class: "er-intro" }, Na = { class: "er-intro-actions" }, La = ["dis
           ]),
           h[41] || (h[41] = g("p", null, "轨迹来自本次模型请求及浏览器实际执行，不是预设步骤。逐字引用校验与语义核验在结论展示前执行。", -1))
         ])) : ee("", !0),
-        r.value && !$.value && !l.value && !a.value ? (E(), T("p", Mu, "上次线索：" + A(r.value), 1)) : ee("", !0)
+        r.value && !R.value && !l.value && !a.value ? (E(), T("p", Mu, "上次线索：" + A(r.value), 1)) : ee("", !0)
       ], 2);
     };
   }

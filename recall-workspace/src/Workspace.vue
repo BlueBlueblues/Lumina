@@ -148,11 +148,14 @@ const highlightedQuote = ref<{ memoryId: string; field: string; quote: string } 
 const quickClues = computed(() => demo.value ? [
   { tag: "精准命中", text: "去年9月和小林在河边看晚霞，全程晴天", switchDemo: false },
   { tag: "冲突核验", text: "我记得去年有次和小林在河边看晚霞，好像还下雨了", switchDemo: false },
+  { tag: "家族口述分歧", text: "桂花树下那张老照片是谁拍的，当时下雨了吗？", switchDemo: false },
+  { tag: "AI防污染", text: "10月20号晚上我是不是去海边看烟花了？", switchDemo: false },
   { tag: "诚实拒答", text: "上周和小林去海边看日出吃烧烤", switchDemo: false },
 ] : [
-  { tag: "场景回想", text: "最近一次在窗边发呆是什么时候", switchDemo: false },
+  { tag: "家族口述对照", text: "桂花树下是谁拿胶片机拍的？当时下雨了吗？", switchDemo: false },
+  { tag: "场景回想", text: "最近一次和老友吃热汤面或看晚霞是什么时候", switchDemo: false },
   { tag: "情绪线索", text: "前阵子有点累的那个晚上写了什么", switchDemo: false },
-  { tag: "试用冲突演示", text: "我记得去年有次和小林在河边看晚霞，好像还下雨了", switchDemo: true },
+  { tag: "试用冲突沙盒", text: "我记得去年有次和小林在河边看晚霞，好像还下雨了", switchDemo: true },
 ]);
 const shouldSuggestOnnx = computed(() => Boolean(
   result.value && !onnxEnabled.value && !onnxLoading.value && !busy.value
@@ -626,7 +629,7 @@ function setDemo(nextDemo: boolean) {
   localResults.value = null;
   stop(); demo.value = nextDemo; result.value = null; trace.value = []; corrections.value = []; snapshot.value = []; selected.value = ""; selectedClue.value = ""; highlightedQuote.value = null; error.value = ""; comparing.value = null; activeQuery.value = ""; correction.value = ""; thinkingSteps.value = [];
   query.value = demo.value ? "我记得去年有次和小林在河边看晚霞，好像还下雨了。" : "";
-  statusText.value = demo.value ? "当前使用三条合成日记；点击查找后将真实执行模型和本地工具。" : "已切回这台设备的记录。";
+  statusText.value = demo.value ? "当前使用六条合成日记（含跨代家庭口述与防污染陷阱）；点击查找后将真实执行模型和本地工具。" : "已切回这台设备的记录。";
 }
 defineExpose({ openDemo: () => setDemo(true) });
 </script>

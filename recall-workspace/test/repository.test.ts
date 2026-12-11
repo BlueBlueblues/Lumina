@@ -63,6 +63,17 @@ it("recalls memories via local synonym clusters and CJK bigrams when exact words
     }
   });
 
+  it("includes orthogonal family oral-history and AI provenance isolation traps in demoMemories()", () => {
+    const rows = demoMemories();
+    expect(rows.length).toBe(6);
+    const oral = rows.find((m) => m.id === "synthetic-oral-osmanthus");
+    expect(oral?.sources.some((s) => s.field.startsWith("oral:外婆:") && s.origin === "user")).toBe(true);
+    expect(oral?.sources.some((s) => s.field.startsWith("oral:妈妈:") && s.origin === "user")).toBe(true);
+    const trap = rows.find((m) => m.id === "synthetic-ai-trap");
+    expect(trap?.sources.some((s) => s.origin === "user" && s.text.includes("烟花"))).toBe(false);
+    expect(trap?.generated).toContain("烟花");
+  });
+
   it("converts multi-speaker oralStories into independent user-origin sources and recalls across speakers", () => {
     const mem = toMemory({
       id: "oral-rec-1",

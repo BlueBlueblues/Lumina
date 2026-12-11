@@ -804,7 +804,7 @@ async function refreshHeaderIndicators() {
     } else if (st.demoMode) {
       pill.hidden = false;
       pill.textContent = "评审演示账号 · 切换";
-      pill.title = "当前已预置 18 条示例日记、3 张回忆卡与拾光记忆；点击切换通行证";
+      pill.title = "当前已预置 30 条示例日记（含 8 段家庭口述）、6 张回忆卡与拾光记忆；点击切换通行证";
     } else {
       pill.hidden = true;
     }
@@ -993,7 +993,7 @@ function buildAuthGate() {
     try {
       await startDemoAccountSession();
       closeAuthGate();
-      window.LuminaUI?.toast?.("已进入评审演示账号 · 预置 18 条日记与 3 张回忆卡");
+      window.LuminaUI?.toast?.("已进入评审演示账号 · 预置 30 条日记（8 段口述）与 6 张回忆卡");
     } catch (err) {
       errEl.textContent = err?.message || "进入演示账号失败，请重试。";
     } finally {

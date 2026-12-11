@@ -18,7 +18,25 @@ const BASE_URL = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com";
 const MODEL = process.env.DEEPSEEK_CHAT_MODEL || "deepseek-chat";
 if (!API_KEY) throw new Error("DEEPSEEK_API_KEY not configured");
 
-const client = new OpenAI({ apiKey: API_KEY, baseURL: BASE_URL, timeout: 60_000, maxRetries: 2 });
+const client = new OpenAI({ apiKey: API_KEY, baseURL: BASE_URL, timeout: 90_000, maxRetries: 0 });
+const EVAL_CONCURRENCY = Math.max(1, Math.min(6, Number(process.env.EVAL_CONCURRENCY || "4")));
+const EVAL_OUT_FILE = (process.env.EVAL_OUT_FILE || "results-ablation.json").trim();
+
+async function chatCreateWithRetry(params: Parameters<typeof client.chat.completions.create>[0]) {
+  const extra = BASE_URL.includes("bigmodel.cn") ? ({ thinking: { type: "disabled" } } as Record<string, unknown>) : {};
+  const payload = { ...params, ...extra } as Parameters<typeof client.chat.completions.create>[0];
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await client.chat.completions.create(payload);
+    } catch (err: any) {
+      if (attempt === 3) throw err;
+      const delayMs = 3000 * Math.pow(2, attempt - 1);
+      console.warn(`[eval] API call retry ${attempt}/3 after ${err?.status || err?.message} (sleep ${delayMs}ms)`);
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+  throw new Error("Unreachable");
+}
 
 interface GoldClue {
   text: string;
@@ -129,7 +147,16 @@ function parseJsonLoose<S extends z.ZodTypeAny>(raw: string, schema: S): z.infer
   catch {
     const s = cand.indexOf("{");
     const e = cand.lastIndexOf("}");
-    parsed = s >= 0 && e > s ? JSON.parse(cand.slice(s, e + 1)) : {};
+    if (s >= 0 && e > s) {
+      try {
+        parsed = JSON.parse(cand.slice(s, e + 1));
+      } catch (parseErr) {
+        // Throw so withQueryRetry can request a clean completion on malformed JSON
+        throw parseErr;
+      }
+    } else {
+      parsed = {};
+    }
   }
   return schema.parse(parsed);
 }
@@ -205,7 +232,7 @@ async function runNaiveRag(q: EvalQuery): Promise<PredOutput> {
     return { queryId: q.id, loadedIds: [], comparisons: [], latencyMs: performance.now() - t0, usage };
   }
 
-  const resp = await client.chat.completions.create({
+  const resp = await chatCreateWithRetry({
     model: MODEL,
     temperature: 0.2,
     max_tokens: 2000,
@@ -248,7 +275,7 @@ async function runAgentMixed(q: EvalQuery): Promise<PredOutput> {
   ];
 
   for (let round = 0; round < 3; round++) {
-    const resp = await client.chat.completions.create({
+    const resp = await chatCreateWithRetry({
       model: MODEL,
       temperature: 0,
       max_tokens: 1200,
@@ -292,7 +319,7 @@ async function runAgentMixed(q: EvalQuery): Promise<PredOutput> {
     return { queryId: q.id, loadedIds: [], comparisons: [], latencyMs: performance.now() - t0, usage };
   }
 
-  const finalResp = await client.chat.completions.create({
+  const finalResp = await chatCreateWithRetry({
     model: MODEL,
     temperature: 0,
     max_tokens: 2500,
@@ -332,7 +359,7 @@ async function runLuminaPipeline(q: EvalQuery): Promise<{ g2: PredOutput; g3: Pr
   ];
 
   for (let round = 0; round < 3; round++) {
-    const resp = await client.chat.completions.create({
+    const resp = await chatCreateWithRetry({
       model: MODEL,
       temperature: 0,
       max_tokens: 1200,
@@ -380,7 +407,7 @@ async function runLuminaPipeline(q: EvalQuery): Promise<{ g2: PredOutput; g3: Pr
   }
 
   // Final comparison stage (same as evidence-agent.ts finish())
-  const finalResp = await client.chat.completions.create({
+  const finalResp = await chatCreateWithRetry({
     model: MODEL,
     temperature: 0,
     max_tokens: 2800,
@@ -445,7 +472,7 @@ async function runLuminaPipeline(q: EvalQuery): Promise<{ g2: PredOutput; g3: Pr
         quote: source.quote,
       })),
     );
-    const auditResp = await client.chat.completions.create({
+    const auditResp = await chatCreateWithRetry({
       model: MODEL,
       temperature: 0,
       max_tokens: 1500,
@@ -644,23 +671,36 @@ async function main() {
   console.log("\n=== Part B: Running 5-Group LLM Verification Ablation (60 queries, real DeepSeek API) ===");
   const tStart = performance.now();
 
+  async function withQueryRetry<T>(label: string, qId: string, fn: () => Promise<T>): Promise<T> {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        return await fn();
+      } catch (err: any) {
+        if (attempt === 3) throw err;
+        console.warn(`[${label}] ${qId} retry ${attempt}/3 after ${err?.message || err}`);
+        await new Promise((r) => setTimeout(r, 2000 * attempt));
+      }
+    }
+    throw new Error("Unreachable");
+  }
+
   console.log("[1/3] Running G0 (Naive RAG Baseline)...");
-  const g0Outs = await mapConcurrent(dataset.queries, 6, async (q, i) => {
-    const res = await runNaiveRag(q);
+  const g0Outs = await mapConcurrent(dataset.queries, EVAL_CONCURRENCY, async (q, i) => {
+    const res = await withQueryRetry("G0", q.id, () => runNaiveRag(q));
     if ((i + 1) % 15 === 0) console.log(`  G0 progress: ${i + 1}/60`);
     return res;
   });
 
   console.log("[2/3] Running G1 (Agent Only, mixed sources)...");
-  const g1Outs = await mapConcurrent(dataset.queries, 5, async (q, i) => {
-    const res = await runAgentMixed(q);
+  const g1Outs = await mapConcurrent(dataset.queries, EVAL_CONCURRENCY, async (q, i) => {
+    const res = await withQueryRetry("G1", q.id, () => runAgentMixed(q));
     if ((i + 1) % 15 === 0) console.log(`  G1 progress: ${i + 1}/60`);
     return res;
   });
 
   console.log("[3/3] Running G2/G3/G4 (Lumina Provenance -> Deterministic -> Full Triple Verification)...");
-  const lumOuts = await mapConcurrent(dataset.queries, 5, async (q, i) => {
-    const res = await runLuminaPipeline(q);
+  const lumOuts = await mapConcurrent(dataset.queries, EVAL_CONCURRENCY, async (q, i) => {
+    const res = await withQueryRetry("G2-G4", q.id, () => runLuminaPipeline(q));
     if ((i + 1) % 15 === 0) console.log(`  G2-G4 progress: ${i + 1}/60`);
     return res;
   });
@@ -713,7 +753,7 @@ async function main() {
     g3ToG4TradeoffAudit: g3ToG4Diff,
   };
 
-  const outPath = path.resolve(import.meta.dirname, "results-ablation.json");
+  const outPath = path.resolve(import.meta.dirname, EVAL_OUT_FILE);
   fs.writeFileSync(outPath, JSON.stringify(report, null, 2), "utf-8");
 
   console.log("\n=== FINAL ABLATION SUMMARY (EXPERIMENT A: FIXED-CLUE UNIFIED DENOMINATOR) ===");

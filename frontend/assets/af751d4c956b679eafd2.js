@@ -386,7 +386,7 @@
 /* ===== 新版：旧版数据与流程接到五屏 ===== */
 /* 光影志 · 新版单文件
  * 界面：已批准的三段式预览（封面 → 首页 → 记录 → 回看 → 档案）
- * 功能：沿用旧版 demo/app.js —— localStorage、12 条种子、导入导出、减少动效、
+ * 功能：沿用旧版 demo/app.js —— localStorage、30 条示例、导入导出、减少动效、
  *       运行状态、照片流程、文字流程、详情/删除、时间线/日历/筛选、聊着找。
  */
 (function () {
@@ -3093,6 +3093,139 @@
         draft: '窗边的绿植，大叶子被白天的柔光照着',
         final: '给窗边的琴叶榕浇了水，最顶上那片嫩绿色的新叶子又展开了一点',
       },
+      {
+        id: "seed_oral_starlight", iso: daysAgoIso(5, 20, 30), phi: 48, r: 0.52, kind: 'oral',
+        note: "夏夜院子竹床摇蒲扇看银河（外婆 · 舅舅各自保留原话）", thumb: SEED_THUMBS.tea,
+        scene: "老宅院子乘凉", light: "夏夜星光微芒", subj: ["竹床", "蒲扇", "老井"], abs: [], photo: "#7a8c7e",
+        draft: '',
+        final: `[外婆 · ${dayOnly(5)} 口述] 那年夏天巷里停电，我们都搬竹床到院子里，摇着蒲扇啃冰西瓜，我数星星数到银河都看清楚了。`,
+        oralStories: [
+          {
+            id: "os_star_1",
+            speaker: "外婆",
+            recordedAt: dayOnly(5),
+            answers: {"whoTook": "那年夏天巷里停电，家家都搬出来乘凉，我们坐在竹床上啃冰西瓜", "whoElse": "你舅舅小小年纪也躺着数星星，数着数着就睡着了", "vivid": "银河亮得跟撒了盐一样，蒲扇拍蚊子，老井里湃着的西瓜捞出来切开，甜津津的"},
+            note: "那年夏天巷里停电，我们都搬竹床到院子里，摇着蒲扇啃冰西瓜，我数星星数到银河都看清楚了。",
+          },
+          {
+            id: "os_star_2",
+            speaker: "舅舅",
+            recordedAt: dayOnly(4),
+            answers: {"whoTook": "停电倒不至于，街口那盏路灯其实一直亮着，是巷子里头暗", "whoElse": "外婆摇蒲扇，我躺在竹床上听她讲牛郎织女", "vivid": "喝的是老井湃的绿豆汤，不是西瓜，凉气从喉咙一直落到心里，竹床被汗浸出一圈印子"},
+            note: "街口路灯其实一直亮着，我们喝的是老井湃的绿豆汤，躺在竹床上听外婆讲牛郎织女的故事。",
+          },
+        ],
+      },
+      {
+        id: "seed_oral_portrait", iso: daysAgoIso(9, 14, 45), phi: 308, r: 0.44, kind: 'oral',
+        note: "老屋堂前黑白全家福（爷爷 · 奶奶各自保留原话）", thumb: SEED_THUMBS.lamp,
+        scene: "老屋八仙桌前", light: "晴天天井散射光", subj: ["八仙桌", "相框", "樟木箱"], abs: [], photo: "#8b7d70",
+        draft: '',
+        final: `[爷爷 · ${dayOnly(9)} 口述] 这张全家福是1984年中秋拍的，大伯去省城出差没赶回来，一家人守着八仙桌照了相。`,
+        oralStories: [
+          {
+            id: "os_port_1",
+            speaker: "爷爷",
+            recordedAt: dayOnly(9),
+            answers: {"whoElse": "大伯去省城出差，没赶回来，相片里就缺他一个", "vivid": "八仙桌擦了三遍，樟木箱抬到桌边当背景，奶奶换了件新褂子", "whoTook": "1984年中秋，照相馆的人背着机器上门来拍的"},
+            note: "这张全家福是1984年中秋拍的，大伯去省城出差没赶回来，一家人守着八仙桌照了相。",
+          },
+          {
+            id: "os_port_2",
+            speaker: "奶奶",
+            recordedAt: dayOnly(8),
+            answers: {"whoElse": "大伯也在，只是小姑去县里进修了，不在相片里", "vivid": "相框后来一直摆在樟木箱上头，玻璃擦得能照见人影", "whoTook": "是一九八六年春节拍的，我记得清楚，那晚饺子还没下锅"},
+            note: "相片是一九八六年春节拍的，大伯也在，只是小姑去县里进修了，桌上摆着刚蒸好的枣馒头。",
+          },
+        ],
+      },
+      {
+        id: "seed_oral_watchshop", iso: daysAgoIso(15, 16, 15), phi: 230, r: 0.46, kind: 'oral',
+        note: "青石板巷口老修表铺（爸爸 · 姑姑各自保留原话）", thumb: SEED_THUMBS.book,
+        scene: "巷口修表铺玻璃柜台", light: "微阴午后天光", subj: ["修表台", "铜放大镜", "皮表带"], abs: [], photo: "#627380",
+        draft: '',
+        final: `[爸爸 · ${dayOnly(15)} 口述] 那天落着春雨，我送去修的是上海牌机械表，老陈师傅夹着铜放大镜，镊子尖比针还稳。`,
+        oralStories: [
+          {
+            id: "os_watch_1",
+            speaker: "爸爸",
+            recordedAt: dayOnly(15),
+            answers: {"whoElse": "他一边修一边问你爷爷的身体，手上一刻不停", "vivid": "那天下着春雨，青石板泛着水光，我送去修的是上海牌机械表，玻璃柜台上有雨点味", "whoTook": "巷口修表的老陈师傅，戴铜放大镜的"},
+            note: "那天落着春雨，我送去修的是上海牌机械表，老陈师傅夹着铜放大镜，镊子尖比针还稳。",
+          },
+          {
+            id: "os_watch_2",
+            speaker: "姑姑",
+            recordedAt: dayOnly(14),
+            answers: {"whoElse": "他收钱只收一半，说熟人巷里巷外的不好意思多要", "vivid": "是深秋晴天，风大得很，送去配表带的是海鸥牌手表，皮子味混着表油味", "whoTook": "也是老陈师傅，配的牛皮表带，边角还给他打磨圆了"},
+            note: "深秋晴天风大，我拿海鸥牌手表去配皮表带，老陈师傅挑了半天皮子，还多送了根表针。",
+          },
+        ],
+      },
+      {
+        id: "seed_oral_autumnhill", iso: daysAgoIso(22, 15, 10), phi: 148, r: 0.41, kind: 'oral',
+        note: "重阳登高亭前合影（妈妈口述 · 待补其他人视角）", thumb: SEED_THUMBS.leaves,
+        scene: "城郊石亭石阶", light: "秋高气爽斜阳", subj: ["石亭", "茱萸枝", "帆布包"], abs: [], photo: "#9c6a3e",
+        draft: '',
+        final: `[妈妈 · ${dayOnly(22)} 口述] 那年重阳天特别高，我们爬到石亭前照了张相，帆布包里揣着煮鸡蛋，石阶上落满了黄叶。`,
+        oralStories: [
+          {
+            id: "os_hill_1",
+            speaker: "妈妈",
+            recordedAt: dayOnly(22),
+            answers: {"whoElse": "你外婆走不动石阶，就在亭子里看着包", "vivid": "石亭柱子边插了枝茱萸，帆布包里装的煮鸡蛋和月饼，风一吹满山黄叶响", "whoTook": "过路的一位老师帮我们按的快门"},
+            note: "那年重阳天特别高，我们爬到石亭前照了张相，帆布包里揣着煮鸡蛋，石阶上落满了黄叶。",
+          },
+        ],
+      },
+      {
+        id: "seed18", iso: daysAgoIso(0, 19, 40), phi: 310, r: 0.44, note: "一壶茶配一段散文", thumb: SEED_THUMBS.lamp,
+        scene: "书桌", light: "台灯暖光", subj: ["手冲茶", "散文集", "台灯"], abs: ["画面里没有人"], photo: "#6c7d78",
+        draft: "书桌上一壶手冲茶冒着热气，旁边摊开一本散文集，台灯的暖光落在纸页边缘。",
+        final: "晚上泡了一壶茶，随手翻开散文读了几页。灯光很暖，茶也刚好温热，这样的夜里什么都不想，只觉得踏实。",
+      },
+      {
+        id: "seed19", iso: daysAgoIso(7, 10, 25), phi: 48, r: 0.56, note: "周六清晨逛菜场", thumb: SEED_THUMBS.fruit,
+        scene: "菜场花摊", light: "上午自然光", subj: ["橙子", "雏菊", "水果摊"], abs: [], photo: "#c97b54",
+        draft: "周六上午的菜场，花摊边上摆着刚到的新鲜果蔬，橙子和雏菊挨在一起，颜色很鲜亮。",
+        final: "难得起个早去菜场，水果和花摆在一处，看着就高兴。买了几个橙子，顺手也带了一把雏菊回家。",
+      },
+      {
+        id: "seed20", iso: daysAgoIso(10, 18, 10), phi: 226, r: 0.52, note: "阵雨落在书店窗上", thumb: SEED_THUMBS.rain,
+        scene: "旧书店门口", light: "阴雨天散射光", subj: ["玻璃橱窗", "水珠", "旧书"], abs: ["画面里没有人"], photo: "#5e727c",
+        draft: "傍晚阵雨过后，旧书店的玻璃橱窗上挂着水珠，橱窗里旧书的封面在昏暗里显得模糊。",
+        final: "傍晚赶上一场阵雨，躲进书店的屋檐下。橱窗玻璃蒙着水珠，里面的旧书影影绰绰，反而有种安静的好看。",
+      },
+      {
+        id: "seed21", iso: daysAgoIso(11, 15, 35), phi: 145, r: 0.46, note: "翻阅城南旧地方志", thumb: SEED_THUMBS.book,
+        scene: "老图书馆", light: "午后窗光", subj: ["靠窗木桌", "地方志"], abs: [], photo: "#847b6a",
+        draft: "城南老图书馆里，靠窗的木桌上摊着一册地方志，午后的光从窗外斜斜地照在泛黄的书页上。",
+        final: "下午去城南的旧图书馆，翻了翻地方志。窗边的光斜斜落在纸页上，字迹已经发黄，读着旧时的街巷名，觉得时间慢了下来。",
+      },
+      {
+        id: "seed22", iso: daysAgoIso(13, 16, 50), phi: 56, r: 0.58, note: "满街落叶像下雨", thumb: SEED_THUMBS.leaves,
+        scene: "午后银杏道", light: "斜阳透叶", subj: ["单车", "银杏", "落叶"], abs: [], photo: "#b58645",
+        draft: "骑车穿过银杏道，叶子被风卷起，斜阳里金黄一片，我放慢速度不想错过。",
+        final: "今天骑车穿过银杏道，午后斜阳把满街叶子照成金色，一阵风卷起落叶纷纷扬扬落在车筐和肩上，我索性放慢速度，慢慢骑完了这条最漂亮的路。",
+      },
+      {
+        id: "seed23", iso: daysAgoIso(17, 14, 20), phi: 302, r: 0.41, note: "茶香混着旧唱片", thumb: SEED_THUMBS.tea,
+        scene: "社区老茶馆", light: "窗边柔光", subj: ["老茶馆", "黑胶", "热茶"], abs: [], photo: "#7b8a78",
+        draft: "老茶馆窗边喝热茶听黑胶，午后的声音都慢了下来。",
+        final: "下午躲进社区老茶馆，窗边位子有细细的柔光。老板换了张黑胶唱片，沙沙声混着茶香，我捧着热茶什么也没做，就这么听了一下午，整个人都松了下来。",
+      },
+      {
+        id: "seed24", iso: daysAgoIso(20, 21, 45), phi: 238, r: 0.59, note: "关东煮捂热了手", thumb: SEED_THUMBS.dinner,
+        scene: "冬夜便利店", light: "暖灯夜色", subj: ["便利店", "关东煮", "夜路"], abs: [], photo: "#4d5761",
+        draft: "冬夜在便利店买了热关东煮，捧着一路慢慢走回家。",
+        final: "冬夜快十点才出门买东西，在便利店挑了一杯热关东煮。捧着温热的杯子慢慢往家走，路灯下呼出的白气和萝卜的香气混在一起，这一段夜路走得格外踏实。",
+      },
+      {
+        id: "seed25", iso: daysAgoIso(26, 13, 15), phi: 152, r: 0.43, note: "猫在湿气里打盹", thumb: SEED_THUMBS.windowPlants,
+        scene: "雨后阳台", light: "湿润天光", subj: ["晾衣绳", "橘猫", "雨后"], abs: [], photo: "#7c9178",
+        draft: "雨后把衣服晾出去，橘猫蜷在盆栽边打盹，阳台很安静。",
+        final: "午后雨刚停，赶紧把积了几天的衣服晾上阳台。橘猫照旧蜷在窗边盆栽旁边打盹，空气里全是湿润的青草味，我蹲下来拍了一张，舍不得打破这份安静。",
+      },
     ];
 
     const list = specs.map((sp, i) => {
@@ -3179,6 +3312,9 @@
       const recOsm = list.find((r) => r.id === 'seed_oral_osmanthus');
       const recBridge = list.find((r) => r.id === 'seed_oral_bridge');
       const recRain = list.find((r) => r.id === 'seed1');
+      const recDump = list.find((r) => r.id === 'seed_oral_dumplings');
+      const recStar = list.find((r) => r.id === 'seed_oral_starlight');
+      const recSunset = list.find((r) => r.id === 'seed10');
       const cards = [];
       if (recOsm) {
         cards.push({
@@ -3236,6 +3372,62 @@
           ],
         });
       }
+      if (recDump) {
+        cards.push({
+          id: 'rc_seed_dumplings',
+          createdAt: new Date(Date.now() - 10800000).toISOString(),
+          query: '腊月灶台包冻饺子那天是什么馅？外面下雪了吗？',
+          corrections: [],
+          demo: false,
+          memoryId: recDump.id,
+          memoryDate: String(recDump.ts).slice(0, 10),
+          memoryTitle: '腊月灶台包冻饺子',
+          fingerprint: fpFor(recDump),
+          verdictStatus: 'matched',
+          resolutionNote: '奶奶记为腊月廿八下雪白菜猪肉馅，爸爸记为吹北风酸菜猪肉馅',
+          quotes: [
+            { clue: '天气与馅料', field: `oral:奶奶:${recDump.oralStories[0].recordedAt}`, quote: '腊月廿八外面飘着雪，大锅水刚滚起来，屋里热气把镜片都熏模糊了。', status: 'conflict' },
+            { clue: '天气与馅料', field: `oral:爸爸:${recDump.oralStories[1].recordedAt}`, quote: '我最记得那晚是酸菜馅，面皮擀得厚实，出锅蘸蒜泥香得很。', status: 'conflict' },
+          ],
+        });
+      }
+      if (recStar) {
+        cards.push({
+          id: 'rc_seed_starlight',
+          createdAt: new Date(Date.now() - 14400000).toISOString(),
+          query: '夏夜院子竹床乘凉那天停电了吗？吃西瓜还是喝绿豆汤？',
+          corrections: [],
+          demo: false,
+          memoryId: recStar.id,
+          memoryDate: String(recStar.ts).slice(0, 10),
+          memoryTitle: '夏夜院子竹床摇蒲扇看银河',
+          fingerprint: fpFor(recStar),
+          verdictStatus: 'matched',
+          resolutionNote: '外婆记为全巷停电啃冰西瓜，舅舅记为路灯亮着喝绿豆汤',
+          quotes: [
+            { clue: '停电与消暑食物', field: `oral:外婆:${recStar.oralStories[0].recordedAt}`, quote: "那年夏天巷里停电，我们都搬竹床到院子里，摇着蒲扇啃冰西瓜，我数星星数到银河都看清楚了。", status: 'conflict' },
+            { clue: '停电与消暑食物', field: `oral:舅舅:${recStar.oralStories[1].recordedAt}`, quote: "街口路灯其实一直亮着，我们喝的是老井湃的绿豆汤，躺在竹床上听外婆讲牛郎织女的故事。", status: 'conflict' },
+          ],
+        });
+      }
+      if (recSunset) {
+        cards.push({
+          id: 'rc_seed_sunset',
+          createdAt: new Date(Date.now() - 18000000).toISOString(),
+          query: '和小林在河边看晚霞是哪一天的记录？',
+          corrections: [],
+          demo: false,
+          memoryId: recSunset.id,
+          memoryDate: String(recSunset.ts).slice(0, 10),
+          memoryTitle: '和小林在河边看晚霞',
+          fingerprint: fpFor(recSunset),
+          verdictStatus: 'matched',
+          resolutionNote: '近期与老友同行黄昏河堤片段',
+          quotes: [
+            { clue: '河边晚霞', field: 'user_note', quote: '和小林在河边看晚霞', status: 'supported' },
+          ],
+        });
+      }
       if (cards.length) {
         localStorage.setItem('lumina_recall_cards_v1', JSON.stringify(cards));
       }
@@ -3244,7 +3436,7 @@
     resetRecallChat();
     window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'seed' } }));
     window.dispatchEvent(new CustomEvent('lumina:recall-cards-changed'));
-    toast('已放进 18 条示例（含 4 段家庭口述与 3 张可核验回忆卡）');
+    toast('已放进 30 条示例（含 8 段家庭口述与 6 张可核验回忆卡）');
     renderHome(); renderReview();
     if (S.archiveTab === 'analysis') renderAnalysis();
     else renderRecordsPane();
@@ -3420,7 +3612,7 @@
         if (act === 'cover') backToCover();
         if (act === 'seed') {
           if (window.LuminaSyncState && window.LuminaSyncState.enabled
-            && !confirm('载入示例会把 12 条示例记录同步到云端，继续？')) return;
+            && !confirm('载入示例会把 30 条示例记录同步到云端，继续？')) return;
           seed();
         }
         if (act === 'import') doImport();

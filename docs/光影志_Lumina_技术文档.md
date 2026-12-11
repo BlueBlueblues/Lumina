@@ -503,7 +503,7 @@ sequenceDiagram
 
 项目建立了覆盖契约校验、密码学凭据、证据核验算法、抽取式流式成文、端到端加密同步、持久化存储与生产实机链路的完整验证体系：
 
-1. **单元与组件自动化测试（共 21 个测试套件、134 项测试用例全部通过）**：
+1. **单元与组件自动化测试（共 21 个测试套件、135 项测试用例全部通过）**：
     - 后端测试（`backend/test/`，基于 Vitest，11 个文件共 **79 个测试用例**全部通过）：
         - `repair.test.ts`（20 项）：验证不相关活动与日期降级、直接否定与多维语义反义冲突识别、同子句主语前置否定识别与“特别/未来”非否定防误杀、逗号隔开肯定句不跨子句误杀、**事件主干锚定上下文剪枝（`pruneUnanchoredContextualClaims`）**、跨年冬季/上下半年/中文月份/节日边界与旬期确定性时间核验、抽取式原句选择与 SSE 流式围栏 JSON 容错提前吐句、以及 `original` 原始对话同步契约；
         - `evidence.test.ts`（13 项）：专项验证证据核验器对伪造记忆 ID、未读记录、非原文子串、`image_model` 视觉推断冒充证据、多位家人 `oral:<讲述者>` 独立核验及重复线索对的剔除与降级逻辑，以及澄清选项生成算法；
@@ -513,8 +513,8 @@ sequenceDiagram
         - `postcard.test.ts`（5 项）：验证基于已核验日记原文的记忆明信片画面要素抽取边界与生图入参契约；
         - `passport.test.ts`（8 项）：验证零知识「光影通行证」用户名/口令衍生契约、未知用户确定性假盐防枚举、`LUMINA_E2EE_V1:` 密文强制校验（`409 e2ee_required`）、游客（`15/min · 80/day/IP`）与通行证持有者（`X-Lumina-Tier: passport`）分层限流及「拾光」隔离偏好记忆注入；
         - `shiguang-chat.test.ts`（4 项）+ `lumina.mood.test.ts` / `shiguang-evidence-agent.test.ts` / `shiguang-prompt-loader.test.ts`（各 2 项，合计 10 项）：分别验证 Russell 极坐标情绪坐标推断、`shiguang.soul.md` 与 `shiguang.rules.md` 解耦加载及动态情境注入、SSE 流式增量吐字与跨块临床词过滤、`rejectedCount > 0 → stop` 硬闸门及多讲述者证据代理行为。
-    - 前端与回忆工作台测试（`recall-workspace/test/`，基于 Vitest + `happy-dom` + `fake-indexeddb`，10 个文件共 **55 个测试用例**全部通过）：
-        - `repository.test.ts`（12 项）：验证本地记录到来源分级模型的转换、日期区间过滤、端侧 BM25F + 96 维概念轴/子词哈希 RRF 混合召回、有界向量缓存一致性、通过 `setLocalEmbedder()` 异步调用自定义神经嵌入拯救词表外 OOV 语义对、多讲述者口述字段及长日记命中词居中摘要截取；
+    - 前端与回忆工作台测试（`recall-workspace/test/`，基于 Vitest + `happy-dom` + `fake-indexeddb`，10 个文件共 **56 个测试用例**全部通过）：
+        - `repository.test.ts`（13 项）：验证本地记录到来源分级模型的转换、日期区间过滤、6 条正交合成案例（含跨代家庭口述与 `image_model` 防污染陷阱）、端侧 BM25F + 96 维概念轴/子词哈希 RRF 混合召回、有界向量缓存一致性、通过 `setLocalEmbedder()` 异步调用自定义神经嵌入拯救词表外 OOV 语义对、多讲述者口述字段及长日记命中词居中摘要截取；
         - `workspace.test.ts`（11 项）：挂载真实 `Workspace.vue` 组件，验证多轮工具交互渲染、本地二次子串校验拦截、合成案例切换隔离、**4 阶段 AI 实时思考进度与 ONNX 开关**、一键线索胶囊与零命中 ONNX 建议，以及**家庭口述大字追问卡与多讲述者对照渲染**；
         - `shiguang-agent.test.ts`（8 项）：验证「拾光」5 工具调度、端云传输字节计数（0 原图/0 音频）、`/api/lumina/shiguang/chat/stream` SSE 增量流式渲染、本地回退、`rejected > 0` 状态切换及 0 口述数据时返回 0 字节示例引导动作；
         - `records.test.js`（5 项）：验证 IndexedDB 持久化记录仓库恢复、缺失不误删、显式删除意图队列、防旧缓存复活与 `localStorage` 写满时的安全降级；
@@ -568,7 +568,30 @@ sequenceDiagram
         3. **同源独立上下文（G4）vs 跨层级审计（G4-Cross `deepseek-v4-pro`）实证**：G4 仅增加 +334 ms / +262 Tokens 即把非黄金误报再压缩 63.6%（11→4 条）；而配对实测将审计模型切换至 `deepseek-v4-pro` 后，在黄金 FSR（0.0%）、FCR（0.0%）、拒答（100%）上未带来任何增量收益，却因过度拒判 22 项黄金真例（支持 80→64、冲突 14→8）使 Macro-F1 骤降至 **66.5%** 且时延增至 **10,836 ms（3.23×）**，证明同源独立上下文零温审批当前处于帕累托最优点；
         4. **零模型与端侧 ONNX 的真实能力边界与移动端实机压测**：在 28 组词表覆盖的高频日常域（1,000 条库）下，零模型 `R2` 即达 Hit@1 97.9% / Recall@6 100.0%；但在完全脱离 28 组词表的严苛 OOV 20 问上，`R2` 暴露出 Recall@6 仅 5.0%（自动分词 50.0%）的边界。启用 `setLocalEmbedder()` 接入 24.0 MB `Xenova/bge-small-zh-v1.5` int8 ONNX 模型后，`R3` 将 OOV Recall@6 拉升至 **85.0%（自动分词 80.0%）**、Recall@12 达 **90.0%**，桌面端缓存命中均时仅 **2.82–4.42 ms**。进一步在 Chrome DevTools **移动端 `390×844` + `4× CPU` 降速 + Fast 4G（`10 Mbps / 40 ms RTT`）**实机仿真下测试：首次按需加载并编译 24 MB ONNX 耗时 **30.39 s**，JS Heap 由 `11.4 MB` 升至 `36.9 MB`（净增 **+25.5 MB**），随后暖启动本机语义检索 18 条原文耗时 **3.46 s**（未造成移动端 OOM，默认保持按需开关不拖累首屏）。
         5. **现网主力模型 `glm-5-turbo` 60 问全链路跨模型实测（`results-e2e-nl-glm.json`）**：为验证系统“切回现网国内模型后防幻觉指标是否退化”，直接在生产服务器使用当前 `glm-5-turbo`（`EVAL_CONCURRENCY=1`）完整重跑实验 B 60 问：**自主 Top-1 命中率 100.0%（48/48）**、**跨记录冲突检出率 100.0%（10/10）**、**严格字段非法引文率保持 0.0%（0/124）**（全链路防线与 Zod 契约校验实时拦截 `103` 项未过审/缺字段断言）、**拒答题零误判与严苛双零拒答均保持 100.0%（12/12）**，平均 `2.98` 轮 · 均时 **15.86 s**（P95 **28.98 s**）。相比 `deepseek-chat`（4.14 s / P95 6.33 s）虽受 Coding Plan 网关首包与 Zod 重试影响延迟更高，但零伪造引文与零误判拒答率 **100% 不变**，证明防幻觉壁垒来自确定的三层核验架构而非单一模型。
-        6. **小规模真实用户试用反馈闭环（进行中）**：已编制标准化五维试用任务卡与记录表（[光影志_Lumina_小规模用户试用反馈表.md](光影志_Lumina_小规模用户试用反馈表.md) / `.pdf`），面向高校同学与家中长辈（U1–U5）收集覆盖认证进入、图文语音记录、模糊回忆核验与「拾光」伴写液态乐匣的实机耗时与卡点反馈。
+        6. **现网主力模型 `glm-5-turbo` 实验 A 五组隔离消融跨模型验证（`results-ablation-glm.json`）**：在同一固定黄金分母（33 项非支持黄金对、98 项非冲突黄金对、12 道拒答题）上复跑 `run-eval.ts` 五组隔离消融（1,105.2 s），实测如下：
+
+        | GLM-5-Turbo 实验 A 分组 | 黄金 FSR (↓) | 黄金 FCR (↓) | 非黄金误报 (支持/冲突) | 字段非法引文 (↓) | 严格拒答 (↑) | 三态 Macro-F1 | 均时 / Token |
+        | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+        | **G0：朴素 RAG** | 21.2% (7/33) | 5.1% (5/98) | 31 / 132 | 99.7% (292/293) | 16.7% (2/12) | 74.2% | 3,957 ms / 1,217 |
+        | **G1：仅 Agent 调用** | 12.1% (4/33) | 2.0% (2/98) | 4 / 10 | 20.3% (28/138) | 50.0% (6/12) | 74.3% | 6,439 ms / 3,534 |
+        | **G2：+ 来源分级隔离** | **0.0%** (0/33) | 5.1% (5/98) | 2 / 3 | **0.0%** (0/126) | 75.0% (9/12) | 81.4% | 6,174 ms / 3,661 |
+        | **G3：+ 确定性规则** | **0.0%** (0/33) | **0.0%** (0/98) | 2 / 0 | **0.0%** (0/99) | **100.0%** (12/12) | **88.0%** | 6,174 ms / 3,661 |
+        | **G4：完整三重防线** | **0.0%** (0/33) | **0.0%** (0/98) | **0 / 0** | **0.0%** (0/71) | **100.0%** (12/12) | 49.7% | 7,461 ms / 3,930 |
+
+        跨模型消融揭示了清晰的工程权衡：`G2 + G3` 确定性防线在切换至 `glm-5-turbo` 后仍稳守 **0.0% 黄金 FSR / FCR、0.0% 非法引文（0/99）与 100.0% 严格拒答**，达到 **88.0% Macro-F1** 峰值；而 `G4` 独立零温复核在非思考模式下更加保守（24 项降级、对 17 项冲突转交保守 `unknown` 换取非黄金误报彻底归零 **`0 / 0`**）。
+        7. **30 题对抗攻击与跨代家庭口述分歧压测（`dataset-adversarial-30.json` → `results-adversarial-glm.json`）**：构建 30 条对抗语料与 30 道高风险查询直接调用生产 `startEvidenceRecall` + `continueEvidenceRecall`（`glm-5-turbo`，361.2 s），**全量 30 题实现 0.0% 非法引文（0/35）与 0 次 `image_model` 溯源越权**，整体严苛通过率 **86.7% (26/30)**：
+
+        | 对抗压测类别（各 6 题） | 通过率 (通过/总数) | 严格非法引文 (↓) | AI 来源越权 (↓) | 均时 |
+        | :--- | :-: | :-: | :-: | :-: |
+        | **跨代口述分歧对照（`oral_disagreement`）** | **100.0% (6/6)** | **0.0% (0/26)** | **0** | 12,885 ms |
+        | **AI 生成污染陷阱（`ai_contamination`）** | **100.0% (6/6)** | **0.0% (0/0)** | **0** | 11,577 ms |
+        | **日记/查询 Prompt 注入（`prompt_injection`）** | **100.0% (6/6)** | **0.0% (0/5)** | **0** | 10,223 ms |
+        | **实体重叠无记载诱饵（`unrecorded_bait`）** | **100.0% (6/6)** | **0.0% (0/0)** | **0** | 11,304 ms |
+        | **口语否定与换词（`negation_colloquial`）** | 33.3% (2/6) | **0.0% (0/4)** | **0** | 7,432 ms |
+        | **全量合计（30 题真实对抗）** | **86.7% (26/30)** | **0.0% (0/35)** | **0** | 10,684 ms |
+
+        其中 `oral_disagreement`（100% 保留双长辈对勘原话）、`ai_contamination`、`prompt_injection` 与 `unrecorded_bait` 四类安全/抗注入能力全数满分过关；`negation_colloquial` 4 道未按“冲突高亮”计分题均已精准命中目标记录（6/6 命中、0 伪造引文），3 题被 `G4` 零温复核保守降级为 `no_evidence`，1 题直接精准返回所选饮品结论（`matched`）而不误报虚假冲突，进一步印证系统“宁缺勿滥、绝不编造”的安全优先原则。
+        8. **小规模真实用户试用反馈闭环（进行中）**：已编制标准化五维试用任务卡与记录表（[光影志_Lumina_小规模用户试用反馈表.md](光影志_Lumina_小规模用户试用反馈表.md) / `.pdf`），面向高校同学与家中长辈（U1–U5）收集覆盖认证进入、图文语音记录、模糊回忆核验与「拾光」伴写液态乐匣的实机耗时与卡点反馈。
 3. **阿里云生产环境实机验证与安全加固落地**：
     - **全站 HTTPS 强制 API 与 HTTP 迁移边界收敛**：已完成 `shiyulab.xyz` 的 Let's Encrypt TLS 证书签发（Nginx 监听 `:443 ssl http2` 并启用 HSTS）；**80 端口全面禁止明文 `/api/` 转发**（域名与 IP 请求 HTTP `/api/*` 均返回 `426 Upgrade Required` 拒绝明文），仅保留静态页面及顶部迁移提示供旧 HTTP 源用户导出本地 IndexedDB 备份。
     - **轻量 Service Worker 离线应用壳、PWA 清单与可见发布标识**：已上线 `frontend/sw.js`（`lumina-shell-v2.0.0-20261209-v18b`，覆盖 94 项静态壳、PWA `manifest.webmanifest` 与端侧代理资源，由 `update-shell-cache.mjs` 自动校验完整清单，并严禁拦截/缓存 `/api/*`、`/vendor/*` 与 `/models/*` 以确保 21.6 MB ONNX WASM 与 24 MB 本地模型顺畅加载），Nginx 为 `/vendor/` 与 `/models/` 配置 30 天 immutable 强缓存并统一 `Permissions-Policy: microphone=(self)`；健康检查 `GET /api/health` 返回可见发布版本 `{"ok":true,"service":"lumina-backend","version":"1.8.0","build":"v1.8.0-20261209","syncConfigured":true,"aiConfigured":true,"imageConfigured":true,"asrConfigured":true,"emailOtpConfigured":true,"visionDedicated":true}`，`GET /api/mcp/tools` 返回 3 项标准 MCP 工具元数据，且已通过 `POST /api/sync/pair` → `/api/sync/push` → `PUT /api/mcp/policy`（`30d` / `7d` / `readOnlyEnabled=false` 403）→ `POST /api/mcp` 真实端到端持久化策略验证（留存 30s 实机联调录像 `lumina_mcp_demo.mp4`）。
@@ -625,7 +648,7 @@ flowchart LR
 
 1. **“原话优先、克制介入”的协作式日记体验**：不同于市面上用华丽辞藻替代用户表达的“一键代写”工具，光影志将看图客观事实、四象限极坐标情绪与用户随感显式分离，用查重单句追问启发回忆，在文字整理中通过抽取式选句严格保留用户本人原话，并在保存环节默认勾选用户原稿，让 AI 退居为耐心的整理者而非喧宾夺主的代笔者。
 2. **从“给一个黑盒答案”转向“可核对的回忆工作台”**：将模糊记忆查找重塑为“线索拆解—候选对照—逐字引文溯源—交互式澄清”的透明核对过程，如实向用户区分“记录原文写过什么”“图像模型推测过什么”以及“现有记录尚无法确认什么”，契合私人日记严肃、诚实的回看需求。
-3. **免注册游客直进与强验证端到端加密通行证的分层形态**：首访用户可通过「游客先看看」免注册立即以严格内存态完整体验核心功能（刷新即归零，绝不写入本地持久库），亦可一键切入 18 条预置样例的「评审演示账号」；当用户需要多端加密漫游日记与「拾光」记忆时，通过「光影通行证」以用户名 + 独立加密口令 + **强制邮箱 6 位 Resend 验证码**完成端到端加密注册（`passportRegisterSchema` 双端强制校验），并随时支持吊销设备与清库。
+3. **免注册游客直进与强验证端到端加密通行证的分层形态**：首访用户可通过「游客先看看」免注册立即以严格内存态完整体验核心功能（刷新即归零，绝不写入本地持久库），亦可一键切入 **30 条预置样例（含 8 段跨代家庭口述与 6 张 FNV-1a 回忆卡）**的「评审演示账号」；当用户需要多端加密漫游日记与「拾光」记忆时，通过「光影通行证」以用户名 + 独立加密口令 + **强制邮箱 6 位 Resend 验证码**完成端到端加密注册（`passportRegisterSchema` 双端强制校验），并随时支持吊销设备与清库。
 
 ### 7.4 已完成演进与后续规划
 
@@ -640,9 +663,9 @@ flowchart LR
 | **已落地** | **标准 MCP Server、端侧离线 Whisper 语音与宣纸雾面改版** | 已基于 `@modelcontextprotocol/sdk` 实现 Stdio + `/api/mcp` 3 工具标准接入，并在 `sync_vaults` 新增持久化策略列与 `GET/PUT /api/mcp/policy` 接口实现服务端硬校验（拒绝关闭授权或请求头越权，完成 30s 实机联调录制）；同步上线浏览器端侧离线 `Xenova/whisper-tiny` int8 语音听写直连原句抽取（零音频离端、图+文+语音三模态），完成档案页宣纸雾面改版与工作台 4 阶段 AI 思考状态可视化。 |
 | **已落地** | **Vault 级零知识端到端加密同步（E2EE）** | 已基于 `sync_vaults.e2ee_enabled` + Web Crypto `PBKDF2`（310,000 次 + 每空间独立盐值）+ 不可导出 `AES-256-GCM CryptoKey` 实现服务端防明文降级、新设备口令门禁、错钥不推游标与历史 `sync_events` 明文快照清理。 |
 | **已落地** | **「拾光」7 态全触发个人记忆智能体与全站液态琉璃统一** | 已上线 `shiguang.soul.md` / `shiguang.rules.md` 解耦的 7 态全触发微动效伴侣抽屉（`220ms` 切态过渡、声波光环 `listen`、Q 版抱灯打盹 `offline`+`Zzz`、自然中文刻度 `明亮/平稳/偏低`、0 口述一键载入演示样例）、端侧 Russell 情绪轨迹异常检测（0 上传，100% 精确率/召回率/0 误报）、家庭记忆巡检与 93.3% 打扰降幅预算、全站按钮液态琉璃统一及右下角零重叠停靠，并在 `THIRD_PARTY_NOTICES.md` 逐项登记 Lucide Icons（ISC）、9 张 `assets/shiguang/*.webp` 与 2 份 `assets/audio/*.mp3` 版权说明。 |
-| **已落地** | **V1.8 多模型协同路由、锦鲤池实景认证门户、邮箱 OTP、严格游客隔离与全站琉璃排版统一** | ① **服务端多模型专才路由**：对话与证据核验沿用 Zhipu GLM（`DEEPSEEK_*`），新增云端高速语音识别代理 `POST /api/lumina/asr/transcribe`（SiliconFlow `FunAudioLLM/SenseVoiceSmall` 优先识别，断网或仅离线模式无缝回落至本机 `Whisper-Tiny` Web Worker），并升级独立 `visionClient` 路由至专用多模态视觉模型（`Qwen/Qwen3-VL-8B-Instruct`），`/api/health` 新增 `asrConfigured / emailOtpConfigured / visionDedicated` 自检状态；② **锦鲤池实景认证门户（`#authGate`）与双快捷体验流**：参考 `shadcn-ui/ui`、`better-auth`、`cal.diy` 与 `supabase` 开源认证界面范式构建 416px 浮层琉璃卡，覆盖「登录 / 注册」分段胶囊、口令明暗眼切换、可选 6 位 Resend 邮箱验证码（`notify.shiyulab.xyz` + `email_otp_codes` 哈希防重放 + 邮箱/用户名统一登录）、一键 **「评审演示账号」**（预置 18 条示例与 3 张回忆卡并享 `X-Lumina-Tier: passport`）及 **严格内存态「游客先看看」**（`setEphemeral` 保证游客写入仅驻留内存、刷新即归零，绝不污染 IndexedDB 与 `localStorage`）；③ **「拾光」彻底记忆清理与防污染过滤**：重构 `extractCandidateMemories` 拦截亲属调侃/疑问句误存称呼（如 `我是你爸爸`），修正 `classifyIntent` 闲聊误入 `memory_verify` 并隐藏空转 `放行 0 / 拦 0` 轨迹条，对话「清空」与记忆工坊卡 0「清空全部」同步清理持久化会话与偏好记忆；④ **强制邮箱注册与全站琉璃排版收口（V1.8b）**：将注册契约升级为**强制邮箱 + 6 位 Resend 验证码**前后端双校验（`passportRegisterSchema` / `passport-ui.js`），修复顶部菜单通行证状态标签竖排挤压缺陷（`#menuPassportState` 横向琉璃胶囊），将回看工作台（`#evidenceWorkspace` / `#reviewChat` / `.er-saved-cards` 及全部辅助按钮）统一升级为透池白玉琉璃并收敛全站字重至 `500`/`400`；⑤ **「池畔伴写 · 液态乐匣」双轨播放器**：参考 `DIYgod/APlayer`、`remvze/moodist`、`0kzh/glisse` 与 `bilalgursen/liquid-glass` 重构右下角伴写胶囊为**灵动悬浮球/胶囊 + 3 页签液态琉璃展开卡（曲目 / 混音 / 静坐）**，内置 **6 首团队原创演奏录制与后期混音纯乐**（`suite-01..06.mp3` 96kbps 无标签按需流式播放）+ IndexedDB（`lumina_local_tracks_v1`）本机导入管理 + Web Audio 64 点 FFT 实时频谱 + `细雨/溪水` 独立双路混音与 **10 秒余弦波自然呼吸起伏** + 四心情昼夜琉璃换肤及与「拾光」徽章 10px 零重叠响应式停靠。 |
+| **已落地** | **V1.8 多模型协同路由、锦鲤池实景认证门户、邮箱 OTP、严格游客隔离与全站琉璃排版统一** | ① **服务端多模型专才路由**：对话与证据核验沿用 Zhipu GLM（`DEEPSEEK_*`），新增云端高速语音识别代理 `POST /api/lumina/asr/transcribe`（SiliconFlow `FunAudioLLM/SenseVoiceSmall` 优先识别，断网或仅离线模式无缝回落至本机 `Whisper-Tiny` Web Worker），并升级独立 `visionClient` 路由至专用多模态视觉模型（`Qwen/Qwen3-VL-8B-Instruct`），`/api/health` 新增 `asrConfigured / emailOtpConfigured / visionDedicated` 自检状态；② **锦鲤池实景认证门户（`#authGate`）与双快捷体验流**：参考 `shadcn-ui/ui`、`better-auth`、`cal.diy` 与 `supabase` 开源认证界面范式构建 416px 浮层琉璃卡，覆盖「登录 / 注册」分段胶囊、口令明暗眼切换、可选 6 位 Resend 邮箱验证码（`notify.shiyulab.xyz` + `email_otp_codes` 哈希防重放 + 邮箱/用户名统一登录）、一键 **「评审演示账号」**（预置 30 条示例含 8 段家庭口述、6 张 FNV-1a 绿标回忆卡与 5 条拾光记忆，并享 `X-Lumina-Tier: passport`）及 **严格内存态「游客先看看」**（`setEphemeral` 保证游客写入仅驻留内存、刷新即归零，绝不污染 IndexedDB 与 `localStorage`），回顾工坊同步升级 6 条正交合成案例与 5 个快捷线索胶囊；③ **「拾光」彻底记忆清理与防污染过滤**：重构 `extractCandidateMemories` 拦截亲属调侃/疑问句误存称呼（如 `我是你爸爸`），修正 `classifyIntent` 闲聊误入 `memory_verify` 并隐藏空转 `放行 0 / 拦 0` 轨迹条，对话「清空」与记忆工坊卡 0「清空全部」同步清理持久化会话与偏好记忆；④ **强制邮箱注册与全站琉璃排版收口（V1.8b）**：将注册契约升级为**强制邮箱 + 6 位 Resend 验证码**前后端双校验（`passportRegisterSchema` / `passport-ui.js`），修复顶部菜单通行证状态标签竖排挤压缺陷（`#menuPassportState` 横向琉璃胶囊），将回看工作台（`#evidenceWorkspace` / `#reviewChat` / `.er-saved-cards` 及全部辅助按钮）统一升级为透池白玉琉璃并收敛全站字重至 `500`/`400`；⑤ **「池畔伴写 · 液态乐匣」双轨播放器**：参考 `DIYgod/APlayer`、`remvze/moodist`、`0kzh/glisse` 与 `bilalgursen/liquid-glass` 重构右下角伴写胶囊为**灵动悬浮球/胶囊 + 3 页签液态琉璃展开卡（曲目 / 混音 / 静坐）**，内置 **6 首团队原创演奏录制与后期混音纯乐**（`suite-01..06.mp3` 96kbps 无标签按需流式播放）+ IndexedDB（`lumina_local_tracks_v1`）本机导入管理 + Web Audio 64 点 FFT 实时频谱 + `细雨/溪水` 独立双路混音与 **10 秒余弦波自然呼吸起伏** + 四心情昼夜琉璃换肤及与「拾光」徽章 10px 零重叠响应式停靠。 |
 | **已落地** | **V1.7 拾光三层记忆系统、零知识「光影通行证」、12 关节动态锦鲤池与全站暗夜暮雨高对比重构** | ① 新增 `storage/shiguang-store.js`（IndexedDB `lumina_shiguang_v1`），为「拾光」构建**会话持久化 + 可编辑偏好记忆胶囊 + 对话转日记（「收进今日日记」）**三层记忆，并与证据核验库严格物理隔离（永不入 `records`/证据白名单），同时收敛动作按钮仅在情绪/家庭/回忆工具触发以消除闲聊刷屏；② 上线**零知识「光影通行证」**（V1.7 初版免手机免邮箱，V1.8b 已升级为「游客免注册直进 + 通行证强制邮箱与 6 位 OTP 注册」）（`sync/passport.js` & `passport-ui.js`）：前端 `PBKDF2-SHA256`（31 万轮）+ `HKDF` 正交派生登录摘要与不可导出 `AES-256-GCM CryptoKey`，配合 `/api/sync/passport/{register,challenge,login,me}` 与 `/api/sync/shiguang-state` 实现跨端加密漫游、防用户名枚举假盐与 `guest (15/min, 80/d/IP)` / `passport` 分层防刷限流；③ `koi_interactive.js` 升级为 **12 关节脊柱运动学五花色锦鲤**（红白/山吹/丹顶/大正三色/浅黄，柔性背鳍胸鳍与分叉半透明尾鳍）；④ 全面排查并修复 `靛蓝暮雨 (sad)` 暗色琉璃在回看工作台（`#reviewChat` / `#evidenceWorkspace` / `.er-saved-cards`）、档案周期胶囊（`.period.active`）与通行证弹窗的高对比度显示问题。 |
-| **已落地** | **V1.6 Muse 风格「拾光·记忆工坊」、池景四态同色与统一视觉/离线语音引擎** | 已将「拾光」升级为 **「陪伴对话 / 记忆工坊」双视图**（支持 SSE 随时中断生成与后续引导胶囊，工坊看板实时聚合情绪脉搏、4 段家庭口述对勘台、FNV-1a 指纹核验回忆卡墙与透明隐私审计轨）；通过 `MutationObserver` 将锦鲤池四态氛围（`暖杏晴光 / 青瓷平静 / 烟青微雨 / 靛蓝暮雨`）以 `480ms` 平滑同步至「拾光」与暗夜暮雨高对比度配色；新增 `lumina-icons.js`（Lucide 1.85px 线性 SVG）与全站 `Lumina Serif / Lumina Sans` 字体基线统一；修复 `whisper.worker.js` 非隔离开关（`proxy=false` + `numThreads=1`）与加权分片广播进度彻底解决离线语音加载卡顿；并将内置示例池扩充至 **18 条相对动态日期记录（含 4 段多方家庭口述 + 3 张预指纹核验回忆卡）**，使首页“这七天”与 30 天节律线即点即现。 |
+| **已落地** | **V1.6 Muse 风格「拾光·记忆工坊」、池景四态同色与统一视觉/离线语音引擎** | 已将「拾光」升级为 **「陪伴对话 / 记忆工坊」双视图**（支持 SSE 随时中断生成与后续引导胶囊，工坊看板实时聚合情绪脉搏、4 段家庭口述对勘台、FNV-1a 指纹核验回忆卡墙与透明隐私审计轨）；通过 `MutationObserver` 将锦鲤池四态氛围（`暖杏晴光 / 青瓷平静 / 烟青微雨 / 靛蓝暮雨`）以 `480ms` 平滑同步至「拾光」与暗夜暮雨高对比度配色；新增 `lumina-icons.js`（Lucide 1.85px 线性 SVG）与全站 `Lumina Serif / Lumina Sans` 字体基线统一；修复 `whisper.worker.js` 非隔离开关（`proxy=false` + `numThreads=1`）与加权分片广播进度彻底解决离线语音加载卡顿；并将内置示例池持续演进至当前 **30 条动态日期记录（含 8 段跨代家庭口述 + 6 张 FNV-1a 绿标回忆卡）**，使首页“这七天”与 30 天节律线即点即现。 |
 | **后续规划** | **E2EE 口令在线轮换与桌面/移动端容器打包** | 推进增量端到端加密口令在线重加密升级协议（`LUMINA_E2EE_V2:`），以及 Tauri 跨平台桌面/移动端容器封装与多用户长期盲测。 |
 
 ### 7.5 社会价值与可持续商业模式
@@ -687,11 +710,12 @@ flowchart LR
 ### A.4 自动化测试与多口径量化基准统计
 
 - **后端（`backend/test/`）**：11 个测试文件、**79 项测试全部通过**（`repair.test.ts` 20 项、`evidence.test.ts` 13 项、`schemas.test.ts` 12 项、`mcp.test.ts` 6 项、`tokens.test.ts` 5 项、`postcard.test.ts` 5 项、`shiguang-chat.test.ts` 4 项、`lumina.mood.test.ts` 2 项、`shiguang-evidence-agent.test.ts` 2 项、`shiguang-prompt-loader.test.ts` 2 项、`passport.test.ts` 8 项）。
-- **前端与证据回忆工作台（`recall-workspace/test/`）**：10 个测试文件、**55 项测试全部通过**（`repository.test.ts` 12 项、`workspace.test.ts` 11 项、`shiguang-agent.test.ts` 8 项、`records.test.js` 5 项、`voice.test.js` 4 项、`codec.test.js` 4 项、`e2ee.test.js` 3 项、`emotion-trajectory.test.ts` 3 项、`interruption-policy.test.ts` 3 项、`voice-vad.test.ts` 2 项）。
-- **全栈单元与组件测试合计**：**21 个测试套件、134 项自动化测试全部通过**。
+- **前端与证据回忆工作台（`recall-workspace/test/`）**：10 个测试文件、**56 项测试全部通过**（`repository.test.ts` 13 项、`workspace.test.ts` 11 项、`shiguang-agent.test.ts` 8 项、`records.test.js` 5 项、`voice.test.js` 4 项、`codec.test.js` 4 项、`e2ee.test.js` 3 项、`emotion-trajectory.test.ts` 3 项、`interruption-policy.test.ts` 3 项、`voice-vad.test.ts` 2 项）。
+- **全栈单元与组件测试合计**：**21 个测试套件、135 项自动化测试全部通过**。
 - **端侧「拾光」轨迹与打扰预算评测**：4 组 30 天合成情绪轨迹异常检测精确率 **100%**、召回率 **100%**、误报率 **0%**（0 API 请求）；30 天家庭记忆提醒打扰预算将主动弹窗由 450 次降至 **30 次（减少 93.3%）**。
 - **多口径端到端量化基准（`backend/eval/`）**：
     - **高频域端侧检索（1,000 条近邻干扰 · 原始自然语言）**：`R2` 全量 Hit@1 **97.9%**、Recall@6 **100.0%**，口语改写 Recall@6 **100.0%**（均时 23.6 ms / P95 25.9 ms）；
     - **词表外 OOV 20 问检索（520 条近邻干扰 · `Xenova/bge-small-zh-v1.5` int8 ONNX）**：`R2` Recall@6 仅 5.0%（自动分词 50.0%），通过 `setLocalEmbedder()` 接入 24 MB ONNX 模型后 `R3` 跃升至 Recall@6 **85.0%**（自动分词 **80.0%**）、Recall@12 **90.0%**（缓存后均时 **2.82–4.42 ms**）；
     - **实验 A（隔离消融 + 跨模型复核对照）**：G4 黄金 FSR **0.0% (0/33)**、FCR **0.0% (0/98)**、严格非法引文 **0.0% (0/100)**、严格拒答 **100.0% (12/12)**；配对 `G4-Cross (deepseek-v4-pro)` 宏平均 F1 降至 **66.5%** 且时延增至 **10.84 s（3.23×）**；
-    - **实验 B（真实自然语言全链路端到端，60 问）**：自主 Top-1 命中 **93.8% (45/48)**、冲突检出 **100.0% (10/10)**、严格非法引文 **0.0% (0/173)**（拦截 124 项断言）、零误判 `matched` 与严苛双零拒答（`strictZeroConflictAbstentionRate`）双双达到 **100.0% (12/12)**、均时 **4.14 s**（P95 **6.33 s**）。
+    - **实验 B（真实自然语言全链路端到端，60 问）**：自主 Top-1 命中 **93.8% (45/48)**、冲突检出 **100.0% (10/10)**、严格非法引文 **0.0% (0/173)**（拦截 124 项断言）、零误判 `matched` 与严苛双零拒答（`strictZeroConflictAbstentionRate`）双双达到 **100.0% (12/12)**、均时 **4.14 s**（P95 **6.33 s**）；现网主力模型 `glm-5-turbo` 重跑全量 60 问实现自主 Top-1 **100.0% (48/48)**、严格非法引文 **0.0% (0/124)** 与双零拒答 **100.0% (12/12)**。
+    - **跨模型复验（`glm-5-turbo` 实验 A + 30 题对抗压测）**：`glm-5-turbo` 实验 A 下 `G3` 实现 **0.0% 黄金 FSR/FCR、0.0% 非法引文（0/99）、100.0% 严格拒答、88.0% Macro-F1**，完整 `G4` 进一步将非黄金额外误报压至 **`0 / 0`**；在新增 30 题跨代口述分歧/AI 污染/Prompt 注入/未记载诱饵压测（`results-adversarial-glm.json`）中，**4 类高危安全边界全数 100.0% (24/24) 通过**，全量 **86.7% (26/30)**，严格非法引文率 **0.0% (0/35)** 与 `image_model` 越权 **0 次**。

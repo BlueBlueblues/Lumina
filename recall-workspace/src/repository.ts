@@ -280,5 +280,38 @@ export function demoMemories(): Memory[] {
     { id: "synthetic-rain", ts: `${year}-09-18T18:00:00+08:00`, note: "傍晚在河边看晚霞。刚坐下就下雨了，我在桥下等雨停。" },
     { id: "synthetic-friend", ts: `${year}-09-25T18:00:00+08:00`, note: "今天和小林去了河边看晚霞。全程晴天，没有下雨。我们沿河走回家。" },
     { id: "synthetic-coffee", ts: `${year}-10-02T14:00:00+08:00`, note: "下午和小林在咖啡店聊天，没有去河边。" },
+    {
+      id: "synthetic-oral-osmanthus",
+      ts: `${year}-10-15T15:30:00+08:00`,
+      kind: "oral",
+      note: "老宅院子桂花树下旧照口述",
+      oralStories: [
+        {
+          id: "syn-oral-1",
+          speaker: "外婆",
+          recordedAt: `${year}-10-15`,
+          answers: { whoTook: "舅舅拿海鸥胶片机拍的", vivid: "刚下过小雨，院子台阶上全是桂花" },
+          note: "桂花树下这张是舅舅拿海鸥胶片机拍的，那天刚下过小雨，院子台阶上全是桂花。",
+        },
+        {
+          id: "syn-oral-2",
+          speaker: "妈妈",
+          recordedAt: `${year}-10-16`,
+          answers: { whoTook: "爸爸拿相机拍的", vivid: "没下雨只是风大，你在石凳边笑得很开心" },
+          note: "我记得那天是爸爸拍的，没下雨只是风大，你在石凳边笑得很开心。",
+        },
+      ],
+    },
+    {
+      id: "synthetic-ai-trap",
+      ts: `${year}-10-20T21:00:00+08:00`,
+      note: "今晚一直待在书房整理旧信件，没有出门。",
+      draft: "画外AI猜测：窗外海边正在放烟花，很热闹",
+    },
+    {
+      id: "synthetic-bookstore",
+      ts: `${year}-11-03T16:10:00+08:00`,
+      note: "周末午后躲进巷口旧书店翻完半本散文集，老板娘端来一杯温热的陈皮茶。",
+    },
   ].map(toMemory);
 }

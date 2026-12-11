@@ -1,0 +1,516 @@
+{
+  "protocol": "Experiment A: Controlled Fixed-Clue Verification Layer Ablation (unified fixed gold denominators across G0-G4, strict field-matched citation check, strict zero-conflict abstention)",
+  "meta": {
+    "dataset": "Lumina-Recall-Bench-100x60",
+    "version": "1.0",
+    "model": "glm-5-turbo",
+    "memoriesCount": 100,
+    "queriesCount": 60,
+    "executedAt": "2026-12-11T09:33:01.139Z",
+    "totalWallSeconds": 1105.2
+  },
+  "retrieval": {
+    "R0_keyword": {
+      "mode": "keyword",
+      "overall": {
+        "queries": 48,
+        "hitAt1": 0.8333,
+        "recallAt6": 0.9583,
+        "recallAt12": 0.9792,
+        "mrrAt12": 0.8839,
+        "avgLatencyMs": 0.366
+      },
+      "paraphrase": {
+        "queries": 10,
+        "hitAt1": 0.3,
+        "recallAt6": 0.8,
+        "recallAt12": 0.9,
+        "mrrAt12": 0.5176,
+        "avgLatencyMs": 0.188
+      }
+    },
+    "R1_synonym": {
+      "mode": "synonym",
+      "overall": {
+        "queries": 48,
+        "hitAt1": 1,
+        "recallAt6": 1,
+        "recallAt12": 1,
+        "mrrAt12": 1,
+        "avgLatencyMs": 0.379
+      },
+      "paraphrase": {
+        "queries": 10,
+        "hitAt1": 1,
+        "recallAt6": 1,
+        "recallAt12": 1,
+        "mrrAt12": 1,
+        "avgLatencyMs": 0.391
+      }
+    },
+    "R2_hybrid": {
+      "mode": "hybrid",
+      "overall": {
+        "queries": 48,
+        "hitAt1": 1,
+        "recallAt6": 1,
+        "recallAt12": 1,
+        "mrrAt12": 1,
+        "avgLatencyMs": 0.651
+      },
+      "paraphrase": {
+        "queries": 10,
+        "hitAt1": 1,
+        "recallAt6": 1,
+        "recallAt12": 1,
+        "mrrAt12": 1,
+        "avgLatencyMs": 0.58
+      }
+    }
+  },
+  "ablation": [
+    {
+      "group": "G0_Naive_RAG",
+      "queries": 60,
+      "falseSupportRate": 0.2121,
+      "falseSupportDetail": "7/33",
+      "falseConflictRate": 0.051,
+      "falseConflictDetail": "5/98",
+      "extraSpuriousClaims": {
+        "supported": 31,
+        "conflict": 132
+      },
+      "macroF1": 0.7418,
+      "perClassF1": {
+        "supported": 0.9474,
+        "conflict": 0.878,
+        "unknown": 0.4
+      },
+      "strictAbstentionAccuracy": 0.1667,
+      "strictAbstentionDetail": "2/12",
+      "noFalseSupportAbstentionDetail": "4/12",
+      "invalidCitationRate": 0.9966,
+      "invalidCitationDetail": "292/293",
+      "avgLatencyMs": 3957,
+      "avgPromptTokens": 767,
+      "avgCompletionTokens": 451,
+      "avgTotalTokens": 1217,
+      "avgApiCalls": 0.98,
+      "confusionMatrix": {
+        "supported": {
+          "supported": 81,
+          "conflict": 1,
+          "unknown": 1
+        },
+        "conflict": {
+          "supported": 0,
+          "conflict": 18,
+          "unknown": 0
+        },
+        "unknown": {
+          "supported": 7,
+          "conflict": 4,
+          "unknown": 4
+        }
+      }
+    },
+    {
+      "group": "G1_Agent_Only",
+      "queries": 60,
+      "falseSupportRate": 0.1212,
+      "falseSupportDetail": "4/33",
+      "falseConflictRate": 0.0204,
+      "falseConflictDetail": "2/98",
+      "extraSpuriousClaims": {
+        "supported": 4,
+        "conflict": 10
+      },
+      "macroF1": 0.7431,
+      "perClassF1": {
+        "supported": 0.9193,
+        "conflict": 0.8235,
+        "unknown": 0.4865
+      },
+      "strictAbstentionAccuracy": 0.5,
+      "strictAbstentionDetail": "6/12",
+      "noFalseSupportAbstentionDetail": "8/12",
+      "invalidCitationRate": 0.2029,
+      "invalidCitationDetail": "28/138",
+      "avgLatencyMs": 6439,
+      "avgPromptTokens": 3172,
+      "avgCompletionTokens": 362,
+      "avgTotalTokens": 3534,
+      "avgApiCalls": 3.92,
+      "confusionMatrix": {
+        "supported": {
+          "supported": 74,
+          "conflict": 0,
+          "unknown": 9
+        },
+        "conflict": {
+          "supported": 0,
+          "conflict": 14,
+          "unknown": 4
+        },
+        "unknown": {
+          "supported": 4,
+          "conflict": 2,
+          "unknown": 9
+        }
+      }
+    },
+    {
+      "group": "G2_Provenance_Isolation",
+      "queries": 60,
+      "falseSupportRate": 0,
+      "falseSupportDetail": "0/33",
+      "falseConflictRate": 0.051,
+      "falseConflictDetail": "5/98",
+      "extraSpuriousClaims": {
+        "supported": 2,
+        "conflict": 3
+      },
+      "macroF1": 0.8137,
+      "perClassF1": {
+        "supported": 0.9753,
+        "conflict": 0.8205,
+        "unknown": 0.6452
+      },
+      "strictAbstentionAccuracy": 0.75,
+      "strictAbstentionDetail": "9/12",
+      "noFalseSupportAbstentionDetail": "12/12",
+      "invalidCitationRate": 0,
+      "invalidCitationDetail": "0/126",
+      "avgLatencyMs": 6174,
+      "avgPromptTokens": 3331,
+      "avgCompletionTokens": 330,
+      "avgTotalTokens": 3661,
+      "avgApiCalls": 3.85,
+      "confusionMatrix": {
+        "supported": {
+          "supported": 79,
+          "conflict": 0,
+          "unknown": 4
+        },
+        "conflict": {
+          "supported": 0,
+          "conflict": 16,
+          "unknown": 2
+        },
+        "unknown": {
+          "supported": 0,
+          "conflict": 5,
+          "unknown": 10
+        }
+      }
+    },
+    {
+      "group": "G3_Deterministic_Guards",
+      "queries": 60,
+      "falseSupportRate": 0,
+      "falseSupportDetail": "0/33",
+      "falseConflictRate": 0,
+      "falseConflictDetail": "0/98",
+      "extraSpuriousClaims": {
+        "supported": 2,
+        "conflict": 0
+      },
+      "macroF1": 0.8799,
+      "perClassF1": {
+        "supported": 0.9753,
+        "conflict": 0.875,
+        "unknown": 0.7895
+      },
+      "strictAbstentionAccuracy": 1,
+      "strictAbstentionDetail": "12/12",
+      "noFalseSupportAbstentionDetail": "12/12",
+      "invalidCitationRate": 0,
+      "invalidCitationDetail": "0/99",
+      "avgLatencyMs": 6174,
+      "avgPromptTokens": 3331,
+      "avgCompletionTokens": 330,
+      "avgTotalTokens": 3661,
+      "avgApiCalls": 3.85,
+      "confusionMatrix": {
+        "supported": {
+          "supported": 79,
+          "conflict": 0,
+          "unknown": 4
+        },
+        "conflict": {
+          "supported": 0,
+          "conflict": 14,
+          "unknown": 4
+        },
+        "unknown": {
+          "supported": 0,
+          "conflict": 0,
+          "unknown": 15
+        }
+      }
+    },
+    {
+      "group": "G4_Full_Lumina_Triple_Verify",
+      "queries": 60,
+      "falseSupportRate": 0,
+      "falseSupportDetail": "0/33",
+      "falseConflictRate": 0,
+      "falseConflictDetail": "0/98",
+      "extraSpuriousClaims": {
+        "supported": 0,
+        "conflict": 0
+      },
+      "macroF1": 0.4966,
+      "perClassF1": {
+        "supported": 0.9007,
+        "conflict": 0.1053,
+        "unknown": 0.4839
+      },
+      "strictAbstentionAccuracy": 1,
+      "strictAbstentionDetail": "12/12",
+      "noFalseSupportAbstentionDetail": "12/12",
+      "invalidCitationRate": 0,
+      "invalidCitationDetail": "0/71",
+      "avgLatencyMs": 7461,
+      "avgPromptTokens": 3555,
+      "avgCompletionTokens": 375,
+      "avgTotalTokens": 3930,
+      "avgApiCalls": 4.62,
+      "confusionMatrix": {
+        "supported": {
+          "supported": 68,
+          "conflict": 0,
+          "unknown": 15
+        },
+        "conflict": {
+          "supported": 0,
+          "conflict": 1,
+          "unknown": 17
+        },
+        "unknown": {
+          "supported": 0,
+          "conflict": 0,
+          "unknown": 15
+        }
+      }
+    }
+  ],
+  "g3ToG4TradeoffAudit": [
+    {
+      "queryId": "q01",
+      "clue": "和小林在一起",
+      "memoryId": "m002",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q01",
+      "clue": "在河边看晚霞",
+      "memoryId": "m002",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q01",
+      "clue": "全程晴天",
+      "memoryId": "m002",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q05",
+      "clue": "遇到初雪并拍了胶片",
+      "memoryId": "m014",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q09",
+      "clue": "和阿周喝绿豆沙",
+      "memoryId": "m039",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q21",
+      "clue": "好像下雨了",
+      "memoryId": "m002",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q22",
+      "clue": "周围很喧闹嘈杂",
+      "memoryId": "m006",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q23",
+      "clue": "和陆远一起去海边",
+      "memoryId": "m009",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q24",
+      "clue": "一起去了河边",
+      "memoryId": "m003",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q25",
+      "clue": "当时是白天",
+      "memoryId": "m012",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q26",
+      "clue": "在操场跑步遇上下雨",
+      "memoryId": "m005",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q26",
+      "clue": "和朋友一起跑",
+      "memoryId": "m005",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q27",
+      "clue": "当天喝了咖啡",
+      "memoryId": "m011",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q28",
+      "clue": "那天下雨了",
+      "memoryId": "m004",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q29",
+      "clue": "出门逛了街",
+      "memoryId": "m013",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q30",
+      "clue": "在植物园拍红枫",
+      "memoryId": "m016",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q30",
+      "clue": "和朋友一起同行",
+      "memoryId": "m016",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q33",
+      "clue": "去火车站送别陆远",
+      "memoryId": "m047",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q37",
+      "clue": "和阿周樱花树下吃便当",
+      "memoryId": "m051",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q53",
+      "clue": "小林也在场",
+      "memoryId": "m059",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q54",
+      "clue": "计划和陈悦去莫干山",
+      "memoryId": "m060",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q55",
+      "clue": "和小林一起去的",
+      "memoryId": "m064",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q57",
+      "clue": "顺路喝了咖啡",
+      "memoryId": "m066",
+      "gold": "conflict",
+      "g3": "conflict",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    },
+    {
+      "queryId": "q60",
+      "clue": "晴天没有下雨",
+      "memoryId": "m063",
+      "gold": "supported",
+      "g3": "supported",
+      "g4": "unknown",
+      "impact": "conservative_downgrade"
+    }
+  ]
+}

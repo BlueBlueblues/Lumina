@@ -292,6 +292,24 @@ async function seedDemoRecordsAndMemories() {
       enabled: true,
       source: "demo",
     });
+    await upsertMemory({
+      key: "常提老友",
+      value: "常和小林在河边看晚霞或去街角老店吃热汤面",
+      enabled: true,
+      source: "demo",
+    });
+    await upsertMemory({
+      key: "家族待补",
+      value: "凤凰牌二八大杠与重阳登高合影目前各只有一位长辈口述，周末适合继续补录",
+      enabled: true,
+      source: "demo",
+    });
+    await upsertMemory({
+      key: "夜间舒缓",
+      value: "加班或深夜疲惫时习惯开床头暖灯、听细雨白噪放松",
+      enabled: true,
+      source: "demo",
+    });
   }
   window.dispatchEvent(new CustomEvent("lumina:shiguang-changed"));
 }
