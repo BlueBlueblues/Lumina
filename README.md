@@ -39,7 +39,7 @@ Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.8.0-20261209 · RSS ~8
   └── 通行证与增量云同步（email_otp_codes 防重放 · Vault E2EE & mcp_* 策略 · shiguang_cipher）──▶ PostgreSQL 16
 ```
 
-> **关于端侧主站与回忆工作台的工程化分工说明**：系统核心回忆工作台（`recall-workspace/`，Vue 3 + TypeScript + Vite）与服务端（`backend/`，Fastify 5 + TypeScript + Zod）均采用严格 TypeScript 工程化构建并配备 137 项 Vitest 单测；主站入口壳（`frontend/index.html` 约 237 KB + 原生 ES Module）刻意保持零构建原生直出，配合 `sw.js` 89 项核心离线壳保障“首次加载后断网刷新零依赖秒开”。
+> **关于端侧主站与回忆工作台的工程化分工说明**：系统核心回忆工作台（`recall-workspace/`，Vue 3 + TypeScript + Vite）与服务端（`backend/`，Fastify 5 + TypeScript + Zod）均采用严格 TypeScript 工程化构建并配备 143 项 Vitest 单测；主站入口壳（`frontend/index.html` 约 237 KB + 原生 ES Module）刻意保持零构建原生直出，配合 `sw.js` 89 项核心离线壳保障“首次加载后断网刷新零依赖秒开”。
 
 | 数据类别 | 本地存储位置 | 临时经 AI 接口 | 进入云同步库 | 工程边界说明 |
 | :--- | :--- | :-: | :-: | :--- |
@@ -72,7 +72,7 @@ Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.8.0-20261209 · RSS ~8
    - 内置 6 首团队原创演奏录制与后期混音纯乐（`suite-01..06.mp3` 96kbps 按需流式点播，Nginx `1y immutable` 缓存避免重复回源流量、且不写入 `sw.js` 离线壳）+ IndexedDB 导入本机纯乐；独立「细雨」（联动池面雨丝）与「溪水」双路混音 + 10 秒余弦波自然呼吸起伏 + 4 组预设与静坐渐弱计时。
 5. **全模态商业成本账与全栈自动化测试**：
    - 核验（<¥0.005/次）+ 识图（~¥0.0015/张）+ SenseVoice/免费端侧 Whisper + MiniMax 生图（限月配额控风险）+ `immutable` 缓存音频，支撑 **¥12–18/月** Pro 订阅 **75%–82%** 综合毛利率；
-   - 自动化测试达 **后端 79 项（11 文件，含 `passport.test.ts` 8 项、`mcp.test.ts` 6 项）+ 前端与回忆工作台 58 项（10 文件）= 21 个测试套件、137 项全通过**。
+   - 自动化测试达 **后端 84 项（12 文件，含 `passport.test.ts` 8 项、`mcp.test.ts` 6 项、`tts.test.ts` 5 项）+ 前端与回忆工作台 59 项（10 文件）= 22 个测试套件、143 项全通过**。
 
 ---
 

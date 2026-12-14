@@ -6,6 +6,7 @@ import { closePool, isDatabaseConfigured } from "./database/connection.js";
 import { AppError } from "./lib/errors.js";
 import { deepSeek } from "./providers/deepseek.provider.js";
 import { isImageConfigured } from "./services/postcard.service.js";
+import { isTtsConfigured } from "./services/tts.service.js";
 import { aiRoutes } from "./routes/ai.routes.js";
 import { luminaRoutes } from "./routes/lumina.routes.js";
 import { syncRoutes } from "./routes/sync.routes.js";
@@ -32,7 +33,7 @@ await app.register(helmet, {
 
 await app.register(cors, {
   origin: corsOrigins.includes("*") ? true : corsOrigins,
-  exposedHeaders: ["X-Lumina-Tier", "Retry-After"],
+  exposedHeaders: ["X-Lumina-Tier", "Retry-After", "X-Lumina-Tts-Provider", "X-Lumina-Tts-Model"],
 });
 
 app.setNotFoundHandler((_request, reply) =>
@@ -84,6 +85,7 @@ app.get("/api/health", async () => ({
   aiConfigured: deepSeek.configured,
   imageConfigured: isImageConfigured(),
   asrConfigured: Boolean(config.ASR_API_KEY),
+  ttsConfigured: isTtsConfigured(),
   emailOtpConfigured: Boolean(config.RESEND_API_KEY),
   visionDedicated: Boolean(config.VISION_API_KEY && config.VISION_BASE_URL),
 }));

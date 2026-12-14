@@ -334,4 +334,44 @@ describe("evidence workspace interaction",()=>{
     delete (globalThis as Record<string, unknown>).__LUMINA_TRANSFORMERS_LOADER__;
   });
 
+
+  it("invokes window.LuminaTts.speak when clicking 听原文 on saved recall card", async () => {
+    window.localStorage.setItem(
+      "lumina_recall_cards_v1",
+      JSON.stringify([
+        {
+          id: "rc_tts_1",
+          createdAt: "2026-12-14T00:00:00Z",
+          query: "桂花树下合影",
+          corrections: [],
+          demo: true,
+          memoryId: "demo-1",
+          memoryDate: "2026-12-12",
+          memoryTitle: "桂花树下",
+          fingerprint: "fp1",
+          verdictStatus: "matched",
+          resolutionNote: "",
+          quotes: [{ clue: "桂花树", field: "user_note", quote: "那天刚下过小雨，院子台阶上全是桂花。", status: "supported" }],
+        },
+      ]),
+    );
+    const speakMock = vi.fn();
+    (window as unknown as Record<string, unknown>).LuminaTts = { speak: speakMock };
+    window.LuminaRecords = { list: () => [] };
+    mount();
+    await nextTick();
+    const ttsBtn = document.querySelector<HTMLButtonElement>("#erSavedCards .er-tts-btn");
+    expect(ttsBtn).not.toBeNull();
+    expect(ttsBtn?.textContent).toContain("听原文");
+    ttsBtn!.click();
+    expect(speakMock).toHaveBeenCalledTimes(1);
+    expect(speakMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "rc-rc_tts_1",
+        scene: "recall",
+      }),
+    );
+    expect(speakMock.mock.calls[0][0].text).toContain("那天刚下过小雨");
+    delete (window as unknown as Record<string, unknown>).LuminaTts;
+  });
 });

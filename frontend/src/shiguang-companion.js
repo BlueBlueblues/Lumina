@@ -666,10 +666,44 @@ function appendAgentTurn(res, { replaceId = null } = {}) {
     bubble.append(details);
   }
 
+  if (res.reply && String(res.reply).trim()) {
+    const foot = document.createElement("div");
+    foot.className = "sg-bubble-foot";
+    const ttsId = res.turnId || `sg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const speakBtn = document.createElement("button");
+    speakBtn.type = "button";
+    speakBtn.className = "sg-tts-btn";
+    speakBtn.dataset.ttsId = ttsId;
+    speakBtn.innerHTML = `<svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>朗读</span>`;
+    speakBtn.addEventListener("click", () => {
+      void window.LuminaTts?.speak?.({
+        id: ttsId,
+        text: res.reply,
+        scene: "shiguang",
+        forceOffline: effectiveMode() === "local",
+      });
+    });
+    foot.append(speakBtn);
+    bubble.append(foot);
+  }
+
   turn.append(bubble);
   threadEl.append(turn);
   scrollThreadBottom();
 }
+
+window.addEventListener("lumina:tts-state", (ev) => {
+  const { state: ttsState, id: activeTtsId } = ev?.detail || {};
+  threadEl.querySelectorAll(".sg-tts-btn").forEach((btn) => {
+    const isThis = btn.dataset.ttsId && btn.dataset.ttsId === activeTtsId && ttsState !== "idle";
+    btn.classList.toggle("is-playing", isThis && ttsState === "playing");
+    btn.classList.toggle("is-loading", isThis && ttsState === "loading");
+    const span = btn.querySelector("span");
+    if (span) {
+      span.textContent = !isThis ? "朗读" : ttsState === "loading" ? "合成中…" : "停止";
+    }
+  });
+});
 
 function render() {
   const next = state === "calm" && effectiveMode() === "local" ? "offline" : state;

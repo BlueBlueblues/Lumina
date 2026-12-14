@@ -94,6 +94,7 @@
   }
 
   const prefs = loadPrefs();
+  let duckFactor = 1;
   const state = {
     expanded: false,
     activeTab: prefs.activeTab,
@@ -342,14 +343,19 @@
     return token;
   }
 
+  function targetMusicGain() {
+    return clamp01(state.musicVol * duckFactor);
+  }
+
   function applyMusicVolumeImmediate() {
     if (!state.musicPlaying) return;
+    const target = targetMusicGain();
     if (musicWebAudioWired && musicGain && audioCtx) {
       const now = audioCtx.currentTime;
       musicGain.gain.cancelScheduledValues(now);
-      musicGain.gain.setTargetAtTime(state.musicVol, now, 0.04);
+      musicGain.gain.setTargetAtTime(target, now, 0.04);
     } else if (musicEl) {
-      musicEl.volume = state.musicVol;
+      musicEl.volume = target;
     }
   }
 
@@ -390,7 +396,7 @@
     if (musicWebAudioWired && musicGain && audioCtx) {
       musicGain.gain.setValueAtTime(0, audioCtx.currentTime);
     } else {
-      el.volume = state.musicVol;
+      el.volume = targetMusicGain();
     }
 
     renderTrackAndStage();
@@ -398,7 +404,7 @@
       await el.play();
       state.musicPlaying = true;
       state.musicLoading = false;
-      fadeMusicGain(state.musicVol, 0.25);
+      fadeMusicGain(targetMusicGain(), 0.25);
       updateMediaSessionMetadata(target);
     } catch {
       state.musicPlaying = false;
@@ -1520,6 +1526,17 @@
     }
     render();
   });
+
+  window.LuminaPoolside = {
+    setDucking(active) {
+      const next = active ? 0.24 : 1;
+      if (duckFactor === next) return;
+      duckFactor = next;
+      if (state.musicPlaying) {
+        fadeMusicGain(targetMusicGain(), 0.22);
+      }
+    },
+  };
 
   render();
 })();

@@ -4251,11 +4251,12 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
 <script>
 (() => {
-  let mcpP, voiceP, postP;
+  let mcpP, voiceP, postP, ttsP;
   const loadMcp = () => mcpP || (mcpP = import("./src/mcp-privacy-panel.js?v=20261208-v15"));
   const loadVoice = () => voiceP || (voiceP = import("./src/voice-input.js?v=20261209-v18"));
   const loadPost = () => postP || (postP = import("./src/postcard-ui.js?v=20261209-v18"));
-  const loadAllIdle = () => { void loadMcp(); void loadVoice(); void loadPost(); };
+  const loadTts = () => ttsP || (ttsP = import("./src/tts-player.js?v=20261214-tts1"));
+  const loadAllIdle = () => { void loadMcp(); void loadVoice(); void loadPost(); void loadTts(); };
   document.addEventListener("click", (e) => {
     const t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
@@ -4269,6 +4270,10 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
       if (!window.LuminaPostcard) void loadPost().then(() => { const b = document.getElementById("btnPostcard"); if (b && !document.querySelector(".lp-modal:not([hidden])")) b.click(); });
     } else if (t.closest(".hrow, .rrow, .calcell")) {
       void loadPost();
+    }
+    const ttsTrigger = t.closest(".sg-tts-btn, .er-tts-btn");
+    if (ttsTrigger && !window.LuminaTts) {
+      void loadTts().then(() => { ttsTrigger.click?.(); });
     }
   }, true);
   window.addEventListener("load", () => {

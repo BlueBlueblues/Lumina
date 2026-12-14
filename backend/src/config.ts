@@ -55,6 +55,16 @@ const envSchema = z.object({
   VISION_BASE_URL: optionalString,
   VISION_API_KEY: optionalString,
   VISION_MODEL: z.string().min(1).default("glm-5.3-flash"),
+
+  TTS_PRIMARY_PROVIDER: z.enum(["minimax", "openai", "disabled"]).default("minimax"),
+  TTS_PRIMARY_BASE_URL: optionalString,
+  TTS_PRIMARY_API_KEY: optionalString,
+  TTS_PRIMARY_MODEL: z.string().min(1).default("speech-2.6-turbo"),
+  TTS_PRIMARY_VOICE: z.string().min(1).default("female-shaonv"),
+  TTS_FALLBACK_BASE_URL: optionalString,
+  TTS_FALLBACK_API_KEY: optionalString,
+  TTS_FALLBACK_MODEL: z.string().min(1).default("FunAudioLLM/CosyVoice2-0.5B"),
+  TTS_FALLBACK_VOICE: z.string().min(1).default("FunAudioLLM/CosyVoice2-0.5B:claire"),
 });
 
 const parsed = envSchema.safeParse(process.env);

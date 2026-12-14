@@ -190,3 +190,11 @@ export const asrTranscribeRequestSchema = z.object({
 });
 
 export type AsrTranscribeRequest = z.infer<typeof asrTranscribeRequestSchema>;
+
+export const ttsSpeakRequestSchema = z.object({
+  text: z.string().trim().min(1, "请先提供要朗读的文字。").max(450, "单次语音播报最多支持 450 字。"),
+  scene: z.enum(["shiguang", "recall"]).default("shiguang"),
+  speed: z.coerce.number().min(0.75).max(1.3).default(0.98),
+});
+
+export type TtsSpeakRequest = z.infer<typeof ttsSpeakRequestSchema>;

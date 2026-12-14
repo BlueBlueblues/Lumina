@@ -12,8 +12,10 @@ import {
   luminaWriteRequestSchema,
   asrTranscribeRequestSchema,
   shiguangChatRequestSchema,
+  ttsSpeakRequestSchema,
 } from "../schemas/lumina.schema.js";
 import { transcribeCloudAudio } from "../services/asr.service.js";
+import { synthesizeSpeech } from "../services/tts.service.js";
 import { chatWithShiguang, streamChatWithShiguang } from "../services/shiguang-chat.service.js";
 import {
   inferLuminaMood,
@@ -103,6 +105,17 @@ export const luminaRoutes: FastifyPluginAsync = async (app) => {
   app.post("/asr/transcribe", { preHandler: rateLimit }, async (request) => {
     const input = parseWith(asrTranscribeRequestSchema, request.body, "asr transcribe");
     return transcribeCloudAudio(input);
+  });
+
+  app.post("/tts/speak", { preHandler: rateLimit }, async (request, reply) => {
+    const input = parseWith(ttsSpeakRequestSchema, request.body, "tts speak");
+    const out = await synthesizeSpeech(input);
+    return reply
+      .header("Content-Type", out.contentType)
+      .header("Cache-Control", "no-store")
+      .header("X-Lumina-Tts-Provider", out.provider)
+      .header("X-Lumina-Tts-Model", out.model)
+      .send(out.audio);
   });
 
   app.post("/infer-mood", { preHandler: rateLimit }, async (request) => {

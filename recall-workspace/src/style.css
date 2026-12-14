@@ -194,3 +194,9 @@
   #evidenceWorkspace .er-local-results { padding: 13px; }
   #evidenceWorkspace .er-workspace--large .er-compare-row { grid-template-columns: 1fr; }
 }
+
+#evidenceWorkspace .er-tts-btn.active {
+  border-color: rgba(24, 108, 92, 0.58);
+  color: #135a4b;
+  background: rgba(24, 108, 92, 0.12);
+}

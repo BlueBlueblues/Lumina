@@ -1615,3 +1615,50 @@ body.no-motion .shiguang .sg-stage-zzz span {
   color: #15202b;
   font-weight: 600;
 }
+
+.sg-bubble-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.sg-tts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: var(--sg-button);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.88), 0 2px 6px rgba(14, 34, 40, 0.06);
+  color: var(--sg-muted, #42595e);
+  font-size: 11.5px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.sg-tts-btn .lm-ico {
+  width: 13px;
+  height: 13px;
+}
+.sg-tts-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(201, 162, 94, 0.62);
+  color: var(--sg-ink, #172a2e);
+}
+.sg-tts-btn.is-playing,
+.sg-tts-btn.is-loading {
+  border-color: rgba(24, 108, 92, 0.56);
+  color: #135a4b;
+  font-weight: 500;
+}
+.shiguang[data-mood="sad"] .sg-tts-btn {
+  background: linear-gradient(160deg, rgba(34, 52, 72, 0.84) 0%, rgba(20, 34, 50, 0.76) 100%);
+  border-color: rgba(168, 198, 224, 0.28);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14), 0 4px 10px rgba(4, 10, 18, 0.28);
+  color: #dce9f5;
+}
+.shiguang[data-mood="sad"] .sg-tts-btn.is-playing,
+.shiguang[data-mood="sad"] .sg-tts-btn.is-loading {
+  border-color: rgba(244, 214, 150, 0.62);
+  color: #f6dfad;
+}
