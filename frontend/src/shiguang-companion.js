@@ -1464,6 +1464,15 @@ if (koiSceneEl && typeof MutationObserver === "function") {
 }
 syncPondMood();
 
+inputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    if (!busyTurn && inputEl.value.trim()) {
+      formEl.requestSubmit();
+    }
+  }
+});
+
 formEl.addEventListener("submit", (e) => {
   e.preventDefault();
   if (busyTurn) return;
@@ -1484,7 +1493,10 @@ const bindComposerVoice = () => {
   }
 };
 if (window.LuminaVoice) bindComposerVoice();
-else window.addEventListener("DOMContentLoaded", bindComposerVoice, { once: true });
+else {
+  window.addEventListener("DOMContentLoaded", bindComposerVoice, { once: true });
+  window.addEventListener("lumina:voice-ready", bindComposerVoice, { once: true });
+}
 
 if (new URLSearchParams(location.search).get("shiguang_debug") === "1") {
   const debug = document.createElement("div");

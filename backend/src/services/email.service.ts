@@ -60,10 +60,17 @@ export async function sendOtpEmail({
 
   if (!res.ok) {
     const msg = await res.text().catch(() => "");
+    if (res.status === 400 || res.status === 422) {
+      throw new AppError(
+        400,
+        "invalid_email",
+        "该邮箱地址无法接收验证码，请使用真实可用的个人邮箱（如 QQ / 163 / Gmail）。",
+      );
+    }
     throw new AppError(
       502,
       "email_send_failed",
-      `验证码邮件发送失败，请检查邮箱地址是否正确。（${res.status}${msg ? ": " + msg.slice(0, 80) : ""}）`,
+      `验证码邮件发送失败，请稍后重试。（${res.status}${msg ? ": " + msg.slice(0, 80) : ""}）`,
     );
   }
   const data = (await res.json().catch(() => ({}))) as { id?: string };

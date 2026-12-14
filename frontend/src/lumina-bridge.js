@@ -238,7 +238,7 @@ function errorMessage(error) {
   const code = error?.code;
   const messages = {
     sync_unavailable: "服务器尚未配置云同步数据库。",
-    ai_unavailable: "服务器尚未配置 DeepSeek API Key。",
+    ai_unavailable: "服务器尚未配置 AI 服务密钥。",
     unauthorized: "设备凭证缺失，请重新配对。",
     invalid_device_token: "设备凭证失效，请重新配对。",
     invalid_pairing_code: "配对码无效或已过期。",

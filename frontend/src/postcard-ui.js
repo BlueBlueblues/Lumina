@@ -171,14 +171,14 @@ function renderModal() {
   if (!target) return;
 
   const privacyNote =
-    `<p class="lp-privacy">隐私说明：日记原句与心情仅发给 DeepSeek 提炼自然与光影意象；` +
+    `<p class="lp-privacy">隐私说明：日记原句与心情仅发给云端对话模型提炼自然与光影意象；` +
     `发给 MiniMax 生图模型的只有下方你确认的纯视觉意象词，日记原句、老照片与录音均不发给生图模型。` +
     `生成的明信片仅存于本机 IndexedDB 衍生存储，不混入回忆检索与核验。</p>`;
 
   let bodyHtml = "";
 
   if (phase === "extracting") {
-    bodyHtml = `<div class="lp-status">正在请 DeepSeek 从这段记录提炼 2–4 个抽象自然与光影意象，供你确认…</div>`;
+    bodyHtml = `<div class="lp-status">正在请对话模型从这段记录提炼 2–4 个抽象自然与光影意象，供你确认…</div>`;
   } else if (phase === "generating") {
     bodyHtml = `<div class="lp-status">正在用 MiniMax 水彩模型绘制 4:3 情绪明信片（约 9–19 秒，请勿重复点击）…</div>`;
   } else if (phase === "error") {

@@ -2675,7 +2675,7 @@
       <button class="entry entry--photo" type="button" data-start="photo">
 
 
-        <span class="ph"><img src="/assets/5acf780c5578c42d9387.webp" alt="窗边的光"></span>
+        <span class="ph"><img src="/assets/5acf780c5578c42d9387.webp" alt="窗边的光" loading="lazy" decoding="async"></span>
 
 
         <span class="body">
@@ -3411,7 +3411,7 @@
           </div>
 
 
-          <em class="dropNote">原图只留本机、永不入云端同步库；开启 AI 观察时会临时转发 1280px 压缩图至 DeepSeek 提取客观要素（服务端不落盘）</em>
+          <em class="dropNote">原图只留本机、永不入云端同步库；开启 AI 观察时会临时转发 1280px 压缩图至视觉模型提取客观要素（服务端不落盘）</em>
 
 
         </div>
@@ -3601,6 +3601,7 @@
 
 
       </div>
+      <div class="stepNextHint" id="step3NextHint" hidden role="status"></div>
 
 
     </div>
@@ -3919,7 +3920,7 @@
     <div class="dsec" id="statusTitle">运行状态</div>
 
 
-    <p class="statusLead">本地优先，可选云同步；AI 由服务端 DeepSeek 提供，密钥不会进入前端</p>
+    <p class="statusLead">本地优先，可选云同步；AI 由服务端代理大模型提供，密钥不会进入前端</p>
 
 
     <ul class="statusList">
@@ -4241,16 +4242,41 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 }
 </script>
 <link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
-<script type="module" src="./src/mcp-privacy-panel.js?v=20261208-v15"></script>
 <script type="module" src="./src/lumina-icons.js?v=20261209-v17"></script>
-<script type="module" src="./src/voice-input.js?v=20261209-v18"></script>
 <link rel="stylesheet" href="./src/shiguang-companion.css?v=20261209-v18">
 <script type="module" src="./src/sync/passport-ui.js?v=20261209-v18b"></script>
 <script type="module" src="./src/shiguang-companion.js?v=20261209-v18"></script>
 <script defer src="./src/button-ui.js?v=20261209-v18b"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261208-lg2"></script>
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
-<script type="module" src="./src/postcard-ui.js?v=20261209-v18"></script>
+<script>
+(() => {
+  let mcpP, voiceP, postP;
+  const loadMcp = () => mcpP || (mcpP = import("./src/mcp-privacy-panel.js?v=20261208-v15"));
+  const loadVoice = () => voiceP || (voiceP = import("./src/voice-input.js?v=20261209-v18"));
+  const loadPost = () => postP || (postP = import("./src/postcard-ui.js?v=20261209-v18"));
+  const loadAllIdle = () => { void loadMcp(); void loadVoice(); void loadPost(); };
+  document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    if (t.closest("#menuMcpPrivacy")) {
+      if (!window.LuminaMcpPrivacy) void loadMcp().then(() => window.LuminaMcpPrivacy?.open?.());
+    } else if (t.closest("#menuBtn")) {
+      void loadMcp();
+    }
+    if (t.closest(".voiceBtn, .sg-mic-btn, #erVoiceBtn, #erRefineVoiceBtn")) void loadVoice();
+    if (t.closest("#btnPostcard")) {
+      if (!window.LuminaPostcard) void loadPost().then(() => { const b = document.getElementById("btnPostcard"); if (b && !document.querySelector(".lp-modal:not([hidden])")) b.click(); });
+    } else if (t.closest(".hrow, .rrow, .calcell")) {
+      void loadPost();
+    }
+  }, true);
+  window.addEventListener("load", () => {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(loadAllIdle, { timeout: 1400 });
+    else setTimeout(loadAllIdle, 700);
+  }, { once: true });
+})();
+</script>
 <link rel="stylesheet" href="./src/poolside-capsule.css?v=20261209-lgplayer1">
 <script defer src="./src/poolside-capsule.js?v=20261209-lgplayer1"></script>
 </body>

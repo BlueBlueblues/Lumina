@@ -32,6 +32,23 @@ export interface CardFreshnessReport {
 
 export const RECALL_CARDS_KEY = "lumina_recall_cards_v1";
 
+let ephemeralMode =
+  typeof window !== "undefined" &&
+  (() => {
+    try {
+      return window.sessionStorage.getItem("lumina_entry_mode") === "guest";
+    } catch {
+      return false;
+    }
+  })();
+let ephemeralCards: SavedRecallCard[] = [];
+
+export function setRecallCardsEphemeral(enabled: boolean): void {
+  ephemeralMode = Boolean(enabled);
+  ephemeralCards = [];
+  emitChanged();
+}
+
 function fnv1a32(input: string, seed = 0x811c9dc5): string {
   let h = seed >>> 0;
   for (let i = 0; i < input.length; i++) {
@@ -93,6 +110,9 @@ function emitChanged() {
 }
 
 export function listRecallCards(): SavedRecallCard[] {
+  if (ephemeralMode) {
+    return ephemeralCards.slice();
+  }
   try {
     const raw = window.localStorage.getItem(RECALL_CARDS_KEY);
     if (!raw) return [];
@@ -106,6 +126,11 @@ export function listRecallCards(): SavedRecallCard[] {
 export function saveRecallCard(card: SavedRecallCard): SavedRecallCard[] {
   const existing = listRecallCards().filter((item) => item.id !== card.id);
   const next = [card, ...existing].slice(0, 60);
+  if (ephemeralMode) {
+    ephemeralCards = next;
+    emitChanged();
+    return next;
+  }
   try {
     window.localStorage.setItem(RECALL_CARDS_KEY, JSON.stringify(next));
   } catch {
@@ -117,6 +142,11 @@ export function saveRecallCard(card: SavedRecallCard): SavedRecallCard[] {
 
 export function removeRecallCard(id: string): SavedRecallCard[] {
   const next = listRecallCards().filter((item) => item.id !== id);
+  if (ephemeralMode) {
+    ephemeralCards = next;
+    emitChanged();
+    return next;
+  }
   try {
     window.localStorage.setItem(RECALL_CARDS_KEY, JSON.stringify(next));
   } catch {
@@ -131,6 +161,7 @@ export function installRecallCardsGlobal(onOpenCard?: (card: SavedRecallCard) =>
     list: listRecallCards,
     save: saveRecallCard,
     remove: removeRecallCard,
+    setEphemeral: setRecallCardsEphemeral,
     computeMemoryFingerprint,
     checkFreshness: checkCardFreshness,
     openInRecall: (cardOrId: SavedRecallCard | string) => {

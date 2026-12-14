@@ -60,7 +60,6 @@ const CORE_SHELL = [
   "/src/agent/shiguang-agent.js",
   "/src/agent/shiguang-persona.js",
   "/src/archive-polish.css?v=20261207-v4",
-  "/src/ba-click-fx.js?v=1.3.15",
   "/src/button-ui.css?v=20261209-v18b",
   "/src/button-ui.js?v=20261209-v18b",
   "/src/click-effect.css?v=20261206-bafx1",
@@ -72,12 +71,10 @@ const CORE_SHELL = [
   "/src/lumina-bridge.js?v=20261209-v18",
   "/src/lumina-icons.js",
   "/src/lumina-icons.js?v=20261209-v17",
-  "/src/mcp-privacy-panel.js?v=20261208-v15",
   "/src/mood-wheel.js?v=20261207-v4",
   "/src/poolside-capsule.css?v=20261209-lgplayer1",
   "/src/poolside-capsule.js?v=20261209-lgplayer1",
   "/src/postcard-ui.css?v=20261209-v18",
-  "/src/postcard-ui.js?v=20261209-v18",
   "/src/providers/ai.provider.js",
   "/src/providers/api-client.js",
   "/src/recall/recall-engine.js",
@@ -96,8 +93,6 @@ const CORE_SHELL = [
   "/src/sync/passport-ui.js?v=20261209-v18b",
   "/src/sync/passport.js",
   "/src/sync/sync-engine.js",
-  "/src/voice-input.js?v=20261209-v18",
-  "/src/voice-vad.js",
   "/src/whisper.worker.js?v=20261208-vad"
 ];
 

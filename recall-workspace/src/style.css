@@ -167,9 +167,21 @@
 #evidenceWorkspace .er-local-record h4 { margin: 0; }
 #evidenceWorkspace .er-local-record p { white-space: pre-wrap; font-family: var(--serif, serif); font-size: 1.12em; }
 
-#evidenceWorkspace .er-workspace--large { font-size: 19px; }
-#evidenceWorkspace .er-workspace--large :is(.er-hint, .er-stage, .er-date, .er-tag, .er-matrix, .er-quick-pill, .er-quick-label, #er-data-note, .er-search-settings summary, .er-proof cite, .er-original summary) { font-size: 16px; }
-#evidenceWorkspace .er-workspace--large :is(h4, strong, textarea, input, .er-proof blockquote, .er-original p, .er-intro p, .er-query-head label) { font-size: 19px; }
+#evidenceWorkspace .er-reverify-note {
+  margin: 0 0 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(20, 134, 92, 0.10);
+  border: 1px solid rgba(20, 134, 92, 0.28);
+  color: #155c42;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+#evidenceWorkspace .er-workspace--large { font-size: 20px; line-height: 1.65; }
+#evidenceWorkspace .er-workspace--large :is(h2, .er-intro h2) { font-size: 32px; }
+#evidenceWorkspace .er-workspace--large :is(h3, .er-verdict h3, .er-panel h3, .er-saved-head h3) { font-size: 23px; line-height: 1.45; }
+#evidenceWorkspace .er-workspace--large :is(.er-hint, .er-stage, .er-date, .er-tag, .er-fresh-tag, .er-matrix, .er-quick-pill, .er-quick-label, #er-data-note, .er-search-settings summary, .er-proof cite, .er-original summary, .er-link, .er-reverify-note) { font-size: 17px; line-height: 1.55; }
+#evidenceWorkspace .er-workspace--large :is(h4, strong, textarea, input, .er-verdict p, .er-panel p, .er-clue, .er-memory, .er-proof blockquote, .er-original p, .er-intro p, .er-query-head label, .er-saved-query, .er-saved-note, .er-saved-quote, .er-primary) { font-size: 20px; line-height: 1.65; }
 #evidenceWorkspace .er-workspace--large .er-grid { grid-template-columns: 1fr; }
 #evidenceWorkspace .er-workspace--large .er-compare-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 

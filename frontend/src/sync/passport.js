@@ -173,6 +173,7 @@ export function tryAutoSyncShiguang(delayMs = 1500) {
 export async function enterGuestEphemeralMode() {
   writeSessionValue(ENTRY_MODE_KEY, "guest");
   writeSessionValue(DEMO_TOKEN_KEY, null);
+  window.LuminaRecallCards?.setEphemeral?.(true);
   await setShiguangEphemeral(true);
   await recordsRepository.setEphemeral(true, { resetCache: true });
   window.LuminaUI?.refresh?.();
@@ -183,101 +184,34 @@ export async function enterGuestEphemeralMode() {
   );
 }
 
-function seedDemoRecallCardsIfEmpty() {
-  try {
-    const raw = localStorage.getItem(RECALL_CARDS_KEY);
-    const existing = raw ? JSON.parse(raw) : [];
-    if (Array.isArray(existing) && existing.length >= 3) return;
-    const year = new Date().getFullYear() - 1;
-    const nowIso = new Date().toISOString();
-    const demoCards = [
-      {
-        id: "demo_card_rain",
-        createdAt: nowIso,
-        query: "傍晚去河边看晚霞到底有没有下雨？",
-        corrections: ["先查去年秋天的黄昏记录，核对当时天气原文"],
-        demo: true,
-        memoryId: "synthetic-rain",
-        memoryDate: `${year}-09-18`,
-        memoryTitle: "傍晚在河边看晚霞。刚坐下就下雨了",
-        fingerprint: "demo-seed-rain-v18",
-        verdictStatus: "matched",
-        resolutionNote: "按原文确认：去年 9 月 18 日刚坐下就下雨了，在桥下等雨停。",
-        quotes: [
-          {
-            clue: "看晚霞下雨",
-            field: "user_note",
-            quote: "傍晚在河边看晚霞。刚坐下就下雨了，我在桥下等雨停。",
-            status: "supported",
-          },
-        ],
-      },
-      {
-        id: "demo_card_friend",
-        createdAt: nowIso,
-        query: "和小林去河边那天是不是晴天？",
-        corrections: ["区分独处那晚与小林同游那天的天气描述"],
-        demo: true,
-        memoryId: "synthetic-friend",
-        memoryDate: `${year}-09-25`,
-        memoryTitle: "今天和小林去了河边看晚霞",
-        fingerprint: "demo-seed-friend-v18",
-        verdictStatus: "matched",
-        resolutionNote: "原文印证：与小林同行那天全程晴天，没有下雨，沿河走回家。",
-        quotes: [
-          {
-            clue: "小林看晚霞",
-            field: "user_note",
-            quote: "今天和小林去了河边看晚霞。全程晴天，没有下雨。我们沿河走回家。",
-            status: "supported",
-          },
-        ],
-      },
-      {
-        id: "demo_card_coffee",
-        createdAt: nowIso,
-        query: "去年十月初我和小林是在河边还是咖啡店？",
-        corrections: ["核对十月初约会地点，不把九月河边混进来"],
-        demo: true,
-        memoryId: "synthetic-coffee",
-        memoryDate: `${year}-10-02`,
-        memoryTitle: "下午和小林在咖啡店聊天",
-        fingerprint: "demo-seed-coffee-v18",
-        verdictStatus: "matched",
-        resolutionNote: "原文明确记着是在咖啡店聊天，没有去河边。",
-        quotes: [
-          {
-            clue: "咖啡店",
-            field: "user_note",
-            quote: "下午和小林在咖啡店聊天，没有去河边。",
-            status: "supported",
-          },
-        ],
-      },
-    ];
-    localStorage.setItem(RECALL_CARDS_KEY, JSON.stringify(demoCards));
-    window.dispatchEvent(new CustomEvent("lumina:recall-cards-changed"));
-  } catch {}
-}
-
 async function seedDemoRecordsAndMemories() {
-  if (recordsRepository.list().length === 0) {
-    const loadBtn = document.getElementById("loadDemo");
-    if (loadBtn) {
-      await new Promise((resolve) => {
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          resolve();
-        };
-        window.addEventListener("lumina:records-changed", finish, { once: true });
-        loadBtn.click();
-        setTimeout(finish, 900);
-      });
+  window.LuminaRecallCards?.setEphemeral?.(false);
+  let hasRealCards = false;
+  try {
+    const rawCards = JSON.parse(localStorage.getItem(RECALL_CARDS_KEY) || "[]");
+    hasRealCards = Array.isArray(rawCards) && rawCards.some((c) => typeof c?.id === "string" && c.id.startsWith("rc_seed_"));
+  } catch {}
+  if (recordsRepository.list().length === 0 || !hasRealCards) {
+    if (typeof window.LuminaSeedDemo === "function") {
+      await window.LuminaSeedDemo();
+    } else {
+      const loadBtn = document.getElementById("loadDemo");
+      if (loadBtn) {
+        await new Promise((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          window.addEventListener("lumina:records-changed", finish, { once: true });
+          loadBtn.click();
+          setTimeout(finish, 2500);
+        });
+      }
     }
   }
-  seedDemoRecallCardsIfEmpty();
+  window.dispatchEvent(new CustomEvent("lumina:recall-cards-changed"));
   const mems = await listMemories();
   if (mems.length === 0) {
     await upsertMemory({
@@ -318,6 +252,7 @@ export async function startDemoAccountSession() {
   const res = await syncApi.passportDemoSession();
   writeSessionValue(ENTRY_MODE_KEY, "demo");
   writeSessionValue(DEMO_TOKEN_KEY, res.demoToken);
+  window.LuminaRecallCards?.setEphemeral?.(false);
   await setShiguangEphemeral(false);
   await recordsRepository.setEphemeral(false, { resetCache: false });
   await seedDemoRecordsAndMemories();
@@ -350,6 +285,7 @@ export async function registerPassportAccount({
   }
   if (cleanPass.length < 8) throw new Error("为保证加密强度，口令请至少输入 8 位。");
 
+  window.LuminaRecallCards?.setEphemeral?.(false);
   await setShiguangEphemeral(false);
   await recordsRepository.setEphemeral(false, { resetCache: false });
 
@@ -408,6 +344,7 @@ export async function loginPassportAccount({
   const cleanPass = String(passphrase ?? "");
   if (!cleanUser || !cleanPass) throw new Error("请输入用户名/邮箱和口令。");
 
+  window.LuminaRecallCards?.setEphemeral?.(false);
   await setShiguangEphemeral(false);
   await recordsRepository.setEphemeral(false, { resetCache: false });
 

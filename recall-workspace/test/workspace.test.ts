@@ -2,7 +2,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, nextTick, type App } from "vue";
 import Workspace from "../src/Workspace.vue";
-import { checkCardFreshness, computeMemoryFingerprint, type SavedRecallCard } from "../src/recall-cards";
+import {
+  checkCardFreshness,
+  computeMemoryFingerprint,
+  listRecallCards,
+  saveRecallCard,
+  setRecallCardsEphemeral,
+  type SavedRecallCard,
+} from "../src/recall-cards";
+import { cancelBrowserOnnxEmbedder, enableBrowserOnnxEmbedder, resetBrowserOnnxEmbedderCache } from "../src/onnx-embedder";
 let app: App | undefined;
 function mount() { document.body.innerHTML = '<div id="test-root"></div>'; app=createApp(Workspace);app.mount(document.querySelector("#test-root")!); }
 afterEach(()=>{app?.unmount();vi.unstubAllGlobals();delete window.LuminaRecords;window.localStorage.clear();});
@@ -125,14 +133,12 @@ describe("evidence workspace interaction",()=>{
     window.LuminaRecords = {
       list: () => [{ id: "hl-1", ts: "2025-10-03T19:00:00+08:00", note: "晚上在阳台吹风，听到楼下有人弹吉他。" }],
     };
-    let callNum = 0;
     const fetcher = vi.fn(async (_url: unknown, init: RequestInit) => {
       const body = JSON.parse(String(init.body));
-      callNum += 1;
-      if (callNum === 1 && body.query) {
+      if (body.query && String(body.query).includes("阳台弹吉他")) {
         return new Response(JSON.stringify({ sessionId: "s-hl", phase: "tools", calls: [{ id: "t1", name: "get_memory", args: { id: "hl-1" } }] }), { status: 200 });
       }
-      if (callNum === 2) {
+      if (body.sessionId === "s-hl") {
         return new Response(JSON.stringify({
           phase: "done",
           result: {
@@ -146,9 +152,15 @@ describe("evidence workspace interaction",()=>{
           },
         }), { status: 200 });
       }
+      if (body.query && String(body.query).includes("去滑雪")) {
+        return new Response(JSON.stringify({
+          phase: "done",
+          result: { clues: [{ id: "q2", text: "滑雪" }], comparisons: [], candidates: [], status: "no_match", clarification: null, rejected: 0, checkedQuotes: 0 },
+        }), { status: 200 });
+      }
       return new Response(JSON.stringify({
         phase: "done",
-        result: { clues: [{ id: "q2", text: "滑雪" }], comparisons: [], candidates: [], status: "no_match", clarification: null, rejected: 0, checkedQuotes: 0 },
+        result: { clues: [{ id: "q0", text: String(body.query || "示例") }], comparisons: [], candidates: [], status: "no_evidence", clarification: null, rejected: 0, checkedQuotes: 0 },
       }), { status: 200 });
     });
     vi.stubGlobal("fetch", fetcher);
@@ -158,6 +170,8 @@ describe("evidence workspace interaction",()=>{
     pill.click();
     await nextTick();
     expect(document.querySelector<HTMLTextAreaElement>("#er-query")!.value.length).toBeGreaterThan(3);
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(document.querySelector<HTMLButtonElement>(".er-primary")?.disabled).toBe(false));
 
     input("#er-query", "阳台弹吉他");
     await nextTick();
@@ -262,6 +276,62 @@ describe("evidence workspace interaction",()=>{
     liveText = "和小林去了图书馆。";
     window.dispatchEvent(new CustomEvent("lumina:records-changed"));
     await vi.waitFor(() => expect(document.querySelector(".er-fresh-tag")?.getAttribute("data-state")).toBe("modified"));
+  });
+
+  it("isolates guest recall cards strictly in RAM without touching localStorage", () => {
+    window.localStorage.setItem("lumina_recall_cards_v1", JSON.stringify([{ id: "persisted_1" }]));
+    setRecallCardsEphemeral(true);
+    expect(listRecallCards()).toEqual([]);
+    saveRecallCard({
+      id: "guest_1",
+      createdAt: "2026-12-13T00:00:00Z",
+      query: "游客线索",
+      corrections: [],
+      demo: false,
+      memoryId: "g1",
+      memoryDate: "2026-12-13",
+      memoryTitle: "游客记录",
+      fingerprint: "fp1",
+      verdictStatus: "matched",
+      resolutionNote: "",
+      quotes: [],
+    });
+    expect(listRecallCards().map((c) => c.id)).toEqual(["guest_1"]);
+    expect(window.localStorage.getItem("lumina_recall_cards_v1")).toContain("persisted_1");
+    setRecallCardsEphemeral(false);
+    expect(listRecallCards().map((c) => c.id)).toEqual(["persisted_1"]);
+  });
+
+  it("toggles large text mode class and supports cancelling in-flight ONNX model load", async () => {
+    window.LuminaRecords = { list: () => [{ id: "lt1", note: "测试大字模式" }] };
+    mount();
+    const readerBtn = document.querySelector<HTMLButtonElement>(".er-reader")!;
+    readerBtn.click();
+    await nextTick();
+    expect(document.querySelector(".er-workspace--large")).not.toBeNull();
+
+    resetBrowserOnnxEmbedderCache();
+    let releasePipeline!: () => void;
+    const seenPct: number[] = [];
+    (globalThis as Record<string, unknown>).__LUMINA_TRANSFORMERS_LOADER__ = async () => ({
+      env: {},
+      pipeline: (_task: string, _model: string, opts?: { progress_callback?: (i: { file?: string; progress?: number }) => void }) =>
+        new Promise((resolve) => {
+          opts?.progress_callback?.({ file: "tokenizer.json", progress: 100 });
+          opts?.progress_callback?.({ file: "model_quantized.onnx", progress: 10 });
+          opts?.progress_callback?.({ file: "model_quantized.onnx", progress: 50 });
+          releasePipeline = () => resolve(async () => ({ data: new Float32Array([1, 0]) }));
+        }),
+    });
+    const loadPromise = enableBrowserOnnxEmbedder((pct) => seenPct.push(pct));
+    await new Promise((r) => setTimeout(r, 15));
+    for (let i = 1; i < seenPct.length; i++) {
+      expect(seenPct[i]).toBeGreaterThanOrEqual(seenPct[i - 1]);
+    }
+    cancelBrowserOnnxEmbedder();
+    releasePipeline?.();
+    await expect(loadPromise).rejects.toThrow("已取消");
+    delete (globalThis as Record<string, unknown>).__LUMINA_TRANSFORMERS_LOADER__;
   });
 
 });

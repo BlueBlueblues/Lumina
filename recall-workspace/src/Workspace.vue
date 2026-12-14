@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { demoMemories, memoryRepository, searchMemoriesAsync, type Memory, type SearchArgs } from "./repository";
-import { disableBrowserOnnxEmbedder, enableBrowserOnnxEmbedder } from "./onnx-embedder";
+import { cancelBrowserOnnxEmbedder, disableBrowserOnnxEmbedder, enableBrowserOnnxEmbedder } from "./onnx-embedder";
 import type { CompanionPayload, State, TraceStatus } from "./companion";
 import {
   checkCardFreshness,
@@ -72,6 +72,8 @@ const freshnessMap = ref<Record<string, CardFreshnessReport>>({});
 const resolutionNote = ref("");
 const cardSavedNote = ref("");
 const lastSavedCard = ref<SavedRecallCard | null>(null);
+const reverifyingCardId = ref<string | null>(null);
+const reverifyBanner = ref("");
 let runId = 0;
 
 function companionCloud(state: State, { accepted = 0, rejected = 0, actions, message }:
@@ -170,6 +172,7 @@ function applyQuickClue(item: { text: string; switchDemo?: boolean }) {
   void nextTick(() => {
     document.getElementById("er-query")?.focus();
   });
+  void (isOnline.value ? run(false) : findLocal());
 }
 
 function openDemoFromHome() {
@@ -263,6 +266,15 @@ async function enableOnnxAndRerun() {
   }
 }
 
+function cancelOnnx() {
+  if (!onnxLoading.value) return;
+  cancelBrowserOnnxEmbedder();
+  onnxLoading.value = false;
+  onnxEnabled.value = false;
+  onnxProgress.value = 0;
+  onnxNote.value = "已取消 ONNX 模型加载，继续使用本机极速检索（BM25F + 96 维概念轴）。";
+}
+
 async function toggleOnnx() {
   if (busy.value || onnxLoading.value) return;
   if (onnxEnabled.value) {
@@ -277,13 +289,20 @@ async function toggleOnnx() {
   onnxNote.value = "正在准备端侧 ONNX 语义增强模型（~24 MB）…";
   try {
     await enableBrowserOnnxEmbedder((pct, msg) => {
+      if (!onnxLoading.value) return;
       onnxProgress.value = pct;
       onnxNote.value = msg;
     });
     onnxEnabled.value = true;
   } catch (err) {
     onnxEnabled.value = false;
-    onnxNote.value = `${err instanceof Error ? err.message : "ONNX 模型加载失败"}（已自动保留 BM25F + 96 维检索）。`;
+    if (err instanceof DOMException && err.name === "AbortError") {
+      if (!onnxNote.value.includes("已取消")) {
+        onnxNote.value = "已取消 ONNX 模型加载，继续使用本机极速检索（BM25F + 96 维概念轴）。";
+      }
+    } else {
+      onnxNote.value = `${err instanceof Error ? err.message : "ONNX 模型加载失败"}（已自动保留 BM25F + 96 维检索）。`;
+    }
   } finally {
     onnxLoading.value = false;
   }
@@ -419,8 +438,11 @@ function reopenSavedCard(card: SavedRecallCard) {
   if (demo.value !== card.demo) {
     setDemo(card.demo);
   }
+  reverifyingCardId.value = card.id;
+  reverifyBanner.value = "";
   query.value = card.query;
   corrections.value = [...card.corrections];
+  document.getElementById("er-query")?.scrollIntoView?.({ behavior: "smooth", block: "center" });
   void run(true);
 }
 
@@ -579,6 +601,32 @@ async function run(keepCorrections = false) {
     result.value = step.result;
     snapshot.value = rows.map((row) => currentRows.get(row.id) ?? row);
     selected.value = step.result.candidates[0]?.memoryId ?? "";
+    if (reverifyingCardId.value) {
+      const targetCard = savedCards.value.find((c) => c.id === reverifyingCardId.value);
+      if (targetCard) {
+        const matchedMem = currentRows.get(targetCard.memoryId) ?? (selected.value ? currentRows.get(selected.value) : undefined);
+        if (matchedMem) {
+          const nextFp = computeMemoryFingerprint(matchedMem);
+          const refreshedQuotes = step.result.comparisons
+            .filter((comp) => comp.memoryId === matchedMem.id)
+            .flatMap((comp) => {
+              const clue = step.result!.clues.find((c) => c.id === comp.clueId)?.text ?? "";
+              return comp.sources.map((s) => ({ clue, field: s.field, quote: s.quote, status: comp.status }));
+            });
+          saveRecallCard({
+            ...targetCard,
+            memoryId: matchedMem.id,
+            memoryDate: matchedMem.date,
+            memoryTitle: matchedMem.title,
+            fingerprint: nextFp,
+            verdictStatus: step.result.status,
+            quotes: refreshedQuotes.length ? refreshedQuotes : targetCard.quotes,
+          });
+          void refreshSavedCards();
+        }
+        reverifyBanner.value = "重新核验已完成，该回忆卡的原文指纹与引文状态已同步。";
+      }
+    }
     const { checkedQuotes: accepted, rejected } = step.result;
     const actionKeys = new Set<string>();
     const actions: NonNullable<CompanionPayload["actions"]> = [];
@@ -617,6 +665,7 @@ async function run(keepCorrections = false) {
       elapsedMs.value = Math.round(performance.now() - started);
       busy.value = false;
       controller.value = null;
+      reverifyingCardId.value = null;
     }
   }
 }
@@ -645,6 +694,7 @@ defineExpose({ openDemo: () => setDemo(true) });
         <button class="er-link er-onnx-btn" :class="{ active: onnxEnabled }" type="button" :disabled="busy || localSearching || onnxLoading" :aria-pressed="onnxEnabled" title="本地 bge-small-zh ONNX 向量检索，零数据上传，适合换词表述回想" @click="toggleOnnx">
           {{ onnxLoading ? `加载 ONNX 向量 ${onnxProgress}%…` : onnxEnabled ? '已启用 ONNX 语义 · 关闭' : '端侧 ONNX 语义增强 (~24MB)' }}
         </button>
+        <button v-if="onnxLoading" class="er-link er-onnx-cancel" type="button" @click="cancelOnnx">取消</button>
         <button class="er-link er-reader" type="button" :aria-pressed="largeText" @click="largeText = !largeText"><span aria-hidden="true">大</span> 大字阅读</button>
         <button class="er-link" type="button" :disabled="busy || localSearching" @click="setDemo(!demo)">{{ demo ? '返回我的记录' : '试用合成案例' }}</button>
       </div>
@@ -764,6 +814,7 @@ defineExpose({ openDemo: () => setDemo(true) });
         <h3>已保存的可核验回忆卡 <span>{{ savedCards.length }}</span></h3>
         <span class="er-hint">自动校验原文内容指纹；若原始记录被修订或删除，旧引文会实时标红提示复核。</span>
       </div>
+      <p v-if="reverifyBanner" class="er-reverify-note" role="status">{{ reverifyBanner }}</p>
       <div class="er-saved-grid">
         <article v-for="card in savedCards" :key="card.id" class="er-saved-card" :data-freshness="freshnessMap[card.id]?.state ?? 'valid'">
           <div class="er-saved-top">
@@ -774,7 +825,7 @@ defineExpose({ openDemo: () => setDemo(true) });
           <p v-if="card.resolutionNote" class="er-saved-note">备注：{{ card.resolutionNote }}</p>
           <blockquote v-for="(q, qi) in card.quotes.filter(x => x.quote).slice(0, 2)" :key="qi" class="er-saved-quote">“{{ q.quote }}”</blockquote>
           <div class="er-saved-actions">
-            <button class="er-link" type="button" :disabled="busy" @click="reopenSavedCard(card)">重新核验</button>
+            <button class="er-link" type="button" :disabled="busy" @click="reopenSavedCard(card)">{{ reverifyingCardId === card.id ? "核验中…" : "重新核验" }}</button>
             <button class="er-link" type="button" @click="openPostcardForCard(card)"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> <span>绘意象明信片</span></button>
             <button v-if="!card.demo" class="er-link" type="button" @click="openOriginalFromCard(card)">查看原文</button>
             <button class="er-link" type="button" @click="deleteSavedCard(card.id)">删除</button>

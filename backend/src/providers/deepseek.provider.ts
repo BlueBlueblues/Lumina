@@ -70,36 +70,47 @@ export class DeepSeekProvider {
     const useDedicatedVision = Boolean(options.useVision && this.visionClient);
     const client = useDedicatedVision ? (this.visionClient as OpenAI) : this.requireClient();
     const activeBaseUrl = useDedicatedVision && config.VISION_BASE_URL ? config.VISION_BASE_URL : config.DEEPSEEK_BASE_URL;
-    try {
-      const response = await client.chat.completions.create({
-        model: options.model ?? config.DEEPSEEK_CHAT_MODEL,
-        messages,
-        temperature: options.temperature ?? config.AI_TEMPERATURE,
-        ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
-        ...(options.json ? { response_format: { type: "json_object" as const } } : {}),
-        ...thinkingOverride(activeBaseUrl),
-      });
-      const content = response.choices[0]?.message?.content;
-      if (!content?.trim()) {
-        throw new Error("AI provider returned an empty response.");
+    const retryDelays = [1200, 2600];
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+      try {
+        const response = await client.chat.completions.create({
+          model: options.model ?? config.DEEPSEEK_CHAT_MODEL,
+          messages,
+          temperature: options.temperature ?? config.AI_TEMPERATURE,
+          ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
+          ...(options.json ? { response_format: { type: "json_object" as const } } : {}),
+          ...thinkingOverride(activeBaseUrl),
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content?.trim()) {
+          throw new Error("AI provider returned an empty response.");
+        }
+        return content;
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        lastError = error;
+        const status = (error as { status?: number }).status;
+        const retryable = status === 429 || status === 502 || status === 503 || status === 504 || !status;
+        if (attempt < retryDelays.length && retryable) {
+          console.warn(`[deepseek] retry ${attempt + 1}/${retryDelays.length} after ${status || (error instanceof Error ? error.message : "error")}`);
+          await new Promise((r) => setTimeout(r, retryDelays[attempt]!));
+          continue;
+        }
       }
-      return content;
-    } catch (error) {
-      if (error instanceof AppError) throw error;
-
-      const status = (error as { status?: number }).status;
-      console.error(
-        `[deepseek] request failed${status ? ` (HTTP ${status})` : ""}:`,
-        error instanceof Error ? error.message : error,
-      );
-      throw new AppError(
-        502,
-        "ai_provider_error",
-        status === 429
-          ? "AI provider rate limit reached. Please try again later."
-          : "AI provider request failed.",
-      );
     }
+    const finalStatus = (lastError as { status?: number } | null)?.status;
+    console.error(
+      `[deepseek] request failed${finalStatus ? ` (HTTP ${finalStatus})` : ""}:`,
+      lastError instanceof Error ? lastError.message : lastError,
+    );
+    throw new AppError(
+      502,
+      "ai_provider_error",
+      finalStatus === 429
+        ? "AI provider rate limit reached. Please try again later."
+        : "AI provider request failed.",
+    );
   }
 
   async text(messages: TextMessage[], options: CompletionOptions = {}): Promise<string> {
@@ -121,18 +132,30 @@ export class DeepSeekProvider {
   }
 
   async toolTurn(messages: ChatCompletionMessageParam[], tools: ChatCompletionTool[], choice: "auto" | "required") {
-    try {
-      const result = await this.requireClient().chat.completions.create({
-        model: config.DEEPSEEK_CHAT_MODEL, messages, tools, tool_choice: choice,
-        temperature: 0, max_tokens: 1_500, ...thinkingOverride(),
-      });
-      const message = result.choices[0]?.message;
-      if (!message) throw new Error("Empty tool response");
-      return message;
-    } catch (error) {
-      if (error instanceof AppError) throw error;
-      throw new AppError(502, "tool_provider_error", "模型工具调用失败，请稍后重试。");
+    const retryDelays = [1200, 2600];
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+      try {
+        const result = await this.requireClient().chat.completions.create({
+          model: config.DEEPSEEK_CHAT_MODEL, messages, tools, tool_choice: choice,
+          temperature: 0, max_tokens: 1_500, ...thinkingOverride(),
+        });
+        const message = result.choices[0]?.message;
+        if (!message) throw new Error("Empty tool response");
+        return message;
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        lastError = error;
+        const status = (error as { status?: number }).status;
+        const retryable = status === 429 || status === 502 || status === 503 || status === 504 || !status;
+        if (attempt < retryDelays.length && retryable) {
+          console.warn(`[deepseek] toolTurn retry ${attempt + 1}/${retryDelays.length} after ${status || (error instanceof Error ? error.message : "error")}`);
+          await new Promise((r) => setTimeout(r, retryDelays[attempt]!));
+          continue;
+        }
+      }
     }
+    throw new AppError(502, "tool_provider_error", "模型工具调用失败，请稍后重试。");
   }
 
   async json<S extends ZodTypeAny>(

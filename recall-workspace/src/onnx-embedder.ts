@@ -7,6 +7,18 @@ const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers
 type ProgressCb = (progress: number, message: string) => void;
 
 let cachedEmbedder: LocalEmbedder | null = null;
+let activeLoadToken = 0;
+
+export function cancelBrowserOnnxEmbedder(): void {
+  activeLoadToken += 1;
+}
+
+export function resetBrowserOnnxEmbedderCache(): void {
+  activeLoadToken += 1;
+  cachedEmbedder = null;
+  setLocalEmbedder(null);
+  clearVectorCache();
+}
 
 async function headOk(url: string): Promise<boolean> {
   if (typeof window === "undefined" || typeof fetch !== "function") return false;
@@ -38,8 +50,16 @@ export async function enableBrowserOnnxEmbedder(onProgress?: ProgressCb): Promis
     return cachedEmbedder;
   }
 
+  const token = ++activeLoadToken;
+  const ensureNotCancelled = () => {
+    if (token !== activeLoadToken) {
+      throw new DOMException("已取消加载 ONNX 语义模型", "AbortError");
+    }
+  };
+
   onProgress?.(5, "正在初始化 WebAssembly / ONNX 推理引擎…");
   const { mod, localVendor } = await loadTransformersModule();
+  ensureNotCancelled();
   const env = mod.env as Record<string, unknown> | undefined;
   const pipeline = mod.pipeline as (
     task: string,
@@ -74,15 +94,36 @@ export async function enableBrowserOnnxEmbedder(onProgress?: ProgressCb): Promis
     }
   }
 
+  ensureNotCancelled();
+  const fileProgress = new Map<string, number>();
+  let maxPct = 8;
   const extractor = await pipeline("feature-extraction", ONNX_MODEL_ID, {
     dtype: "q8",
     progress_callback: (info: { status?: string; progress?: number; file?: string }) => {
-      if (typeof info?.progress === "number") {
-        const pct = Math.max(8, Math.min(98, Math.round(info.progress)));
-        onProgress?.(pct, `正在加载 ${info.file || ONNX_MODEL_ID} (${pct}%)`);
+      if (token !== activeLoadToken) return;
+      if (typeof info?.progress === "number" && Number.isFinite(info.progress)) {
+        const key = info.file || ONNX_MODEL_ID;
+        const clamped = Math.max(0, Math.min(100, info.progress));
+        fileProgress.set(key, Math.max(fileProgress.get(key) ?? 0, clamped));
+        let onnxP = 0;
+        let otherSum = 0;
+        let otherCnt = 0;
+        for (const [fname, fp] of fileProgress.entries()) {
+          if (/\.onnx$/i.test(fname)) onnxP = Math.max(onnxP, fp);
+          else {
+            otherSum += fp;
+            otherCnt += 1;
+          }
+        }
+        const otherAvg = otherCnt > 0 ? otherSum / otherCnt : 0;
+        const weighted = Math.round(8 + otherAvg * 0.14 + onnxP * 0.76);
+        const pct = Math.max(maxPct, Math.min(98, weighted));
+        maxPct = pct;
+        onProgress?.(pct, `正在加载端侧语义模型 ${pct}%（${info.file || ONNX_MODEL_ID}）`);
       }
     },
   });
+  ensureNotCancelled();
 
   const embedder: LocalEmbedder = {
     async embed(text: string): Promise<Float32Array> {

@@ -315,11 +315,8 @@
   let lastFallbackAt = 0;
   function localFallback(message) { if (Date.now()-lastFallbackAt>8000) { global.LuminaUI?.toast?.(message); lastFallbackAt=Date.now(); } }
   function safeLocalText(payload) {
-    const user=[payload.note,payload.extra].filter(Boolean).map(String);
-    const facts=payload.facts||{};
-    if(facts.scene&&facts.scene!=='未能读取画面')user.push('照片分析（尚待核对）：'+facts.scene);
-    if(payload.mood?.label)user.push('心情标注：'+payload.mood.label);
-    return user.join('\n') || '还没有可整理的原话。';
+    const user=[payload.note,payload.extra].filter(Boolean).map(String).map((s)=>s.trim()).filter(Boolean);
+    return user.join('\n');
   }
   /* ---------- 对外 ---------- */
   global.Providers = {
@@ -338,23 +335,36 @@
     async draft(payload) {
       if (cfg.mode === 'http') {
         try { return await httpWrite({ ...payload, stage: 'draft' }); }
-        catch (e) { if(e?.name==='AbortError')throw e; localFallback('AI 暂时不可用，当前保留原话或使用本地整理。'); console.warn('[Lumina] draft http failed, using local fallback', e); }
+        catch (e) { if(e?.name==='AbortError')throw e; localFallback('AI 写稿暂时繁忙，可先写下你的原话或稍后重试。'); console.warn('[Lumina] draft http failed, using local fallback', e); }
       }
       await new Promise((r) => setTimeout(r, 320));
-      return safeLocalText(payload);
+      return safeLocalText(payload) || '画面细节已提取，可以补充一句你此刻的感受。';
     },
     async memory(payload) {
       if (cfg.mode === 'http') {
-        try {
-          const list = [];
-          for (let i = 0; i < 3; i++) list.push(await httpWrite({ ...payload, stage: 'memory', variant: i }));
-          return list;
-        } catch (e) {
-          localFallback('AI 暂时不可用，当前保留原话或使用本地整理。'); console.warn('[Lumina] memory http failed, using local fallback', e);
+        const list = [];
+        for (let i = 0; i < 3; i++) {
+          if (i > 0) await new Promise((r) => setTimeout(r, 360));
+          for (let att = 0; att < 2; att++) {
+            try {
+              const txt = await httpWrite({ ...payload, stage: 'memory', variant: i });
+              if (txt && String(txt).trim() && !String(txt).includes('照片分析（尚待核对）')) {
+                if (!list.includes(txt)) list.push(txt);
+              }
+              break;
+            } catch (err) {
+              if (err?.name === 'AbortError') throw err;
+              if (att === 0) await new Promise((r) => setTimeout(r, 1200));
+            }
+          }
         }
+        if (list.length > 0) return list;
+        localFallback('AI 写稿暂时繁忙，未生成占位假句；可点重试或保存自己的原话。');
+        throw new Error('ai_write_unavailable');
       }
       await new Promise((r) => setTimeout(r, 380));
-      return [0, 1, 2].map(() => safeLocalText(payload));
+      const cleanUser = safeLocalText(payload);
+      return cleanUser ? [cleanUser] : [];
     },
     async textReply(payload) {
       if (cfg.mode === 'http') {
@@ -1410,8 +1420,9 @@
       trace: Providers.trace(),
     };
     if (!await store.add(rec)) { $('#tSave').disabled = false; return; }   // 写不进去时 store.write 已经提示过，别再报“成功”
+    const isGuestMode = (() => { try { return sessionStorage.getItem('lumina_entry_mode') === 'guest'; } catch { return false; } })();
     closeRecordOverlay();
-    toast('已经留下来了');
+    toast(isGuestMode ? '已暂存于本次会话（游客浏览刷新后清空）' : '已经留下来了');
     window.dispatchEvent(new CustomEvent('lumina:record-saved', { detail: { record: rec } }));
     S.archiveTab = 'records';
     S.arc = 'timeline';
@@ -1436,18 +1447,30 @@
     $('#btnNext').textContent = ui.n;
     $$('.pane').forEach((p) => p.classList.toggle('active', Number(p.dataset.pane) === n));
     $('#btnBack').textContent = n === 1 ? '取消' : '返回';
+    const sp = document.querySelector('#sheetPhoto .sheetPaper');
+    if (sp) sp.scrollTop = 0;
     refreshNext();
   }
 
   function refreshNext() {
     const b = $('#btnNext');
+    const hint = $('#step3NextHint');
     if (S.step === 1) {
       b.disabled = false;
       b.textContent = S.full ? '用这张，继续' : '不拍照，直接写';
+      if (hint) { hint.hidden = true; hint.textContent = ''; }
     } else if (S.step === 2) {
       b.disabled = false;
       b.textContent = S.mood ? '看看它' : '先不标，继续';
-    } else b.disabled = !(S.cands.length && S.picked >= 0);
+      if (hint) { hint.hidden = true; hint.textContent = ''; }
+    } else {
+      const ready = Boolean(S.cands.length && S.picked >= 0);
+      b.disabled = !ready;
+      if (hint) {
+        hint.hidden = ready;
+        hint.textContent = ready ? '' : '请先回答上方追问，或点击「不用答，直接写」生成候选后再点「留下来」';
+      }
+    }
   }
 
   async function onFile(file) {
@@ -1569,45 +1592,53 @@
     S.cands = []; S.picked = -1;
     $('#s2mood').textContent = S.mood ? S.mood.label : '未标注';
 
-    const facts = await Providers.observe({ thumb: S.full || S.thumb, stats: S.stats, iso: S.iso });
-    if (generation !== recordGeneration) return;
-    S.facts = facts;
+    try {
+      const facts = await Providers.observe({ thumb: S.full || S.thumb, stats: S.stats, iso: S.iso });
+      if (generation !== recordGeneration) return;
+      S.facts = facts;
 
-    const ul = $('#factsList');
-    ul.innerHTML = '';
-    const items = []
-      .concat(['场景：' + facts.scene])
-      .concat(['光线：' + facts.light])
-      .concat(['时间：' + facts.time])
-      .concat((facts.subjects || []).map((s) => '主体：' + s))
-      .concat((facts.absence || []).map((s) => '没有：' + s));
-    for (const it of items) {
-      const li = document.createElement('li');
-      li.textContent = it;
-      ul.appendChild(li);
-      await new Promise((r) => setTimeout(r, 110));
-    }
+      const ul = $('#factsList');
+      ul.innerHTML = '';
+      const items = []
+        .concat(['场景：' + facts.scene])
+        .concat(['光线：' + facts.light])
+        .concat(['时间：' + facts.time])
+        .concat((facts.subjects || []).map((s) => '主体：' + s))
+        .concat((facts.absence || []).map((s) => '没有：' + s));
+      for (const it of items) {
+        const li = document.createElement('li');
+        li.textContent = it;
+        ul.appendChild(li);
+        await new Promise((r) => setTimeout(r, 110));
+        if (generation !== recordGeneration) return;
+      }
 
-    $('#stage').textContent = '正在把这一刻写下来…';
-    const generatedDraft = await Providers.draft({ facts: facts, mood: S.mood, note: S.note });
-    if (generation !== recordGeneration) return;
-    S.draft = generatedDraft;
-    $('#draft').textContent = S.draft;
-    $('#draftCard').hidden = false;
-    $('#addCard').hidden = false;
+      $('#stage').textContent = '正在把这一刻写下来…';
+      const generatedDraft = await Providers.draft({ facts: facts, mood: S.mood, note: S.note });
+      if (generation !== recordGeneration) return;
+      S.draft = generatedDraft;
+      $('#draft').textContent = S.draft;
+      $('#draftCard').hidden = false;
+      $('#addCard').hidden = false;
 
-    const photoQuestionResult = await Providers.photoQuestion({ facts: facts, mood: S.mood, note: S.note }).catch(() => '');
-    if (generation !== recordGeneration) return;
-    S.photoQ = photoQuestionResult;
-    $('#photoQ').textContent = S.photoQ || '';
-    $('#photoAnswer').value = '';
-    $('#stage').textContent = '';
-    if (S.photoQ) {
-      $('#askCard').hidden = false;
+      const photoQuestionResult = await Providers.photoQuestion({ facts: facts, mood: S.mood, note: S.note }).catch(() => '');
+      if (generation !== recordGeneration) return;
+      S.photoQ = photoQuestionResult;
+      $('#photoQ').textContent = S.photoQ || '';
+      $('#photoAnswer').value = '';
+      $('#stage').textContent = '';
+      if (S.photoQ) {
+        $('#askCard').hidden = false;
+        refreshNext();
+      } else {
+        $('#askCard').hidden = true;
+        await generatePhotoCands();
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError' || generation !== recordGeneration) return;
+      console.warn('[Lumina] startObserve error', err);
+      $('#stage').textContent = 'AI 生成暂未完成，可写下你的原话或稍后重试。';
       refreshNext();
-    } else {
-      $('#askCard').hidden = true;
-      await generatePhotoCands();
     }
   }
 
@@ -1624,14 +1655,27 @@
     try {
       const generatedCandidates = await Providers.memory({ facts: S.facts, mood: S.mood, note: S.note, extra: extra });
       if (generation !== recordGeneration) return;
-      S.cands = generatedCandidates;
-      S.picked = 0;
+      const cleanCands = (generatedCandidates || []).filter((t) => t && !String(t).includes('照片分析（尚待核对）'));
+      S.cands = cleanCands;
+      S.picked = cleanCands.length ? 0 : -1;
       renderCands();
       $('#finCard').hidden = false;
       renderSimilar();
       $('#simCard').hidden = false;
     } catch (e) {
-      toast('这次没写出来，再试一次');
+      if (generation !== recordGeneration) return;
+      const ownWords = [S.note, extra].filter(Boolean).join('\n').trim();
+      if (ownWords) {
+        S.cands = [ownWords];
+        S.picked = 0;
+        toast('AI 写稿暂时繁忙，已为你保留自己的原话');
+      } else {
+        S.cands = [];
+        S.picked = -1;
+        toast('AI 写稿暂时繁忙，请点击「重新生成草稿」或在上方补充一句感受');
+      }
+      renderCands(true);
+      $('#finCard').hidden = false;
     } finally {
       $('#stage').textContent = '';
       $('#photoAnswerGo').disabled = false;
@@ -1647,16 +1691,33 @@
     await generatePhotoCands();
   }
 
-  function renderCands() {
+  function renderCands(allowRetry = false) {
     const box = $('#cands');
     box.innerHTML = '';
-    S.cands.forEach((text, i) => {
-      const d = document.createElement('div');
-      d.className = 'cand' + (S.picked === i ? ' on' : '');
-      d.textContent = text;
-      d.onclick = () => { S.picked = i; renderCands(); refreshNext(); };
-      box.appendChild(d);
-    });
+    if (!S.cands.length) {
+      const p = document.createElement('p');
+      p.className = 'snote';
+      p.style.margin = '0 0 8px';
+      p.textContent = '暂时没有生成候选句，请点击重试或在上方「还想说点什么」写一句你的原话。';
+      box.appendChild(p);
+    } else {
+      S.cands.forEach((text, i) => {
+        const d = document.createElement('div');
+        d.className = 'cand' + (S.picked === i ? ' on' : '');
+        d.textContent = text;
+        d.onclick = () => { S.picked = i; renderCands(allowRetry); refreshNext(); };
+        box.appendChild(d);
+      });
+    }
+    if (allowRetry || !S.cands.length) {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn ghost sm';
+      retryBtn.id = 'candRetryBtn';
+      retryBtn.textContent = '重新生成草稿';
+      retryBtn.onclick = () => void generatePhotoCands();
+      box.appendChild(retryBtn);
+    }
   }
 
   function renderSimilar() {
@@ -1687,7 +1748,8 @@
   }
 
   async function saveRecord() {
-    if (!(S.cands.length && S.picked >= 0)) return toast('先选一段');
+    if (!(S.cands.length && S.picked >= 0)) return toast('请先选择一段文字或写入你的原话');
+    if (String(S.cands[S.picked] || '').includes('照片分析（尚待核对）')) return toast('检测到未核对占位内容，请点击重新生成或保存你的原话');
     const m = S.mood;
     const chat = [];
     if (S.photoQ) chat.push({ role: 'it', text: S.photoQ });
@@ -1713,8 +1775,9 @@
       trace: Providers.trace(),
     };
     if (!await store.add(rec)) return;   // 写不进去时 store.write 已经提示过，别再报“成功”
+    const isGuestMode = (() => { try { return sessionStorage.getItem('lumina_entry_mode') === 'guest'; } catch { return false; } })();
     closeRecordOverlay();
-    toast('已经留下来了');
+    toast(isGuestMode ? '已暂存于本次会话（游客浏览刷新后清空）' : '已经留下来了');
     window.dispatchEvent(new CustomEvent('lumina:record-saved', { detail: { record: rec } }));
     S.archiveTab = 'records';
     S.arc = 'timeline';
@@ -3580,6 +3643,7 @@
     if (start) start.onclick = () => showView('record');
     const openOral = $('#openOralCard');
     if (openOral) openOral.onclick = () => openSheet('oral');
+    window.LuminaSeedDemo = seed;
     const demo = $('#loadDemo');
     if (demo) demo.onclick = seed;
 

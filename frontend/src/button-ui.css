@@ -1615,3 +1615,56 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #
   border-color: rgba(255, 238, 198, 0.76) !important;
   color: #14202b !important;
 }
+
+/* ---------- D-06 & D-07 弹窗关闭键回归右上角 + 步骤标题清晰 + 弹层防顶部裁切 ---------- */
+.overlay {
+  align-items: center;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+.sheet2 {
+  max-height: calc(100dvh - 40px) !important;
+  grid-template-rows: minmax(0, 1fr);
+  margin: auto 0;
+}
+.sheetPaper {
+  overflow-y: auto !important;
+  max-height: 100%;
+  min-height: 0;
+}
+.sheet1,
+.sheet3 {
+  max-height: calc(100dvh - 40px) !important;
+  overflow-y: auto !important;
+  margin: auto 0;
+}
+.sheet1 > .close,
+.sheetPaper > .close,
+.sheet3 > .close {
+  position: absolute !important;
+  right: 16px !important;
+  top: 14px !important;
+  z-index: 6 !important;
+}
+@media (max-width: 760px) {
+  .sheet2 .close {
+    position: static !important;
+    float: right !important;
+    margin: -6px -4px 6px 10px !important;
+  }
+}
+.stepHead {
+  font-family: "PingFang SC", "Microsoft YaHei", var(--sans), sans-serif !important;
+  font-size: 11px !important;
+  letter-spacing: 0.16em !important;
+  padding-right: 12px;
+  max-width: calc(100% - 48px);
+  line-height: 1.5;
+}
+.stepNextHint {
+  margin-top: 8px;
+  text-align: right;
+  font-size: 12px;
+  color: #7c5c32;
+  line-height: 1.5;
+}

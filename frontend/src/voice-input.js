@@ -657,6 +657,20 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
       return;
     }
 
+    const willUseCloud = typeof navigator !== "undefined" && navigator.onLine && !isLocalOnlyCompanionMode();
+    if (!willUseCloud && !modelReady) {
+      button.disabled = true;
+      setStatus("离线模式首次使用：正在准备端侧语音包（就绪后再开始录音）…", true);
+      try {
+        await loadWhisperPipeline((_pct, msg) => setStatus(msg, true));
+      } catch (err) {
+        button.disabled = false;
+        setStatus(err instanceof Error ? err.message : "离线语音模型加载失败，请重试或改用打字。");
+        return;
+      }
+      button.disabled = false;
+    }
+
     try {
       cancelled = false;
       autoStopReason = "";
@@ -759,7 +773,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
       button.classList.add("recording");
       button.setAttribute("aria-pressed", "true");
       setBtnVisual(button, "square", "停止 00:00");
-      const readyNote = modelReady ? "语音输入已就绪" : "首次使用，正在准备离线语音包…";
+      const readyNote = willUseCloud ? "云端高速识别已就绪" : "端侧离线语音已就绪";
       setStatus(`正在等开口（${readyNote} · 无声 4 秒自动停止）`, true);
       startMeter(micStream);
 
@@ -787,9 +801,7 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
         if (recording) setBtnVisual(button, "square", `停止 ${formatSeconds(seconds)}`);
       }, 1000);
 
-      loadWhisperPipeline((_pct, msg) => {
-        if (recording) setStatus(`录音中 (${formatSeconds(seconds)}) · ${msg}`, true);
-      }).catch(() => {});
+      // Do not compete with active mic recording or cloud ASR by preloading 39MB Whisper mid-speech.
     } catch (err) {
       cleanupMedia();
       const msg = err?.name === "NotAllowedError"
@@ -855,6 +867,7 @@ export function initVoiceInput() {
       stopAll,
       bindRecallVoice,
     };
+    window.dispatchEvent(new CustomEvent('lumina:voice-ready'));
   }
 
   const wsHost = document.getElementById("evidenceWorkspace");
