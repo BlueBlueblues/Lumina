@@ -17,6 +17,9 @@
   var NAMES = ['record', 'review', 'archive'];
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var reduced = !!(mq && mq.matches);
+  function isPaused() {
+    return reduced || document.hidden || (document.body && (document.body.classList.contains('no-motion') || document.body.classList.contains('has-open-modal')));
+  }
 
   var gl = null;
   try {
@@ -316,22 +319,32 @@
     }
   }, { passive: true });
 
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stop();
-    else if (visible) start();
-  });
+  function refreshPauseState() {
+    if (isPaused()) {
+      stop();
+      if (visible && current && current.loaded) draw(0);
+    } else if (visible) {
+      start();
+    }
+  }
+  document.addEventListener('visibilitychange', refreshPauseState);
+  window.addEventListener('lumina:motion-changed', refreshPauseState);
+  window.addEventListener('lumina:modal-state', refreshPauseState);
 
   if (mq && mq.addEventListener) {
     mq.addEventListener('change', function (e) {
       reduced = e.matches;
-      stop();
-      if (visible) { px = 0; py = 0; draw(0); if (!reduced) start(); }
+      refreshPauseState();
     });
   }
 
   if (document.body) {
-    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    new MutationObserver(function () {
+      sync();
+      refreshPauseState();
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-screen', 'class'] });
     sync();
+    refreshPauseState();
   } else {
     document.addEventListener('DOMContentLoaded', sync);
   }

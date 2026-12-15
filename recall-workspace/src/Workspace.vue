@@ -165,13 +165,22 @@ const shouldSuggestOnnx = computed(() => Boolean(
   && (cards.value.length === 0 || cards.value.every((c) => c.supported === 0))
 ));
 
+function autoGrowQuery(el?: HTMLTextAreaElement | null) {
+  const target = el ?? (typeof document !== "undefined" ? (document.getElementById("er-query") as HTMLTextAreaElement | null) : null);
+  if (!target) return;
+  target.style.height = "auto";
+  target.style.height = `${Math.min(136, Math.max(46, target.scrollHeight || 46))}px`;
+}
+
 function applyQuickClue(item: { text: string; switchDemo?: boolean }) {
   if (busy.value || localSearching.value) return;
   if (item.switchDemo && !demo.value) setDemo(true);
   query.value = item.text;
   error.value = "";
   void nextTick(() => {
-    document.getElementById("er-query")?.focus();
+    const q = document.getElementById("er-query") as HTMLTextAreaElement | null;
+    autoGrowQuery(q);
+    q?.focus();
   });
   void (isOnline.value ? run(false) : findLocal());
 }
@@ -730,7 +739,7 @@ defineExpose({ openDemo: () => setDemo(true) });
         <label for="er-query">回忆线索</label>
         <button id="erVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy || localSearching" aria-pressed="false" title="端侧语音转写，音频只留在本机"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> <span>语音说线索</span></button>
       </div>
-      <textarea id="er-query" v-model="query" :disabled="busy || localSearching" maxlength="1000" rows="2" placeholder="例如：去年和小林在河边看晚霞那次" aria-describedby="er-data-note" @keydown.ctrl.enter.prevent="isOnline ? run(false) : findLocal()" @keydown.meta.enter.prevent="isOnline ? run(false) : findLocal()"></textarea>
+      <textarea id="er-query" v-model="query" :disabled="busy || localSearching" maxlength="1000" rows="1" placeholder="例如：去年和小林在河边看晚霞那次" aria-describedby="er-data-note" @input="autoGrowQuery($event.target as HTMLTextAreaElement)" @keydown.ctrl.enter.prevent="isOnline ? run(false) : findLocal()" @keydown.meta.enter.prevent="isOnline ? run(false) : findLocal()"></textarea>
       <div id="erVoiceStatus" class="er-voice-status" hidden role="status" aria-live="polite"></div>
       <div class="er-search-bar">
         <div class="er-search-btns">

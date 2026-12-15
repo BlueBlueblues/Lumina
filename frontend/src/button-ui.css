@@ -1668,3 +1668,498 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #
   color: #7c5c32;
   line-height: 1.5;
 }
+
+/* ==================== V1.9 使用性升级：对比度 >=4.5:1、>=12px 字号、实底分组菜单、移动端防遮挡 ==================== */
+
+/* 1. 提高动态池景上的正文对比度与琉璃底板不透明度（保留液态琉璃透光与折射） */
+html.koi-live body {
+  --ink: #121c22;
+  --ink-2: #1d2a33;
+  --muted: #2c3b46;
+  --dim: #364754;
+  --green-deep: #101a20;
+  --green: #1d3c34;
+}
+
+html.koi-live .panel,
+html.koi-live #screen-record .entry,
+html.koi-live body[data-screen="record"] .entry,
+html.koi-live #screen-record .entry--text,
+html.koi-live body[data-screen="record"] .entry--text,
+html.koi-live body[data-screen="archive"] #archiveAnalysis .contrastBox,
+html.koi-live body[data-screen="archive"] #archiveAnalysis .archiveNote {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 254, 250, 0.80) 0%,
+    rgba(250, 248, 242, 0.68) 54%,
+    rgba(255, 253, 248, 0.76) 100%
+  ) !important;
+}
+
+body[data-screen="home"] #koiScene[data-weather="happy"] ~ #screen-home .panel,
+body[data-screen="record"] #koiScene[data-weather="happy"] ~ #screen-record .entry {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 253, 244, 0.82) 0%,
+    rgba(255, 249, 228, 0.70) 55%,
+    rgba(255, 252, 238, 0.78) 100%
+  ) !important;
+}
+
+body[data-screen="home"] #koiScene[data-weather="low"] ~ #screen-home .panel,
+body[data-screen="record"] #koiScene[data-weather="low"] ~ #screen-record .entry {
+  background: linear-gradient(
+    155deg,
+    rgba(244, 250, 254, 0.82) 0%,
+    rgba(228, 242, 250, 0.72) 55%,
+    rgba(238, 247, 253, 0.78) 100%
+  ) !important;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panel,
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry,
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry--text {
+  background: linear-gradient(
+    155deg,
+    rgba(16, 36, 50, 0.82) 0%,
+    rgba(10, 24, 34, 0.74) 54%,
+    rgba(14, 34, 46, 0.80) 100%
+  ) !important;
+}
+
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .hdate span,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .rdate span,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panelRange,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .weekTop span,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .weekSub,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .weekFoot,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .panelFoot,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .day .label,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .barNum,
+body[data-screen="home"] #koiScene[data-weather="sad"] ~ #screen-home .empty {
+  color: #dce8f2 !important;
+}
+
+/* 池上日期与空状态文字对比度补强 */
+html.koi-live .empty {
+  color: #24333d;
+  font-size: 14px;
+  line-height: 1.7;
+}
+html.koi-live body[data-screen="home"] .koiHomeHeader .date,
+html.koi-live body[data-screen="record"] .recordMain .date {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(255, 254, 250, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.94), 0 4px 12px rgba(14, 34, 40, 0.08);
+  color: #16222a !important;
+  text-shadow: none !important;
+  font-weight: 500;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .recordMain .date,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-home .koiHomeHeader .date {
+  background: rgba(14, 32, 46, 0.84) !important;
+  border-color: rgba(178, 214, 236, 0.34) !important;
+  color: #eef5fb !important;
+  text-shadow: none !important;
+}
+
+/* 2. 全站字号下限提升：消除 9.5–11px 中文小字（统一 >= 12px） */
+.date,
+.panelRange,
+.more,
+.rdate span,
+.hdate span,
+.weekSub,
+.day .label,
+.band .barNum,
+.weekFoot,
+.panelFoot,
+.link,
+.range,
+.turn .who,
+.rTurn .rWho,
+.tTurn .tWho,
+.hit .hd,
+.sideKicker,
+.chatSide p,
+.riverRange,
+.riverLegend,
+.panelNote,
+.contrastBox summary::after,
+.contrastBox summary span,
+.crow,
+.fchip,
+.kicker,
+.snote,
+.rMore,
+.dayClear,
+.calbar .link,
+.calhead,
+.s2date,
+.photoEmpty em,
+.s2tips ul,
+.s2hint,
+.stepHead,
+.dropNote,
+.moodHead .tip,
+.line::before,
+.line::after,
+.moodSub,
+.card .ch,
+.simitem span,
+.tDate,
+.tMoodHead em,
+.tMoodHead .link,
+.tCard .ch,
+.dsec,
+.statusList li b,
+.statusList li em,
+.statusNote,
+.menuNote,
+.menuGroupTitle,
+#menu .menuSub,
+#menuPassportState.menuState,
+.cloudField,
+.cloudMeta dt,
+.cloudMeta dd,
+.cloudDanger,
+.cloudDanger label,
+.periodChips .period,
+.viewTabs.small .viewTab,
+.reviewMore,
+.btn.sm,
+.emptyAct,
+.stepHead {
+  font-size: 12px !important;
+}
+.entry p,
+.statusLead,
+.htxt,
+.rtxt {
+  font-size: 13.5px;
+}
+
+/* 3. 高不透明度分层菜单与独立“架构核验与自检”分组 */
+html.koi-live .menu {
+  background: linear-gradient(
+    160deg,
+    rgba(252, 254, 252, 0.97) 0%,
+    rgba(244, 248, 245, 0.95) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    0 22px 52px rgba(10, 26, 32, 0.24) !important;
+}
+.menuDevSection {
+  margin: 4px 2px 2px;
+  padding: 6px 4px 4px;
+  border-radius: 12px;
+  background: rgba(24, 56, 64, 0.055);
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .menu {
+  background: linear-gradient(
+    160deg,
+    rgba(16, 30, 44, 0.97) 0%,
+    rgba(10, 22, 34, 0.96) 100%
+  ) !important;
+  border-color: rgba(178, 214, 236, 0.34) !important;
+  color: #eef5fb !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .menu button {
+  color: #eef5fb !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .menu .menuGroupTitle,
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .menu .menuSub,
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .menu .menuNote {
+  color: #c2d6e8 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .menuDevSection {
+  background: rgba(176, 212, 238, 0.08);
+}
+
+/* 4. 首页主行动按钮强化 + 记录页 3 张卡片首屏紧凑排布与清晰按钮态 */
+.recallHomeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#startRecord {
+  min-height: 46px;
+  padding: 12px 28px !important;
+  font-size: 15px !important;
+  letter-spacing: 0.04em;
+}
+.recallHomeActions .link {
+  min-height: 36px;
+  padding: 6px 14px !important;
+  font-size: 12.5px !important;
+}
+
+#screen-record .entry .go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px !important;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13px !important;
+  font-weight: 500;
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.86) 0%, rgba(12, 30, 38, 0.78) 100%);
+  border: 1px solid rgba(244, 224, 178, 0.64);
+  color: #fcfaf4 !important;
+  box-shadow: inset 0 1px 1px rgba(255, 253, 246, 0.56), 0 4px 12px rgba(8, 24, 30, 0.16);
+}
+body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry .go {
+  background: linear-gradient(155deg, #ecc57f, #d3a357) !important;
+  border-color: rgba(255, 238, 198, 0.78) !important;
+  color: #14202b !important;
+}
+
+@media (min-width: 761px) {
+  #screen-record .recordMain {
+    padding-top: 20px !important;
+  }
+  #screen-record .recordMain h1 {
+    font-size: 26px !important;
+    margin: 8px 0 4px !important;
+  }
+  #screen-record .entries {
+    gap: 16px !important;
+    margin-top: 14px !important;
+    align-items: stretch !important;
+  }
+  #screen-record .entry--photo .ph {
+    aspect-ratio: 21 / 9 !important;
+    max-height: 146px;
+  }
+  #screen-record .entry .body {
+    padding: 14px 20px 16px !important;
+  }
+  #screen-record .entry--text {
+    min-height: 234px !important;
+    margin-top: 0 !important;
+    padding: 18px 22px 16px !important;
+  }
+  #screen-record .entry--text .letterPad {
+    min-height: 44px !important;
+  }
+  #screen-record .entry--oral {
+    padding: 15px 22px !important;
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 18px;
+  }
+  #screen-record .entry--oral h2,
+  #screen-record .entry--oral p,
+  #screen-record .entry--oral .voiceEntryTag {
+    grid-column: 1;
+  }
+  #screen-record .entry--oral .go {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-top: 0 !important;
+  }
+}
+
+/* 5. 打开任意弹窗/写作面板时自动隐藏右下角悬浮球（彻底解决遮挡），并为移动端保留安全底边距 */
+body.has-open-modal .shiguang,
+body.has-open-modal .pc-wrap,
+body.ag-gate-open .shiguang,
+body.ag-gate-open .pc-wrap,
+body:has(.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), .lp-modal:not([hidden])) .shiguang,
+body:has(.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), .lp-modal:not([hidden])) .pc-wrap {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 820px) {
+  .overviewMain,
+  .recordMain,
+  .reviewMain,
+  .archiveMain {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+  }
+  .panelNote {
+    white-space: normal !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .sheet1 {
+    padding: 18px 16px 16px !important;
+  }
+  .sheet1 h2 {
+    font-size: 21px !important;
+    margin: 6px 0 4px !important;
+  }
+  .tMood {
+    padding: 8px 0 8px !important;
+    margin-bottom: 10px !important;
+  }
+  .tMoodHead {
+    margin-bottom: 6px !important;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  #tMoodWheelHost .mwShell {
+    grid-template-columns: 96px minmax(0, 1fr) !important;
+    gap: 8px 10px !important;
+    padding: 8px 10px !important;
+  }
+  #tMoodWheelHost .mwWheel {
+    width: 92px !important;
+    height: 92px !important;
+  }
+  #tNote {
+    min-height: 96px;
+    max-height: 180px;
+  }
+  .tActions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+/* 6. 文字草稿恢复条 & 琉璃未保存关闭确认弹层 & 对比卡片单列自适应 */
+.tDraftHint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(31, 77, 62, 0.08);
+  border: 1px solid rgba(31, 77, 62, 0.22);
+  color: #164b3a;
+  font-size: 12.5px;
+}
+.tDraftHint[hidden] {
+  display: none !important;
+}
+#tFinalPane .tCards:has(#tCardIntegrated[hidden]) {
+  grid-template-columns: 1fr;
+}
+
+.luminaConfirmOverlay {
+  z-index: 1260 !important;
+}
+.luminaConfirmCard {
+  max-width: 440px !important;
+  padding: 24px 24px 20px !important;
+}
+.luminaConfirmCard h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif, serif);
+  font-size: 20px;
+  color: #162028;
+}
+.luminaConfirmCard p {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #364754;
+}
+.luminaConfirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* --- 7. 截图复检视觉微调：标签不拉伸、档案时间线琉璃底板、回看首屏可见、移动端不遮挡 --- */
+html.koi-live body[data-screen="record"] .recordMain .date {
+  display: inline-flex !important;
+  align-self: flex-start !important;
+  width: fit-content !important;
+}
+#screen-record .entry .go {
+  width: fit-content !important;
+  align-self: flex-start !important;
+}
+#screen-record .entry--oral .voiceEntryTag {
+  width: fit-content !important;
+  justify-self: start !important;
+  align-self: flex-start !important;
+}
+
+/* 档案页「所有记录」时间线(.trow) & 回看「按时间浏览」(.rrow)：通透白玉琉璃底板保证 >=4.5:1 对比度 */
+html.koi-live #screen-archive #archiveRecords .archiveTimeline:has(.trow, .rrow),
+html.koi-live #screen-review .reviewList:has(.rrow, .trow) {
+  padding: 10px 20px !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  background: linear-gradient(155deg, rgba(255, 254, 250, 0.84) 0%, rgba(248, 246, 240, 0.74) 100%) !important;
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.94), 0 14px 34px rgba(14, 36, 40, 0.14);
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(#screen-archive #archiveRecords .archiveTimeline:has(.trow, .rrow), #screen-review .reviewList:has(.rrow, .trow)) {
+  background: linear-gradient(155deg, rgba(16, 36, 50, 0.86) 0%, rgba(10, 24, 34, 0.80) 100%) !important;
+  border-color: rgba(182, 214, 236, 0.34) !important;
+  color: #eef5fb !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(.rdate b, .rdate span, .rtext, .trow .htxt, .trow .hdate b, .trow .hdate span) {
+  color: #eef5fb !important;
+}
+
+/* 回看页首屏紧凑留白，确保查找结果出现在首屏折叠线之上 */
+@media (min-width: 761px) {
+  html.koi-live #screen-review .reviewMain {
+    padding-top: 10px !important;
+  }
+  html.koi-live #screen-review .reviewHead {
+    padding-bottom: 8px !important;
+  }
+  html.koi-live #screen-review .reviewHead h1 {
+    font-size: 24px !important;
+  }
+  html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace {
+    padding: 12px 24px 18px !important;
+  }
+  html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-intro {
+    margin-bottom: 8px !important;
+  }
+  html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-search {
+    padding: 11px 16px !important;
+  }
+}
+
+/* 弹窗打开时隐去浮动明信片邀约条，避免遮挡移动端保存按钮 */
+body.has-open-modal .lp-save-invite,
+body.ag-gate-open .lp-save-invite {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  .sheet1 .tHead {
+    padding-right: 44px !important;
+  }
+  .sheet1 #tTitle {
+    font-size: 20px !important;
+  }
+  #tMoodWheelHost .mwAiPrivacy {
+    margin-top: 4px !important;
+    line-height: 1.4 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  #sheetText #tNote {
+    height: 90px !important;
+    min-height: 82px !important;
+  }
+  #sheetText .tActions .btn {
+    padding: 8px 13px !important;
+    font-size: 13px !important;
+  }
+}

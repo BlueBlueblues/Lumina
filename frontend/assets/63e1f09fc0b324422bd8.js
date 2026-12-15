@@ -34,7 +34,7 @@
   var tx = 0, ty = 0, px = 0, py = 0, raf = 0, visible = false;
 
   function reducedMotion() {
-    return (mq && mq.matches) || document.body.classList.contains('no-motion');
+    return (mq && mq.matches) || document.body.classList.contains('no-motion') || (document.body.classList.contains('has-open-modal') && !document.body.classList.contains('ag-gate-open'));
   }
 
   function apply() {
@@ -91,6 +91,8 @@
   }, { passive: true });
   document.addEventListener('pointerleave', function () { tx = 0; ty = 0; schedule(); }, { passive: true });
   document.addEventListener('visibilitychange', sync);
+  window.addEventListener('lumina:motion-changed', sync);
+  window.addEventListener('lumina:modal-state', sync);
   if (mq) mq.addEventListener('change', sync);
 
   if (document.body) {

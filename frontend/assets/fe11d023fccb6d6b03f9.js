@@ -43,8 +43,11 @@
     raf = requestAnimationFrame(tick);
   }
 
+  function isPaused() {
+    return reduced || document.hidden || (document.body && (document.body.classList.contains('no-motion') || document.body.classList.contains('has-open-modal')));
+  }
   function start() {
-    if (reduced) { px = 0; py = 0; apply(); return; }
+    if (isPaused()) { px = 0; py = 0; apply(); return; }
     if (running) return;
     running = true;
     raf = requestAnimationFrame(tick);
@@ -62,7 +65,7 @@
     el.classList.toggle('on', on);
     document.documentElement.classList.toggle('win-record', on);
     visible = on;
-    if (on) start(); else stop();
+    if (on && !isPaused()) start(); else stop();
   }
 
   document.addEventListener('pointermove', function (e) {
@@ -74,13 +77,16 @@
     tx = 0; ty = 0;
   }, { passive: true });
 
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stop();
+  function refreshPauseState() {
+    if (isPaused()) stop();
     else if (visible) start();
-  });
+  }
+  document.addEventListener('visibilitychange', refreshPauseState);
+  window.addEventListener('lumina:motion-changed', refreshPauseState);
+  window.addEventListener('lumina:modal-state', refreshPauseState);
 
   if (document.body) {
-    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-screen', 'class'] });
     sync();
   } else {
     document.addEventListener('DOMContentLoaded', sync);

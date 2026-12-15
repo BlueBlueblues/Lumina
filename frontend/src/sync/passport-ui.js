@@ -622,23 +622,23 @@ body[data-mood="sad"] .pp-profile {
   gap: 8px;
 }
 
-/* Header status pill for guest / demo mode */
+/* Header status pill & persistent session banner for guest / demo mode */
 .guestModePill {
   position: relative;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 31px;
-  padding: 0 11px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  background: linear-gradient(160deg, rgba(255, 254, 250, 0.74) 0%, rgba(244, 247, 245, 0.54) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background: linear-gradient(160deg, rgba(255, 254, 250, 0.86) 0%, rgba(244, 247, 245, 0.72) 100%);
   backdrop-filter: blur(14px) saturate(185%);
   -webkit-backdrop-filter: blur(14px) saturate(185%);
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.94), 0 4px 12px rgba(14, 34, 40, 0.08);
-  color: #1f332c;
-  font-size: 11.5px;
+  color: #162620;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -652,15 +652,58 @@ body[data-mood="sad"] .pp-profile {
 .guestModePill[hidden] {
   display: none !important;
 }
+.guestModePill--guest {
+  border-color: rgba(182, 134, 52, 0.55);
+  background: linear-gradient(160deg, rgba(255, 250, 236, 0.92) 0%, rgba(250, 241, 218, 0.82) 100%);
+  color: #4f340a;
+}
+.guestSessionBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(196, 152, 72, 0.45);
+  background: linear-gradient(155deg, rgba(255, 251, 238, 0.88) 0%, rgba(249, 242, 224, 0.78) 100%);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.92), 0 6px 18px rgba(14, 34, 40, 0.08);
+  color: #3f2b08;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.guestSessionBanner[hidden] {
+  display: none !important;
+}
+.guestSessionBannerBtn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 224, 178, 0.68);
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.86) 0%, rgba(11, 27, 34, 0.78) 100%);
+  color: #fcfaf4;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
 body:has(#koiScene[data-weather="sad"]) .guestModePill {
-  background: linear-gradient(160deg, rgba(22, 46, 64, 0.84) 0%, rgba(12, 28, 42, 0.74) 100%);
-  border-color: rgba(178, 212, 236, 0.32);
+  background: linear-gradient(160deg, rgba(22, 46, 64, 0.88) 0%, rgba(12, 28, 42, 0.80) 100%);
+  border-color: rgba(178, 212, 236, 0.36);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16), 0 4px 12px rgba(4, 12, 20, 0.30);
   color: #eaf2fa;
 }
+body:has(#koiScene[data-weather="sad"]) .guestSessionBanner {
+  background: linear-gradient(155deg, rgba(48, 39, 22, 0.86) 0%, rgba(28, 24, 16, 0.82) 100%);
+  border-color: rgba(229, 184, 105, 0.44);
+  color: #f8e9c8;
+}
 @media (max-width: 640px) {
   .ag-card, .pp-card { padding: 22px 18px 18px; }
-  .guestModePill { max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
+  .guestModePill { max-width: 158px; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; }
 }
 `;
   document.head.append(style);
@@ -763,21 +806,60 @@ function wireEmailOtpSender(emailInput, sendBtn, errEl, otpWrap) {
   });
 }
 
-function ensureHeaderModePill() {
-  const topIn = document.querySelector("#screen-home .topIn");
-  const menuBtn = topIn?.querySelector(".menuBtn");
-  if (!topIn || !menuBtn) return null;
-  let pill = document.getElementById(PILL_ID);
-  if (!pill) {
-    pill = document.createElement("button");
-    pill.id = PILL_ID;
-    pill.type = "button";
-    pill.className = "guestModePill";
-    pill.hidden = true;
-    pill.addEventListener("click", () => void openPassportModal("register"));
-    topIn.insertBefore(pill, menuBtn);
+function ensureHeaderModePills() {
+  const headers = [...document.querySelectorAll(".screen .topIn")];
+  const pills = [];
+  for (const topIn of headers) {
+    const menuBtn = topIn.querySelector(".menuBtn");
+    if (!menuBtn) continue;
+    let pill = topIn.querySelector("[data-guest-mode-pill]");
+    if (!pill) {
+      pill = document.createElement("button");
+      if (topIn.closest("#screen-home")) pill.id = PILL_ID;
+      pill.setAttribute("data-guest-mode-pill", "1");
+      pill.type = "button";
+      pill.className = "guestModePill";
+      pill.hidden = true;
+      pill.addEventListener("click", () => void openPassportModal("login"));
+      topIn.insertBefore(pill, menuBtn);
+    }
+    pills.push(pill);
   }
-  return pill;
+  return pills;
+}
+
+function ensureGuestBanners(show) {
+  const targets = [
+    {
+      host: document.querySelector("#screen-home .overviewMain"),
+      before: document.querySelector("#screen-home .overviewGrid"),
+      id: "homeGuestBanner",
+    },
+    {
+      host: document.querySelector("#screen-archive .archiveMain"),
+      before: document.querySelector("#screen-archive #archiveAnalysis"),
+      id: "archiveGuestBanner",
+    },
+  ];
+  for (const { host, before, id } of targets) {
+    if (!host) continue;
+    let banner = document.getElementById(id);
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = id;
+      banner.className = "guestSessionBanner";
+      banner.setAttribute("role", "status");
+      banner.hidden = true;
+      banner.innerHTML = `
+        <span>游客临时体验：当前会话写入的记录只保留在内存中，刷新或关闭页面即自动清空。</span>
+        <button class="guestSessionBannerBtn" type="button">登录保存 / 切演示账号</button>
+      `;
+      banner.querySelector("button")?.addEventListener("click", () => void openPassportModal("login"));
+      if (before && before.parentNode === host) host.insertBefore(banner, before);
+      else host.appendChild(banner);
+    }
+    banner.hidden = !show;
+  }
 }
 
 async function refreshHeaderIndicators() {
@@ -793,22 +875,27 @@ async function refreshHeaderIndicators() {
           : "未登录";
     menuState.classList.toggle("on", st.signedIn || st.demoMode);
   }
-  const pill = ensureHeaderModePill();
-  if (pill) {
+  const pills = ensureHeaderModePills();
+  for (const pill of pills) {
     if (st.signedIn) {
       pill.hidden = true;
+      pill.classList.remove("guestModePill--guest");
     } else if (st.guestMode) {
       pill.hidden = false;
-      pill.textContent = "游客浏览 · 去登录";
-      pill.title = "游客记录仅当前会话可见，刷新即清空；点击登录或创建光影通行证";
+      pill.classList.add("guestModePill--guest");
+      pill.textContent = "游客临时（刷新清空）· 登录保存";
+      pill.title = "游客记录仅当前会话内存可见，刷新即清空；点击登录或创建光影通行证";
     } else if (st.demoMode) {
       pill.hidden = false;
+      pill.classList.remove("guestModePill--guest");
       pill.textContent = "评审演示账号 · 切换";
       pill.title = "当前已预置 30 条示例日记（含 8 段家庭口述）、6 张回忆卡与拾光记忆；点击切换通行证";
     } else {
       pill.hidden = true;
+      pill.classList.remove("guestModePill--guest");
     }
   }
+  ensureGuestBanners(!st.signedIn && Boolean(st.guestMode));
 }
 
 function buildAuthGate() {
@@ -1026,6 +1113,10 @@ export function openAuthGate(initialMode = "login") {
   gate._syncPond?.();
   document.body.classList.add("ag-gate-open");
   gate.hidden = false;
+  requestAnimationFrame(() => {
+    const inp = gate.querySelector("#agUserInput");
+    if (inp && typeof inp.focus === "function") inp.focus();
+  });
 }
 
 export function closeAuthGate() {
@@ -1185,13 +1276,21 @@ function buildModal() {
     await refreshHeaderIndicators();
   }
 
+  const closePassportModal = () => {
+    modal.hidden = true;
+    const prev = modal._lastOpener;
+    modal._lastOpener = null;
+    if (prev && prev.isConnected && typeof prev.focus === "function") {
+      try { prev.focus(); } catch {}
+    }
+  };
   tabs.forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.ppTab)));
-  closeBtn.addEventListener("click", () => { modal.hidden = true; });
+  closeBtn.addEventListener("click", closePassportModal);
   modal.addEventListener("click", (ev) => {
-    if (ev.target === modal) modal.hidden = true;
+    if (ev.target === modal) closePassportModal();
   });
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && !modal.hidden) modal.hidden = true;
+    if (ev.key === "Escape" && !modal.hidden) closePassportModal();
   });
 
   form.addEventListener("submit", async (ev) => {
@@ -1303,9 +1402,14 @@ function buildModal() {
 
 export async function openPassportModal(initialMode = "login") {
   const modal = buildModal();
+  modal._lastOpener = document.activeElement;
   if (typeof modal._setMode === "function") modal._setMode(initialMode);
   await modal._refreshModal?.();
   modal.hidden = false;
+  requestAnimationFrame(() => {
+    const target = modal.querySelector("#ppSignedView:not([hidden]) #ppSyncAllBtn") || modal.querySelector("#ppUserInput");
+    if (target && typeof target.focus === "function") target.focus();
+  });
 }
 
 async function checkEntryGateOnScreen() {

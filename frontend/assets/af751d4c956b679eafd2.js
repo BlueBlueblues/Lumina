@@ -686,6 +686,29 @@
   }
 
   /* ================= 视图切换 ================= */
+  const INTRO_SEEN_KEY = 'lumina_intro_seen_v1';
+  const MOTION_PREF_KEY = 'lumina_reduce_motion_v1';
+  const TEXT_DRAFT_KEY = 'lumina_draft_text_v1';
+
+  function hasSeenIntro() {
+    try { return localStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch (e) { return false; }
+  }
+  function markIntroSeen() {
+    try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch (e) {}
+  }
+  function readTextDraft() {
+    try { return sessionStorage.getItem(TEXT_DRAFT_KEY) || ''; } catch (e) { return ''; }
+  }
+  function writeTextDraft(val) {
+    try {
+      if (val && String(val).trim()) sessionStorage.setItem(TEXT_DRAFT_KEY, String(val));
+      else sessionStorage.removeItem(TEXT_DRAFT_KEY);
+    } catch (e) {}
+  }
+  function clearTextDraft() {
+    try { sessionStorage.removeItem(TEXT_DRAFT_KEY); } catch (e) {}
+  }
+
   const introVideo = $('#introVideo');
   const cover = $('#screen-cover');
   const skipBtn = $('#skipIntro');
@@ -705,6 +728,8 @@
   function playCover() {
     coverArrived = false;
     cover.classList.remove('has-arrived');
+    cover.classList.remove('no-video');
+    cover.classList.add('has-video');
     if (skipBtn) skipBtn.hidden = false;
     if (!introVideo) { coverFallback(); return; }
     try {
@@ -714,6 +739,12 @@
     } catch (e) { coverFallback(); }
   }
   function pauseCoverVideo() { try { if (introVideo) introVideo.pause(); } catch (e) {} }
+  function enterFromCover(opts) {
+    markIntroSeen();
+    pauseCoverVideo();
+    arriveCover();
+    showView('home', opts);
+  }
 
   function setScreen(name) {
     $$('.screen').forEach((s) => { s.hidden = s.id !== 'screen-' + name; });
@@ -1209,18 +1240,28 @@
   /* ================= 文字记录 ================= */
   let lastOpener = null;
 
+  function openConfirmDraftSheet(draftText) {
+    writeTextDraft(draftText);
+    const sheet = $('#luminaConfirmSheet');
+    if (!sheet) return false;
+    sheet.hidden = false;
+    setTimeout(() => { $('#luminaConfirmStashClose')?.focus(); }, 40);
+    return true;
+  }
+
   /* 统一的关层：重置两张纸的状态，并把焦点还给打开它的那个按钮 */
   function closeRecordOverlay(force) {
     if (!force && S.mode === 'text' && !$('#sheetText').hidden && $('#tFinalPane').hidden) {
       const draftNote = ($('#tNote')?.value || '').trim();
       const draftAns = ($('#tAnswer')?.value || '').trim();
-      if ((draftNote.length > 3 || draftAns.length > 2 || T.chat.length > 0) && !T.busy) {
-        if (typeof window.confirm === 'function' && !window.confirm('这段记录还没保存，确定关闭吗？')) {
-          return true;
-        }
+      const combinedDraft = T.chat.length ? [tUserText(), draftAns].filter(Boolean).join('\n') : draftNote;
+      if ((combinedDraft.length > 0 || T.chat.length > 0) && !T.busy) {
+        if (openConfirmDraftSheet(combinedDraft)) return true;
       }
     }
-    recordGeneration++; textIntegrationController?.abort(); Providers.cancel();
+    recordGeneration++; textIntegrationController?.abort(); Providers.cancel(); T.busy = false;
+    const cs = $('#luminaConfirmSheet');
+    if (cs) cs.hidden = true;
     const rec = $('#record');
     if (!rec || rec.hidden) return false;
     rec.hidden = true;
@@ -1249,15 +1290,20 @@
     if (!lastOpener) lastOpener = document.activeElement;
     $('#record').hidden = false;
 
-    $('#tNote').value = '';
+    const restoredDraft = readTextDraft();
+    $('#tNote').value = restoredDraft;
+    if ($('#tDraftHint')) $('#tDraftHint').hidden = !restoredDraft.trim();
     $('#tAnswer').value = '';
     $('#tThread').innerHTML = '';
     $('#tStage').textContent = '';
     $('#tOriginal').textContent = '';
     $('#tIntegrated').textContent = '';
+    if ($('#tCardIntegrated')) $('#tCardIntegrated').hidden = false;
     $('#tSendAnswer').disabled = false;
     $('#tIntegrate').disabled = false;
     $('#tSend').disabled = false;
+    if ($('#tDirectSave')) $('#tDirectSave').disabled = false;
+    if ($('#tTalkDirectSave')) $('#tTalkDirectSave').disabled = false;
     $('#tSave').disabled = false;
     $('#tWritePane').hidden = false;
     $('#tTalkPane').hidden = true;
@@ -1376,6 +1422,9 @@
     catch (e) { if(generation!==recordGeneration)return; out = { text: tUserText() }; toast('这次没整理成，先用你写的'); }
     if (generation !== recordGeneration) return;
     T.integrated = typeof out === 'string' ? out : (out && out.text) || tUserText();
+    const rawUserText = tUserText().trim();
+    const sameAsOrig = Boolean(rawUserText && T.integrated.trim() === rawUserText);
+    if ($('#tCardIntegrated')) $('#tCardIntegrated').hidden = sameAsOrig;
     $('#tIntegrated').textContent = T.integrated;
     $('#tSave').disabled = false;
     setTextPick('original');
@@ -1393,13 +1442,70 @@
     $$('.tCard').forEach((c) => c.classList.toggle('on', c.dataset.pick === T.pick));
   }
 
+  async function commitTextDiaryRecord(rec, reenableBtns) {
+    if (!await store.add(rec)) {
+      reenableBtns();
+      return false;
+    }
+    clearTextDraft();
+    const isGuestMode = (() => { try { return sessionStorage.getItem('lumina_entry_mode') === 'guest'; } catch { return false; } })();
+    closeRecordOverlay(true);
+    window.dispatchEvent(new CustomEvent('lumina:records-changed', { detail: { origin: 'local' } }));
+    toast(isGuestMode ? '已暂存于本次会话（游客浏览刷新后清空）' : '已经留下来了');
+    window.dispatchEvent(new CustomEvent('lumina:record-saved', { detail: { record: rec } }));
+    S.archiveTab = 'records';
+    S.arc = 'timeline';
+    S.filter = 'all';
+    S.day = null;
+    $$('.fchip').forEach((x) => x.classList.toggle('active', x.dataset.f === 'all'));
+    showView('archive');
+    return true;
+  }
+
+  async function saveDirectTextRecord(fromTalkPane) {
+    const rawNote = fromTalkPane && T.chat.length
+      ? [tUserText(), ($('#tAnswer')?.value || '').trim()].filter(Boolean).join('\n').trim()
+      : ($('#tNote')?.value || '').trim();
+    if (!rawNote) return toast('先写一句');
+    if (T.busy) {
+      recordGeneration++; textIntegrationController?.abort(); Providers.cancel(); T.busy = false;
+    }
+    const directBtn = $('#tDirectSave'), talkDirectBtn = $('#tTalkDirectSave');
+    if (directBtn) directBtn.disabled = true;
+    if (talkDirectBtn) talkDirectBtn.disabled = true;
+    const m = T.mood;
+    const firstIt = T.chat.find((t) => t.role === 'it') || {};
+    const rec = {
+      id: 'r' + Date.now().toString(36),
+      ts: T.iso || new Date().toISOString(),
+      kind: 'text',
+      thumb: null,
+      palette: m ? [m.color] : [],
+      mood: m ? {
+        phi: m.phi, r: m.r, valence: m.valence, arousal: m.arousal,
+        anchor: m.anchor, label: m.label, color: m.color,
+      } : null,
+      facts: null,
+      note: rawNote,
+      reply: firstIt.text || '',
+      question: firstIt.question || '',
+      draft: rawNote,
+      final: rawNote,
+      chat: T.chat.length ? T.chat.slice() : [{ role: 'me', text: rawNote }],
+      trace: [],
+    };
+    await commitTextDiaryRecord(rec, () => {
+      if (directBtn) directBtn.disabled = false;
+      if (talkDirectBtn) talkDirectBtn.disabled = false;
+    });
+  }
+
   async function saveTextRecord() {
     if (T.busy || !T.integrated) return toast('还在整理，稍等一下');
     $('#tSave').disabled = true;
     const finalText = T.pick === 'integrated' ? T.integrated : (tUserText() || T.note);
     const m = T.mood;
     const firstIt = T.chat.find((t) => t.role === 'it') || {};
-    const aiTurns = T.chat.filter((t) => t.role === 'it').length;
     const rec = {
       id: 'r' + Date.now().toString(36),
       ts: T.iso || new Date().toISOString(),
@@ -1419,17 +1525,7 @@
       chat: T.chat.slice(),
       trace: Providers.trace(),
     };
-    if (!await store.add(rec)) { $('#tSave').disabled = false; return; }   // 写不进去时 store.write 已经提示过，别再报“成功”
-    const isGuestMode = (() => { try { return sessionStorage.getItem('lumina_entry_mode') === 'guest'; } catch { return false; } })();
-    closeRecordOverlay();
-    toast(isGuestMode ? '已暂存于本次会话（游客浏览刷新后清空）' : '已经留下来了');
-    window.dispatchEvent(new CustomEvent('lumina:record-saved', { detail: { record: rec } }));
-    S.archiveTab = 'records';
-    S.arc = 'timeline';
-    S.filter = 'all';
-    S.day = null;
-    $$('.fchip').forEach((x) => x.classList.toggle('active', x.dataset.f === 'all'));
-    showView('archive');
+    await commitTextDiaryRecord(rec, () => { $('#tSave').disabled = false; });
   }
 
   const STEP_UI = {
@@ -3583,7 +3679,9 @@
     document.body.classList.toggle('no-motion');
     const on = document.body.classList.contains('no-motion');
     if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    toast(on ? '已减少动效' : '已恢复动效');
+    try { localStorage.setItem(MOTION_PREF_KEY, on ? '1' : '0'); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('lumina:motion-changed', { detail: { reduced: on } }));
+    toast(on ? '已减少动效（已记住偏好）' : '已恢复动效');
   }
 
   function openStatus() { $('#statusSheet').hidden = false; }
@@ -3601,10 +3699,10 @@
 
   /* ================= 绑定 ================= */
   function bind() {
-    /* 封面 */
+    /* 封面：1 次点击即进站 */
     const enter = $('#enterCover');
-    if (enter) enter.onclick = () => showView('home');
-    if (skipBtn) skipBtn.onclick = () => { pauseCoverVideo(); arriveCover(); };
+    if (enter) enter.onclick = () => enterFromCover();
+    if (skipBtn) skipBtn.onclick = () => enterFromCover();
 
     /* 主页面切换 */
     $$('.tab').forEach((t) => {
@@ -3758,6 +3856,47 @@
     $('#photoSkipQ').onclick = () => answerPhotoQ('');
     $('#extraGo').onclick = () => generatePhotoCands();
 
+    if ($('#tDirectSave')) $('#tDirectSave').onclick = () => { saveDirectTextRecord(false); };
+    if ($('#tTalkDirectSave')) $('#tTalkDirectSave').onclick = () => { saveDirectTextRecord(true); };
+    $('#tNote')?.addEventListener('input', () => { writeTextDraft($('#tNote').value); });
+    $('#tDraftClear')?.addEventListener('click', () => {
+      clearTextDraft();
+      if ($('#tNote')) $('#tNote').value = '';
+      if ($('#tDraftHint')) $('#tDraftHint').hidden = true;
+      $('#tNote')?.focus();
+    });
+    window.addEventListener('lumina:passport-changed', () => { clearTextDraft(); });
+    if ($('#luminaConfirmStashClose')) {
+      $('#luminaConfirmStashClose').onclick = () => {
+        const draftVal = T.chat.length ? [tUserText(), ($('#tAnswer')?.value || '').trim()].filter(Boolean).join('\n') : ($('#tNote')?.value || '');
+        writeTextDraft(draftVal);
+        $('#luminaConfirmSheet').hidden = true;
+        closeRecordOverlay(true);
+        toast('草稿已暂存，再次打开可继续写');
+      };
+    }
+    if ($('#luminaConfirmKeepEdit')) {
+      $('#luminaConfirmKeepEdit').onclick = () => {
+        $('#luminaConfirmSheet').hidden = true;
+        ($('#tTalkPane')?.hidden ? $('#tNote') : $('#tAnswer'))?.focus();
+      };
+    }
+    if ($('#luminaConfirmDiscard')) {
+      $('#luminaConfirmDiscard').onclick = () => {
+        clearTextDraft();
+        if ($('#tNote')) $('#tNote').value = '';
+        $('#luminaConfirmSheet').hidden = true;
+        closeRecordOverlay(true);
+      };
+    }
+    if ($('#luminaConfirmSheet')) {
+      $('#luminaConfirmSheet').onclick = (e) => {
+        if (e.target.id === 'luminaConfirmSheet') {
+          $('#luminaConfirmSheet').hidden = true;
+          ($('#tTalkPane')?.hidden ? $('#tNote') : $('#tAnswer'))?.focus();
+        }
+      };
+    }
     $('#tSend').onclick = () => { textCatch(); };
     $('#tSendAnswer').onclick = () => { textContinue(); };
     $('#tIntegrate').onclick = () => { textIntegrate(); };
@@ -3768,7 +3907,7 @@
     };
     $('#tSave').onclick = saveTextRecord;
     $('#tNote')?.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#tSend').click(); }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); ($('#tDirectSave') || $('#tSend')).click(); }
     });
     $('#tAnswer')?.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#tSendAnswer').click(); }
@@ -3886,9 +4025,11 @@
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       /* 只关最上面那一层，并把焦点还回去 */
+      if ($('#luminaConfirmSheet') && !$('#luminaConfirmSheet').hidden) { $('#luminaConfirmKeepEdit')?.click(); return; }
       if (closeRecordOverlay()) return;
       if (!$('#detail').hidden) { $('#detail').hidden = true; return; }
       if ($('#guideSheet') && !$('#guideSheet').hidden) { closeGuide(); return; }
+      if ($('#mcpPrivacySheet') && !$('#mcpPrivacySheet').hidden) { $('#mcpPrivacySheet').hidden = true; return; }
       if (!$('#statusSheet').hidden) { closeStatus(); return; }
       if (!$('#menu').hidden) { $('#menu').hidden = true; if ($('#menuBackdrop')) $('#menuBackdrop').hidden = true; }
     });
@@ -3896,9 +4037,10 @@
     /* 弹层里 Tab 不跑到背景：把焦点圈在当前打开的那一层 */
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
-      const open = ['#record', '#detail', '#guideSheet', '#statusSheet', '#cloudSheet'].map((s) => $(s)).filter((el) => el && !el.hidden).pop();
+      const open = ['#record', '#detail', '#guideSheet', '#statusSheet', '#mcpPrivacySheet', '#cloudSheet', '#luminaConfirmSheet', '#passportSheet', '#authGate']
+        .map((s) => $(s)).filter((el) => el && !el.hidden).pop();
       if (!open) return;
-      const box = open.querySelector('[role="dialog"]') || open;
+      const box = open.querySelector('[role="dialog"], [role="alertdialog"], .ag-card, .pp-card') || open;
       const items = Array.from(box.querySelectorAll(
         'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
       )).filter((el) => el.offsetParent !== null || el === document.activeElement);
@@ -3910,7 +4052,35 @@
     });
   }
 
+  /* 统一同步打开弹层状态给悬浮胶囊与后台 Canvas 降频节流 */
+  function syncOpenModalBodyClass() {
+    const anyModal = Boolean(document.querySelector(
+      '.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), .lp-modal:not([hidden])'
+    ));
+    const prev = document.body.classList.contains('has-open-modal');
+    if (prev !== anyModal) {
+      document.body.classList.toggle('has-open-modal', anyModal);
+      window.dispatchEvent(new CustomEvent('lumina:modal-state', { detail: { open: anyModal } }));
+    }
+  }
+  if (typeof MutationObserver === 'function' && document.body) {
+    new MutationObserver(syncOpenModalBodyClass).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['hidden'],
+    });
+  }
+
   /* ================= 启动 ================= */
+  try {
+    if (localStorage.getItem(MOTION_PREF_KEY) === '1') {
+      document.body.classList.add('no-motion');
+      const mBtn = document.querySelector('[data-act="motion"]');
+      if (mBtn) mBtn.setAttribute('aria-pressed', 'true');
+    }
+  } catch (e) {}
+
   buildRing();
   const lh = document.createElement('div');
   lh.className = 'handle';
@@ -3920,15 +4090,18 @@
   bind();
   $('#moodFace').innerHTML = faceSVG(0, 0, 70, '#e8e2d6');
 
+  const skipIntroFirst = hasSeenIntro();
   const introVideoEl = $('#introVideo');
   if (introVideoEl) {
-    introVideoEl.addEventListener('ended', arriveCover);
+    introVideoEl.addEventListener('ended', function () {
+      if (S.view === 'cover') enterFromCover();
+      else arriveCover();
+    });
     introVideoEl.addEventListener('timeupdate', function () {
       if (!coverArrived && introVideoEl.duration && introVideoEl.currentTime >= introVideoEl.duration - 0.7) arriveCover();
     });
     introVideoEl.addEventListener('error', coverFallback);
-    /* 开了「减少动态效果」就不播这段 10 秒的开场，直接落到封面 */
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (skipIntroFirst || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.body.classList.contains('no-motion')) {
       coverFallback();
     } else {
       const p = introVideoEl.play();
@@ -3948,8 +4121,11 @@
   renderSamples();
   renderDates();
   setReviewTab('chat');
-  $$('.screen').forEach((s) => { s.hidden = s.id !== 'screen-cover'; });
-  document.body.dataset.screen = 'cover';
+  const bootScreen = skipIntroFirst ? 'home' : 'cover';
+  $$('.screen').forEach((s) => { s.hidden = s.id !== ('screen-' + bootScreen); });
+  document.body.dataset.screen = bootScreen;
+  S.view = bootScreen;
+  syncOpenModalBodyClass();
 
   /* 框架接入：供云同步桥接层刷新界面 */
   window.LuminaUI = {

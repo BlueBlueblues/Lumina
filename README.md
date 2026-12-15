@@ -3,7 +3,7 @@
 > **本地优先的多模态可核验个人记忆系统（Lumina · V1.8）**
 > **Local-first · Multimodal (Cloud/Edge ASR & VLM) · Companion Agent · Liquid-Glass Dual-Track Player · Zero-Knowledge Auth & MCP**
 
-光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.0.0-20261209-v18b` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（Zhipu GLM 对话与核验 + SiliconFlow `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + 独立 `Qwen/Qwen3-VL-8B-Instruct` 视觉观察 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
+光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.1.0-20261215-ux1` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（`DeepSeek-V4.1-Flash` 主对话与核验 + `MiniCPM-V-4.7-35B-A3B` 热备与独立视觉识图 + SiliconFlow `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V1.9 使用性体验优化（一步跳过开场及二次访问记忆、纯文字「直接留下来」一键直存与草稿恢复、全站 WCAG AA 对比度与 ≥12px 字号、弹窗期悬浮胶囊自动隐藏、紧凑首屏回看线索框及 `/robots.txt` + OpenGraph）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
 
 ## 团队与在线体验入口
 
@@ -39,7 +39,7 @@ Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.8.0-20261209 · RSS ~8
   └── 通行证与增量云同步（email_otp_codes 防重放 · Vault E2EE & mcp_* 策略 · shiguang_cipher）──▶ PostgreSQL 16
 ```
 
-> **关于端侧主站与回忆工作台的工程化分工说明**：系统核心回忆工作台（`recall-workspace/`，Vue 3 + TypeScript + Vite）与服务端（`backend/`，Fastify 5 + TypeScript + Zod）均采用严格 TypeScript 工程化构建并配备 146 项 Vitest 单测；主站入口壳（`frontend/index.html` 约 237 KB + 原生 ES Module）刻意保持零构建原生直出，配合 `sw.js` 89 项核心离线壳保障“首次加载后断网刷新零依赖秒开”。
+> **关于端侧主站与回忆工作台的工程化分工说明**：系统核心回忆工作台（`recall-workspace/`，Vue 3 + TypeScript + Vite）与服务端（`backend/`，Fastify 5 + TypeScript + Zod）均采用严格 TypeScript 工程化构建并配备 146 项 Vitest 单测；主站入口壳（`frontend/index.html` 约 241 KB + 原生 ES Module）刻意保持零构建原生直出，配合 `sw.js` 89 项核心离线壳保障“首次加载后断网刷新零依赖秒开”。
 
 | 数据类别 | 本地存储位置 | 临时经 AI 接口 | 进入云同步库 | 工程边界说明 |
 | :--- | :--- | :-: | :-: | :--- |
