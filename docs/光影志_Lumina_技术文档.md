@@ -10,7 +10,7 @@
 | **文档版本** | V1.8（2026 年 12 月全面升级定稿） |
 | **架构范式** | 本地优先（Local-first）+ 可选增量云同步 + 证据核验式 AI 辅助 |
 | **前端技术栈** | 原生 HTML / CSS / ES Module、Vue 3 + TypeScript（回忆工作台）、IndexedDB |
-| **后端技术栈** | Node.js 22 LTS、Fastify 5、TypeScript 5、Zod、PostgreSQL 16、OpenAI SDK（Zhipu GLM / SiliconFlow SenseVoice & Qwen3-VL / DeepSeek 多模型专才路由） |
+| **后端技术栈** | Node.js 22 LTS、Fastify 5、TypeScript 5、Zod、PostgreSQL 16、OpenAI SDK（SiliconFlow `DeepSeek-V4.1-Flash` 主对话核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 识图与热备 + SiliconFlow `SenseVoiceSmall` / `Qwen3-VL` / `CosyVoice2` + MiniMax `speech-2.6-turbo` & `MiniMax-H3-Image`） |
 | **运行环境** | 阿里云 ECS（Ubuntu 24.04 LTS，Nginx 同域反向代理，systemd 沙箱守护） |
 
 ---
@@ -74,7 +74,7 @@
 光影志是一款面向个人日常记录的**本地优先图文日记与可核验记忆系统**。整套系统在设计与实现中严格遵守四项工程原则：
 
 - **本地优先，断网可用（含离线刷新应用壳）**：未开启云同步时，产品具备完整的记录、浏览、统计与本地备份能力；主存储位于浏览器 IndexedDB `records` 仓库，配合轻量原生 Service Worker 离线应用壳（`sw.js`），首次加载后**断网刷新仍可打开本地工作区继续浏览与记录**；AI 视觉观察、成文与云端回忆编排需联网触发，断网或模型不可用时前端自动回退至本地规则，不阻塞本地读写。
-- **最小化数据出境，照片原图留存本机**：原始照片（Blob）与 256px 列表缩略图仅保存在浏览器本地，永不进入云同步库；在用户显式触发视觉观察或「聊着找」时，1280px 压缩图或候选来源文本会临时经后端多模型专才网关（现网采用 Zhipu GLM 对话/核验 + SiliconFlow `Qwen/Qwen3-VL-8B-Instruct` 视觉 + `FunAudioLLM/SenseVoiceSmall` 语音，兼容 DeepSeek API）无状态转发（前端拍照页与回忆工作台均已前置明示，服务端不持久化落盘）。用户主动开启云同步后，服务端 PostgreSQL 仅存储日记文本（启用 E2EE 后为认证密文）、情绪与同步版本号，图片字段仅同步布尔标记 `has_photo`。
+- **最小化数据出境，照片原图留存本机**：原始照片（Blob）与 256px 列表缩略图仅保存在浏览器本地，永不进入云同步库；在用户显式触发视觉观察或「聊着找」时，1280px 压缩图或候选来源文本会临时经后端多模型专才网关（现网采用 SiliconFlow `DeepSeek-V4.1-Flash` 对话/核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 视觉与热备 + SiliconFlow `Qwen3-VL-8B` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 语音 + MiniMax `speech-2.6-turbo`/`CosyVoice2` 语音播报，支持多厂商热切换）无状态转发（前端拍照页与回忆工作台均已前置明示，服务端不持久化落盘）。用户主动开启云同步后，服务端 PostgreSQL 仅存储日记文本（启用 E2EE 后为认证密文）、情绪与同步版本号，图片字段仅同步布尔标记 `has_photo`。
 - **AI 推理与同步存储解耦**：后端 AI 模块（AI Service）不持久化用户日记文本与图像，仅负责提示词编排、结构化校验与短时内存态回忆会话控制；云同步模块（Sync Service）仅在用户显式配对后按设备令牌工作。
 - **原话优先，言必有据**：在写作环节优先保留用户的原始表达，禁止使用空泛抒情套话；在回忆检索环节严格区分“用户原话”“记录元数据”“图像模型观察”与“AI 整理正文”四类来源，只有前两者可作为确证引文。
 
@@ -89,7 +89,7 @@
 | **证据回忆工作台** | Vue 3 + Vite + TypeScript | Vue 3.5 / TS 5.9（`workspace.js` 约 171 KB） | 「聊着找」交互、端侧 BM25F+96维/ONNX 开关、多讲述者家庭口述对勘、长辈大字追问卡与双页对勘 |
 | **Web 服务框架** | Node.js + Fastify | Node 22 LTS / Fastify 5.2 | 高吞吐 HTTP 路由、请求限流、Helmet 安全响应头、统一异常映射 |
 | **契约与校验** | TypeScript + Zod | TS 5.7 / Zod 3.24 | 环境变量校验、API 入参解析、大模型 JSON 输出与工具参数运行时校验 |
-| **模型接入层** | OpenAI Node SDK | `openai` 4.77（兼容多模型专才路由：GLM / SenseVoice / Qwen3-VL / DeepSeek） | 统一封装文本补全、多模态视觉输入、JSON 结构化模式与 Function Calling |
+| **模型接入层** | OpenAI Node SDK | `openai` 4.77（多模型专才路由与热备切换：`DeepSeek-V4.1-Flash` / `MiniCPM-V-4.7` / `SenseVoice` / `Qwen3-VL`） | 统一封装文本补全、多模态视觉输入、JSON 结构化模式、Function Calling 与故障自动转移 |
 | **同步数据库** | PostgreSQL | 16.15（`pg` 连接池） | 同步空间、设备令牌哈希、配对码、记忆版本表与单调增量事件流 |
 | **反向代理与守护** | Nginx + systemd + Cron | Ubuntu 24.04 LTS | 静态资源缓存、`/api/` 同域反代、进程沙箱隔离、每日 `pg_dump` 备份 |
 
@@ -503,14 +503,14 @@ sequenceDiagram
 
 项目建立了覆盖契约校验、密码学凭据、证据核验算法、抽取式流式成文、端到端加密同步、持久化存储与生产实机链路的完整验证体系：
 
-1. **单元与组件自动化测试（共 22 个测试套件、143 项测试用例全部通过）**：
-    - 后端测试（`backend/test/`，基于 Vitest，12 个文件共 **84 个测试用例**全部通过）：
+1. **单元与组件自动化测试（共 23 个测试套件、146 项测试用例全部通过）**：
+    - 后端测试（`backend/test/`，基于 Vitest，13 个文件共 **87 个测试用例**全部通过）：
         - `repair.test.ts`（20 项）：验证不相关活动与日期降级、直接否定与多维语义反义冲突识别、同子句主语前置否定识别与“特别/未来”非否定防误杀、逗号隔开肯定句不跨子句误杀、**事件主干锚定上下文剪枝（`pruneUnanchoredContextualClaims`）**、跨年冬季/上下半年/中文月份/节日边界与旬期确定性时间核验、抽取式原句选择与 SSE 流式围栏 JSON 容错提前吐句、以及 `original` 原始对话同步契约；
         - `evidence.test.ts`（13 项）：专项验证证据核验器对伪造记忆 ID、未读记录、非原文子串、`image_model` 视觉推断冒充证据、多位家人 `oral:<讲述者>` 独立核验及重复线索对的剔除与降级逻辑，以及澄清选项生成算法；
         - `schemas.test.ts`（12 项）：验证 AI、Lumina（含 `infer-mood` 与 `shiguang/chat`）、Sync 各接口入参及返回结构的正反向边界拦截；
         - `mcp.test.ts`（6 项）：验证标准 MCP 3 工具声明（`lumina_search_memories` / `lumina_get_memory` / `lumina_verify_claim`）、无状态确定性引文校验、E2EE 空间零知识密文防泄漏拦截，以及 `GET/PUT /api/mcp/policy` 持久化生效、`readOnlyEnabled=false` 返回 403 阻断、`scope=7d` 窗口裁剪与非法 `X-Lumina-Mcp-Scope` 请求头提权拒绝；
         - `tokens.test.ts`（5 项）：验证令牌、配对码与恢复码的格式归一化、随机熵及加盐哈希一致性；
-        - `postcard.test.ts`（5 项）与 `tts.test.ts`（5 项）：分别验证基于已核验日记原文的记忆明信片画面要素抽取边界与生图入参契约，以及 `MiniMax speech-2.6-turbo` 优先 + 硅基流动 `CosyVoice2-0.5B` 自动降级双引擎 TTS 合成、场景音色映射与 Markdown 清洗边界；
+        - `postcard.test.ts`（5 项）、`tts.test.ts`（5 项）与 `provider-failover.test.ts`（3 项）：分别验证记忆明信片画面要素抽取与生图契约、`MiniMax speech-2.6-turbo` + 硅基流动 `CosyVoice2-0.5B` 双引擎 TTS 合成，以及多厂商 `thinkingOverride`（`enable_thinking` / `thinking.type`）与主/备模型热切换容错逻辑；
         - `passport.test.ts`（8 项）：验证零知识「光影通行证」用户名/口令衍生契约、未知用户确定性假盐防枚举、`LUMINA_E2EE_V1:` 密文强制校验（`409 e2ee_required`）、游客（`15/min · 80/day/IP`）与通行证持有者（`X-Lumina-Tier: passport`）分层限流及「拾光」隔离偏好记忆注入；
         - `shiguang-chat.test.ts`（4 项）+ `lumina.mood.test.ts` / `shiguang-evidence-agent.test.ts` / `shiguang-prompt-loader.test.ts`（各 2 项，合计 10 项）：分别验证 Russell 极坐标情绪坐标推断、`shiguang.soul.md` 与 `shiguang.rules.md` 解耦加载及动态情境注入、SSE 流式增量吐字与跨块临床词过滤、`rejectedCount > 0 → stop` 硬闸门及多讲述者证据代理行为。
     - 前端与回忆工作台测试（`recall-workspace/test/`，基于 Vitest + `happy-dom` + `fake-indexeddb`，10 个文件共 **59 个测试用例**全部通过）：
@@ -613,7 +613,7 @@ flowchart LR
         PG -.-> Cron
     end
 
-    Node -->|"HTTPS 45s timeout"| DS["多模型专才网关\nGLM · SenseVoice · Qwen3-VL"]
+    Node -->|"HTTPS 45s timeout"| DS["多模型专才路由（含热备）\nDeepSeek-V4.1-Flash · MiniCPM-V-4.7 · SenseVoice · MiniMax"]
 ```
 
 针对 1.6 GiB 小内存实例，部署层面做了三项精细化资源治理：
@@ -634,7 +634,7 @@ flowchart LR
 
 ### 7.1 阶段性工作总结
 
-光影志（Lumina）V1.5 从个人日常记录的真实痛点出发，完成了从前端“纸墨与液态琉璃”交互界面、双层本地存储桥接、可选零知识加密增量云同步，到多模态辅助记录（含端侧 VAD + Web Worker 离线语音）、多轮证据核验回忆工作台及「拾光」端云协同个人记忆智能体的全栈设计与生产部署。系统在不引入复杂外部中间件的前提下，跑通了“离线可独立运行、开启同步不泄原图、AI 辅助不夺表达主导权、模糊回忆与多代家庭口述逐字可核验、外部 MCP 授权策略服务端持久化硬拦截”的完整产品闭环，并通过了全部 22 套件 143 项自动化单元测试、量化基准评测与阿里云实机联调验收。
+光影志（Lumina）V1.5 从个人日常记录的真实痛点出发，完成了从前端“纸墨与液态琉璃”交互界面、双层本地存储桥接、可选零知识加密增量云同步，到多模态辅助记录（含端侧 VAD + Web Worker 离线语音）、多轮证据核验回忆工作台及「拾光」端云协同个人记忆智能体的全栈设计与生产部署。系统在不引入复杂外部中间件的前提下，跑通了“离线可独立运行、开启同步不泄原图、AI 辅助不夺表达主导权、模糊回忆与多代家庭口述逐字可核验、外部 MCP 授权策略服务端持久化硬拦截”的完整产品闭环，并通过了全部 23 套件 146 项自动化单元测试、量化基准评测与阿里云实机联调验收。
 
 ### 7.2 技术创新点
 
@@ -678,8 +678,8 @@ flowchart LR
 2. **轻资产 Freemium 商业模式（对标 Obsidian Sync）**：
    - **个人本地永久免费版（¥0 / 永久）**：全套离线图文/Whisper 语音记录、端侧混合+ONNX 语义检索、JSON 本地备份导出与自带 Key 直连模型，零服务端存储成本，支撑大学生与个人创作者口碑裂变。
    - **加密云同步与安全托管订阅 Pro（¥12–18 / 月 或 ¥98 / 年）与全模态精细化成本账**：提供跨设备零知识 E2EE 增量同步与托管式全模态推理额度，各模态均实施**端侧零成本兜底 + 分层配额管控**：
-     - **文本核验与「拾光」对话（GLM / DeepSeek）**：基于实验 B 实测单次全链路平均 **5,266 Tokens**，开启上下文前缀缓存后边际成本 **< ¥0.005 / 次**；Pro 户每月 100 次核验 + 日常对话算力仅约 **¥0.60–0.90**；
-     - **多模态视觉观察（Qwen3-VL-8B）与云/端语音转写（SenseVoiceSmall + Whisper）**：仅对用户主动触发的 1280px 单张观察图计费（约 **¥0.0015 / 次**），语音默认 `FunAudioLLM/SenseVoiceSmall` 免费/低费并发池且支持端侧 `Whisper-Tiny` 零成本转写；
+     - **文本核验与「拾光」对话（`DeepSeek-V4.1-Flash` 主 + `MiniCPM-V-4.7` 热备）**：基于实验 B 实测单次全链路平均 **5,266 Tokens**，开启上下文前缀缓存后边际成本 **< ¥0.005 / 次**；Pro 户每月 100 次核验 + 日常对话算力仅约 **¥0.60–0.90**；
+     - **多模态视觉观察（ModelBest `MiniCPM-V-4.7-35B-A3B` 主 + `Qwen3-VL-8B` 备）与云/端语音转写（SenseVoiceSmall + Whisper）**：仅对用户主动触发的 1280px 单张观察图计费（约 **¥0.0015 / 次**），语音默认 `FunAudioLLM/SenseVoiceSmall` 免费/低费并发池且支持端侧 `Whisper-Tiny` 零成本转写；
      - **明信片生图（MiniMax-H3-Image）与 Resend OTP 邮件**：采用强配额限流防刷，免费体验含轻量限额，Pro 会员定额月含 **20 张**意象明信片生成（按单张 ~¥0.06–0.08 计约 **¥1.20–1.60 / 月上限**），Resend OTP 在基础免费额度内边际近零；
      - **伴写纯音乐音频流（15.1 MB / 6 首）**：Nginx 为 `/assets/audio/` 开启 `expires 1y; Cache-Control: public, immutable` 浏览器强缓存，用户仅首次播放某首曲目按需 `Range` 拉取一次（单首 `0.8–3.6 MB`，后续复听 `0` 回源流量），配合无库内原图/无 Redis 的极简 PostgreSQL 存储（单户月增量存储 < ¥0.05），综合全模态上限核算下 **¥12–18 / 月** Pro 订阅仍可稳定实现 **75%–82%** 健康毛利率。
    - **开放生态扩展（MCP + 机构私有定制）**：通过 `@modelcontextprotocol/sdk` 开放标准 MCP 工具供桌面 AI 助手（Claude Desktop / Cursor）在授权下检索核验本地记忆，远期面向高校心理健康中心与养老关怀机构提供定制部署主题包。
@@ -710,9 +710,9 @@ flowchart LR
 ### A.4 自动化测试与多口径量化基准统计
 
 - **后端（`backend/test/`）**：11 个测试文件、**79 项测试全部通过**（`repair.test.ts` 20 项、`evidence.test.ts` 13 项、`schemas.test.ts` 12 项、`mcp.test.ts` 6 项、`tokens.test.ts` 5 项、`postcard.test.ts` 5 项、`shiguang-chat.test.ts` 4 项、`lumina.mood.test.ts` 2 项、`shiguang-evidence-agent.test.ts` 2 项、`shiguang-prompt-loader.test.ts` 2 项、`passport.test.ts` 8 项）。
-- **后端核心逻辑与服务端测试（`backend/test/`）**：12 个测试文件、**84 项测试全部通过**（新增 `tts.test.ts` 5 项），`npm run build` 零错误。
+- **后端核心逻辑与服务端测试（`backend/test/`）**：13 个测试文件、**87 项测试全部通过**（含 `tts.test.ts` 5 项、`provider-failover.test.ts` 3 项），`npm run build` 零错误。
 - **前端与证据回忆工作台（`recall-workspace/test/`）**：10 个测试文件、**59 项测试全部通过**（`repository.test.ts` 13 项、`workspace.test.ts` 14 项、`shiguang-agent.test.ts` 8 项、`records.test.js` 5 项、`voice.test.js` 4 项、`codec.test.js` 4 项、`e2ee.test.js` 3 项、`emotion-trajectory.test.ts` 3 项、`interruption-policy.test.ts` 3 项、`voice-vad.test.ts` 2 项）。
-- **全栈单元与组件测试合计**：**22 个测试套件、143 项自动化测试全部通过**。
+- **全栈单元与组件测试合计**：**23 个测试套件、146 项自动化测试全部通过**。
 - **端侧「拾光」轨迹与打扰预算评测**：4 组 30 天合成情绪轨迹异常检测精确率 **100%**、召回率 **100%**、误报率 **0%**（0 API 请求）；30 天家庭记忆提醒打扰预算将主动弹窗由 450 次降至 **30 次（减少 93.3%）**。
 - **多口径端到端量化基准（`backend/eval/`）**：
     - **高频域端侧检索（1,000 条近邻干扰 · 原始自然语言）**：`R2` 全量 Hit@1 **97.9%**、Recall@6 **100.0%**，口语改写 Recall@6 **100.0%**（均时 23.6 ms / P95 25.9 ms）；
