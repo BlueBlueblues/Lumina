@@ -579,7 +579,7 @@ export async function runShiguangTurn({
       return {
         intent,
         state: online && mode !== "local" ? "calm" : "offline",
-        reply: "翻了一圈，你现在的记录里还没有收进家人的口述片段。想先体验多人说法对照和大字追问卡的话，可以点下方直接载入一段家庭口述演示样例。",
+        reply: "翻了一圈，你现在的记录里还没有收进家人的口述片段。想先体验多人说法对照和家庭追问卡的话，可以点下方直接载入一段家庭口述演示样例。",
         sparkline: null,
         quotes: [],
         cards: [],

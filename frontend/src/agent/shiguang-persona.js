@@ -34,6 +34,6 @@ export function oldNoteMessage(date, excerpt) {
 export function familyReminderMessage({ record, kind, speaker }) {
   const item = record.thumb || record.kind === "photo" ? "这张老照片" : "这张口述卡";
   if (kind === "orphan") return `${item}里，${speaker}留过一段话。下次见面时，要不要请另一位家人也讲几句？`;
-  if (kind === "conflict") return `家人对${item}有不同讲述。要不要先备张大字追问卡，下次见面时再慢慢问？`;
+  if (kind === "conflict") return `家人对${item}有不同讲述。要不要先备张家庭追问卡，下次见面时再慢慢问？`;
   return "又快到这条记录的日子了。想请家里人再讲上几句吗？";
 }

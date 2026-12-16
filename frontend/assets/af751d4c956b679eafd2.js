@@ -2185,7 +2185,7 @@
         (card.resolutionNote ? '<div class="archiveRecallNote">备注：' + escapeHtml(card.resolutionNote) + '</div>' : '') +
         (qQuote ? '<blockquote class="archiveRecallQuote">“' + escapeHtml(qQuote.slice(0, 72)) + '”</blockquote>' : '') +
         '<div class="archiveRecallActions">' +
-        '<button class="btn sm" type="button" data-rc-reopen="' + escapeHtml(card.id) + '">重开核验</button>' +
+        '<button class="btn sm" type="button" data-rc-reopen="' + escapeHtml(card.id) + '">重新核验</button>' +
         (!card.demo ? '<button class="btn sm" type="button" data-rc-orig="' + escapeHtml(card.memoryId) + '">查看原文</button>' : '') +
         '</div></article>';
     }).join('') + '</div>';

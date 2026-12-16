@@ -586,7 +586,7 @@ function appendAgentTurn(res, { replaceId = null } = {}) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "sg-act-btn";
-        btn.textContent = "打开大字追问卡";
+        btn.textContent = "打开家庭追问卡";
         btn.addEventListener("click", () => triggerAction({ type: "open_interview", memoryId: c.memoryId }));
         btnRow.append(btn);
         card.append(btnRow);
