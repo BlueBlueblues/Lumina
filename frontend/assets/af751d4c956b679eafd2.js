@@ -1,7 +1,7 @@
 
 /* 光影志 · 前端模型客户端与离线确定性规则兜底层
  * ------------------------------------------------------------------
- * 线上与容器部署经 /api/lumina/* 对接服务端多模型路由（GLM / Qwen3-VL / SenseVoice）；
+ * 线上与容器部署经 /api/lumina/* 对接服务端多模型路由（DeepSeek-V4.1-Flash / MiniCPM-V-4.7 / SenseVoice / MiniMax TTS）；
  * 当用户主动切换离线模式或网络断开时，自动平滑回退至下方本地确定性规则引擎：
  *
  *   observe({ thumb, stats })  ->  facts 对象（字段与 mock 完全一致）
@@ -755,7 +755,11 @@
   function backToCover() {
     pauseCoverVideo();
     if (document.startViewTransition) {
-      document.startViewTransition(function () { setScreen('cover'); });
+      try {
+        const vt = document.startViewTransition(function () { setScreen('cover'); });
+        if (vt && vt.ready && vt.ready.catch) vt.ready.catch(function () {});
+        if (vt && vt.finished && vt.finished.catch) vt.finished.catch(function () {});
+      } catch (e) { setScreen('cover'); }
     } else {
       setScreen('cover');
     }
@@ -787,10 +791,18 @@
     if (document.startViewTransition && !opts.instant) {
       const fromCover = S.view === 'cover';
       if (fromCover) document.body.setAttribute('data-entering', '');
-      const transition = document.startViewTransition(run);
-      if (fromCover) {
-        const finishEntry = () => document.body.removeAttribute('data-entering');
-        transition.finished.then(finishEntry, finishEntry);
+      try {
+        const transition = document.startViewTransition(run);
+        if (transition && transition.ready && transition.ready.catch) transition.ready.catch(function () {});
+        if (transition && transition.finished) {
+          const finishEntry = () => {
+            if (fromCover) document.body.removeAttribute('data-entering');
+          };
+          transition.finished.then(finishEntry, finishEntry);
+        }
+      } catch (e) {
+        if (fromCover) document.body.removeAttribute('data-entering');
+        run();
       }
     } else {
       run();
@@ -2880,7 +2892,7 @@
     const rawNoteForEdit = editFirstStory ? stories[0].note || '' :
       String(r.note || (r.chat && r.chat.filter((t) => t.role === 'me').map((t) => t.text).join('\n')) || r.final || '');
     const editBoxHtml = '<div class="detailEditBox" id="detailEditBox" hidden>' +
-      '<textarea class="detailEditTextarea" id="detailEditInput" maxlength="2000">' + escapeHtml(rawNoteForEdit) + '</textarea>' +
+      '<textarea class="detailEditTextarea" id="detailEditInput" aria-label="编辑记录正文" maxlength="2000">' + escapeHtml(rawNoteForEdit) + '</textarea>' +
       '<div class="detailEditRow"><button class="btn ghost sm" type="button" id="detailEditCancel">取消</button><button class="btn primary sm" type="button" id="detailEditSave">保存修订并刷新指纹</button></div>' +
       '</div>';
 
@@ -4121,11 +4133,17 @@
   renderSamples();
   renderDates();
   setReviewTab('chat');
+    const rawPath = window.location.pathname || '/';
+  const isUnknownPath = rawPath !== '/' && rawPath !== '/index.html';
+  if (isUnknownPath) {
+    try { history.replaceState(null, '', '/' + window.location.search + window.location.hash); } catch (e) {}
+  }
   const bootScreen = skipIntroFirst ? 'home' : 'cover';
   $$('.screen').forEach((s) => { s.hidden = s.id !== ('screen-' + bootScreen); });
   document.body.dataset.screen = bootScreen;
   S.view = bootScreen;
   syncOpenModalBodyClass();
+  if (isUnknownPath) { setTimeout(() => toast('未找到该页面，已为你回到光影志首页'), 400); }
 
   /* 框架接入：供云同步桥接层刷新界面 */
   window.LuminaUI = {

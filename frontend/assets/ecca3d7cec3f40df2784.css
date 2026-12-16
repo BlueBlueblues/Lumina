@@ -62,7 +62,7 @@ html.win-record .scene{display:none !important}
 }
 #screen-record .entry--photo .body{padding:18px 20px 22px}
 #screen-record .recordMain .date,
-#screen-record .recordMain h1,
+#screen-record .recordMain :is(h1, .screenH1),
 #screen-record .recordMain .sub{text-shadow:0 1px 2px rgba(253,252,249,.96), 0 1px 16px rgba(253,252,249,.82)}
 #screen-record .entry--photo .ph{display:none !important}
 #screen-record .entry--photo{display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch; padding:26px 26px 24px; min-height:0}

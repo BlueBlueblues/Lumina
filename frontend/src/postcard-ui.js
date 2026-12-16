@@ -484,10 +484,18 @@ export async function renderDetailSlot(slotEl, record) {
   });
 }
 
+let inviteScreen = null;
+
+function hideSaveInvite() {
+  clearTimeout(inviteTimer);
+  if (inviteRoot) inviteRoot.hidden = true;
+}
+
 function showSaveInvite(record) {
   if (!record?.id) return;
   const detailEl = document.getElementById("detail");
   if (detailEl && !detailEl.hidden) return;
+  inviteScreen = document.body?.dataset?.screen || null;
   if (!inviteRoot) {
     inviteRoot = document.createElement("div");
     inviteRoot.className = "lp-save-invite";
@@ -506,12 +514,22 @@ function showSaveInvite(record) {
     if (inviteRoot) inviteRoot.hidden = true;
   }, 9000);
   inviteRoot.querySelector("#lpInviteGo")?.addEventListener("click", () => {
-    inviteRoot.hidden = true;
-    void openForRecord(record);
+    hideSaveInvite();
+    const stillExists = (window.LuminaRecords?.list?.() || []).some((r) => r?.id === record.id);
+    if (stillExists) void openForRecord(record);
   });
   inviteRoot.querySelector("#lpInviteClose")?.addEventListener("click", () => {
     inviteRoot.hidden = true;
   });
+}
+
+window.addEventListener("lumina:passport-changed", hideSaveInvite);
+if (typeof MutationObserver === "function" && document.body) {
+  new MutationObserver(() => {
+    if (inviteRoot && !inviteRoot.hidden && document.body?.dataset?.screen !== inviteScreen) {
+      hideSaveInvite();
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ["data-screen"] });
 }
 
 window.addEventListener("lumina:record-saved", (e) => {

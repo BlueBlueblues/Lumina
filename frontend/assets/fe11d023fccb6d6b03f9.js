@@ -13,6 +13,7 @@
   var frame = document.getElementById('winFrame');
   var dataEl = document.getElementById('window-data');
   if (!el || !outside || !frame || !dataEl) return;
+  if (document.getElementById('koiScene') || document.documentElement.classList.contains('koi-live') || getComputedStyle(el).display === 'none') return;
 
   var data = {};
   try { data = JSON.parse(dataEl.textContent || '{}'); } catch (e) { data = {}; }

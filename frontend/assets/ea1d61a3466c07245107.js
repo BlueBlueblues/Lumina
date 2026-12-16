@@ -9,6 +9,7 @@
 
   var el = document.getElementById('sceneBg');
   if (!el) return;
+  if (document.getElementById('koiScene') || document.documentElement.classList.contains('koi-live') || getComputedStyle(el).display === 'none') return;
   var canvas = el.querySelector('canvas');
   var dataEl = document.getElementById('scene-data');
   var DATA = {};

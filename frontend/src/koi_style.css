@@ -97,9 +97,9 @@ html.koi-live body{
   --green-deep:#173c2f;
   --green:#26503f;
 }
-body[data-screen="record"] .recordMain h1,
-body[data-screen="review"] .reviewHead h1,
-body[data-screen="archive"] .archiveHead h1{
+body[data-screen="record"] .recordMain :is(h1, .screenH1),
+body[data-screen="review"] .reviewHead :is(h1, .screenH1),
+body[data-screen="archive"] .archiveHead :is(h1, .screenH1){
   font-size:36px !important;
   font-weight:600 !important;
   letter-spacing:.01em !important;
@@ -121,9 +121,9 @@ body[data-screen="archive"] .riverHead h2{font-size:16px !important; font-weight
 body[data-screen="archive"] .archiveNote{font-size:14px !important}
 
 @media (max-width:640px){
-  body[data-screen="record"] .recordMain h1,
-  body[data-screen="review"] .reviewHead h1,
-  body[data-screen="archive"] .archiveHead h1,
+  body[data-screen="record"] .recordMain :is(h1, .screenH1),
+  body[data-screen="review"] .reviewHead :is(h1, .screenH1),
+  body[data-screen="archive"] .archiveHead :is(h1, .screenH1),
   body[data-screen="review"] .sumLead{font-size:26px !important}
   body[data-screen="record"] .entry h2{font-size:18px !important}
   body[data-screen="record"] .entry p{font-size:14px !important}

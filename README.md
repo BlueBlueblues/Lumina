@@ -1,16 +1,15 @@
 # 光影志 —— 泥上偶然留指爪
 
-> **本地优先的多模态可核验个人记忆系统（Lumina · V1.8）**
+> **本地优先的多模态可核验个人记忆系统（Lumina · V1.9）**
 > **Local-first · Multimodal (Cloud/Edge ASR & VLM) · Companion Agent · Liquid-Glass Dual-Track Player · Zero-Knowledge Auth & MCP**
 
-光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.1.0-20261215-ux1` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（`DeepSeek-V4.1-Flash` 主对话与核验 + `MiniCPM-V-4.7-35B-A3B` 热备与独立视觉识图 + SiliconFlow `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V1.9 使用性体验优化（一步跳过开场及二次访问记忆、纯文字「直接留下来」一键直存与草稿恢复、全站 WCAG AA 对比度与 ≥12px 字号、弹窗期悬浮胶囊自动隐藏、紧凑首屏回看线索框及 `/robots.txt` + OpenGraph）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
+光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.1.1-20261215-final` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（SiliconFlow `DeepSeek-V4.1-Flash` 主对话与核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 自动热备与主视觉识图 + `Qwen/Qwen3-VL-8B-Instruct` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V1.9 全站使用性及暗色模式深度打磨（一步跳过封面及二次访问记忆、纯文字「直接留下来」一键直存与草稿恢复、全站 WCAG AA 昼夜高对比与统一单 `<h1>` 层次、ViewTransition 零报错与冷启动隐藏图层裁剪）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
 
 ## 团队与在线体验入口
 
 - **团队名称**：光影志
 - **团队成员**：BlueBlueblues、ncuyuan、yeapower19
-- **公网备用体验地址（ICP 备案审核期间可直接访问）**：<https://betting-drugs-foot-grid.trycloudflare.com> （Cloudflare Tunnel 直连生产 ECS `:443` 与全套 `/api/*`）
-- **正式域名**：https://shiyulab.xyz （HTTPS TLS 1.2/1.3 + HSTS；当前等待中国大陆 ICP 备案审批）
+- **线上正式体验地址**：<https://shiyulab.xyz> （阿里云上海生产节点公网直连 · HTTPS TLS 1.2/1.3 + HTTP/2 + HSTS · 中国大陆 ICP 备案已通过）
 - **代码仓库**：https://github.com/BlueBlueblues/Lumina
 - **系统技术文档**：[docs/光影志_Lumina_技术文档.md](docs/光影志_Lumina_技术文档.md) · [docs/光影志_Lumina_技术文档.pdf](docs/光影志_Lumina_技术文档.pdf)
 - **作品介绍文档**：[docs/光影志_Lumina_作品介绍文档.pdf](docs/光影志_Lumina_作品介绍文档.pdf)
@@ -22,7 +21,7 @@
 ## 一、架构原则与隐私边界
 
 ```text
-浏览器（本地主工作区 · IndexedDB 唯一事实源 + manifest.webmanifest + sw.js v2.0.0）
+浏览器（本地主工作区 · IndexedDB 唯一事实源 + manifest.webmanifest + sw.js v2.1.1）
   纸墨 & 全站统一 500/400 字重液态琉璃界面 · 12 关节脊柱运动学五花色动态锦鲤池
   锦鲤池实景认证门户（#authGate · 强制邮箱OTP注册 · 登录 · 评审演示账号 · 严格内存态游客浏览）
   云端 SenseVoice ASR 优先 + 本机 Whisper-Tiny VAD 无缝兜底 · 「拾光」三层个人记忆伴侣
@@ -33,13 +32,13 @@
         ▼
 Nginx（同域 HTTPS 反向代理 + 静态强缓存 + HSTS + Permissions-Policy: microphone=(self)）
         ▼
-Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.8.0-20261209 · RSS ~83.6 MB）
+Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.9.0-20261215 · RSS ~83.6 MB）
   ├── 多模型专才路由（DeepSeek-V4.1-Flash 主/热备 · MiniCPM-V-4.7 视觉 · SenseVoice ASR · MiniMax TTS & 生图 · Resend OTP）
   ├── 标准 MCP 服务接口（/api/mcp + GET/PUT /api/mcp/policy 落库强拦截；开 E2EE 时云端严格拒读密文，加密库走本地 Stdio MCP）
   └── 通行证与增量云同步（email_otp_codes 防重放 · Vault E2EE & mcp_* 策略 · shiguang_cipher）──▶ PostgreSQL 16
 ```
 
-> **关于端侧主站与回忆工作台的工程化分工说明**：系统核心回忆工作台（`recall-workspace/`，Vue 3 + TypeScript + Vite）与服务端（`backend/`，Fastify 5 + TypeScript + Zod）均采用严格 TypeScript 工程化构建并配备 146 项 Vitest 单测；主站入口壳（`frontend/index.html` 约 241 KB + 原生 ES Module）刻意保持零构建原生直出，配合 `sw.js` 89 项核心离线壳保障“首次加载后断网刷新零依赖秒开”。
+> **关于端侧主站与回忆工作台的工程化分工说明**：系统核心回忆工作台（`recall-workspace/`，Vue 3 + TypeScript + Vite）与服务端（`backend/`，Fastify 5 + TypeScript + Zod）均采用严格 TypeScript 工程化构建并配备 146 项 Vitest 单测；主站入口壳（`frontend/index.html` 约 237 KB + 原生 ES Module）刻意保持零构建原生直出，配合 `sw.js` 89 项核心离线壳保障“首次加载后断网刷新零依赖秒开”。
 
 | 数据类别 | 本地存储位置 | 临时经 AI 接口 | 进入云同步库 | 工程边界说明 |
 | :--- | :--- | :-: | :-: | :--- |
@@ -52,7 +51,7 @@ Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.8.0-20261209 · RSS ~8
 
 ---
 
-## 二、核心技术亮点与实测数据（V1.8）
+## 二、核心技术亮点与实测数据（V1.9）
 
 1. **端侧双模混合召回 + 移动端实测边界（`hybrid-search.ts` + `onnx-embedder.ts`）**：
    - 字段加权 BM25F（用户原话 `4.0` > 视觉观察 `1.8` > AI 正文 `0.8`）+ 96 维概念轴与子词哈希 RRF 融合，1,000 条高冲突近邻干扰库下原始自然语言达 **Hit@1 97.9% / Recall@6 100.0%**（`23.62 ms`）；

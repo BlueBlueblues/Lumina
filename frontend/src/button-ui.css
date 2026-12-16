@@ -40,11 +40,11 @@ html.koi-live body[data-screen="home"] .overviewCta .link {
 
 html.koi-live body[data-screen="record"] .recordMain .date,
 html.koi-live body[data-screen="record"] .recordMain .sub,
-html.koi-live body[data-screen="record"] .recordMain h1,
-html.koi-live body[data-screen="review"] .reviewHead h1,
+html.koi-live body[data-screen="record"] .recordMain :is(h1, .screenH1),
+html.koi-live body[data-screen="review"] .reviewHead :is(h1, .screenH1),
 html.koi-live body[data-screen="review"] .reviewHead p,
 html.koi-live body[data-screen="review"] .sumLead,
-html.koi-live body[data-screen="archive"] .archiveHead h1,
+html.koi-live body[data-screen="archive"] .archiveHead :is(h1, .screenH1),
 html.koi-live body[data-screen="archive"] .archiveHead p {
   text-shadow: 0 1px 12px rgba(255, 253, 246, 0.82);
 }
@@ -286,9 +286,9 @@ body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs .tab.ac
   color: #fcfaf4 !important;
 }
 
-body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .recordMain h1,
-body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .reviewHead h1,
-body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .archiveHead h1,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .recordMain :is(h1, .screenH1),
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .reviewHead :is(h1, .screenH1),
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .archiveHead :is(h1, .screenH1),
 body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ .screen .riverHead h2 {
   color: #f8f5ee !important;
   text-shadow: 0 2px 12px rgba(6, 18, 28, 0.72) !important;
@@ -1925,7 +1925,7 @@ body[data-screen="record"] #koiScene[data-weather="sad"] ~ #screen-record .entry
   #screen-record .recordMain {
     padding-top: 20px !important;
   }
-  #screen-record .recordMain h1 {
+  #screen-record .recordMain :is(h1, .screenH1) {
     font-size: 26px !important;
     margin: 8px 0 4px !important;
   }
@@ -2119,7 +2119,7 @@ body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(.rdate b,
   html.koi-live #screen-review .reviewHead {
     padding-bottom: 8px !important;
   }
-  html.koi-live #screen-review .reviewHead h1 {
+  html.koi-live #screen-review .reviewHead :is(h1, .screenH1) {
     font-size: 24px !important;
   }
   html.koi-live body:not([data-screen="cover"]) #screen-review #evidenceWorkspace .er-workspace {
@@ -2162,4 +2162,92 @@ body.ag-gate-open .lp-save-invite {
     padding: 8px 13px !important;
     font-size: 13px !important;
   }
+}
+
+/* ==================== V1.9b 暗色暮雨/档案图表/焦点框修正 ==================== */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .archiveKpiCard,
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .panel,
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .contrastBox,
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .archiveNote,
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .archiveRecallCard {
+  background: linear-gradient(
+    155deg,
+    rgba(16, 36, 50, 0.85) 0%,
+    rgba(10, 24, 34, 0.78) 54%,
+    rgba(14, 34, 46, 0.82) 100%
+  ) !important;
+  border-color: rgba(182, 214, 236, 0.34) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 253, 248, 0.22),
+    0 18px 42px rgba(3, 12, 18, 0.44) !important;
+  color: #eef5fb !important;
+}
+
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis :is(#riverLead, .archiveKpiValue, .panelHead h2, .contrastBox summary, .archiveRecallQuery, .srow > span:first-child) {
+  color: #f4f8fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis #riverLead b {
+  color: #9ae0cf !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis :is(.archiveKpiLabel, .panelNote, #archiveRange, .snote, .contrastBox summary span, .srow > span:last-child, .crow, .rhythmLegendItem, .archiveRecallDate, .archiveRecallNote) {
+  color: #cde0ee !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .contrastBox summary::after {
+  background: rgba(182, 214, 236, 0.16) !important;
+  color: #eef5fb !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .scenes .sbar {
+  background: rgba(205, 224, 238, 0.16) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .srow {
+  border-top-color: rgba(182, 214, 236, 0.14) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .archiveRecallQuote {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-left-color: #9ae0cf !important;
+  color: #e4eef6 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .freshnessTag {
+  background: rgba(154, 224, 207, 0.18) !important;
+  color: #d7f9ee !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis :is(.moodMap svg text, .rhythmChart svg text) {
+  fill: #cde0ee !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis .moodMap svg circle:first-child {
+  fill: rgba(10, 24, 34, 0.45) !important;
+  stroke: rgba(205, 224, 238, 0.30) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-archive #archiveAnalysis :is(.moodMap svg circle[fill="none"], .moodMap svg line, .rhythmSvg > line) {
+  stroke: rgba(205, 224, 238, 0.24) !important;
+}
+
+/* 记录页暮雨夜池第 2 张卡高对比浅字锁定 */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-record .entry--text {
+  opacity: 1 !important;
+  color: #f6f3ec !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-record .entry--text :is(h2, h3) {
+  color: #f8f5ee !important;
+  text-shadow: none !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-record .entry--text :is(p, .hintLine) {
+  color: #d6e6f2 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-record .entry--text .letterPad {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(186, 218, 240, 0.26) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-record .entry--text .voiceEntryTag {
+  background: rgba(154, 224, 207, 0.18) !important;
+  color: #e4faf2 !important;
+  border-color: rgba(154, 224, 207, 0.38) !important;
+}
+
+/* 回看页程序性聚焦不显示直角纯黑框，保留键盘 :focus-visible 柔和外环 */
+#er-local-results-title:focus:not(:focus-visible),
+.er-workspace [tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none !important;
 }

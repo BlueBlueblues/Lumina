@@ -1584,8 +1584,14 @@ async function refreshPassportFoot() {
   if (!passportLinkBtn) return;
   try {
     const st = await getPassportStatus();
-    passportLinkBtn.textContent = st.signedIn ? `@${st.username}` : "通行证登录";
-    passportLinkBtn.classList.toggle("is-signed", st.signedIn);
+    passportLinkBtn.textContent = st.signedIn
+      ? `@${st.username}`
+      : st.demoMode
+        ? "演示账号 · 切换"
+        : st.guestMode
+          ? "游客临时 · 登录"
+          : "通行证登录";
+    passportLinkBtn.classList.toggle("is-signed", Boolean(st.signedIn || st.demoMode));
   } catch {
     passportLinkBtn.textContent = "通行证登录";
   }

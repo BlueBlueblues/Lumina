@@ -205,3 +205,17 @@
   color: #135a4b;
   background: rgba(24, 108, 92, 0.12);
 }
+
+/* V1.9b: clean focus ring for programmatic tabindex=-1 headings & panels */
+#er-local-results-title:focus:not(:focus-visible),
+.er-evidence[tabindex="-1"]:focus:not(:focus-visible),
+.er-panel[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+#er-local-results-title:focus-visible,
+.er-evidence[tabindex="-1"]:focus-visible,
+.er-panel[tabindex="-1"]:focus-visible {
+  outline: 2px solid rgba(47, 111, 94, 0.55);
+  outline-offset: 4px;
+  border-radius: 8px;
+}

@@ -180,6 +180,7 @@ body.shiguang-open .pc-wrap {
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
+.shiguang:has(#shiguang-panel[hidden]) .sg-stage::before { background-image: none !important; }
 .shiguang[data-state="calm"] { --sg-portrait: url("../assets/shiguang/shiguang-calm.webp"); }
 .shiguang[data-state="care"] { --sg-portrait: url("../assets/shiguang/shiguang-care.webp"); }
 .shiguang[data-state="listen"] { --sg-portrait: url("../assets/shiguang/shiguang-listen.webp"); }
