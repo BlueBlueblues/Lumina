@@ -3,7 +3,7 @@
 > **本地优先的多模态可核验个人记忆系统（Lumina · V1.9）**
 > **Local-first · Multimodal (Cloud/Edge ASR & VLM) · Companion Agent · Liquid-Glass Dual-Track Player · Zero-Knowledge Auth & MCP**
 
-光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.1.3-20261216` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（SiliconFlow `DeepSeek-V4.1-Flash` 主对话与核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 自动热备与主视觉识图 + `Qwen/Qwen3-VL-8B-Instruct` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V1.9 全站使用性及暗色模式深度打磨（一步跳过封面及二次访问记忆、照片「保留我的原话」与纯文字「直接留下来」一键直存与草稿恢复、全站持久化「大字阅读」、统一「家庭追问卡」与「重新核验」即时状态回显、`gzip_static` ONNX/WASM 预压缩使端侧语义模型首次启用缩至 7.76s、全站 WCAG AA 昼夜高对比与统一单 `<h1>` 层次、ViewTransition 零报错与冷启动隐藏图层裁剪）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
+光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.1.4-20261216` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（SiliconFlow `DeepSeek-V4.1-Flash` 主对话与核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 自动热备与主视觉识图 + `Qwen/Qwen3-VL-8B-Instruct` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V1.9 全站使用性及暗色模式深度打磨（一步跳过封面及二次访问记忆、照片「保留我的原话」与纯文字「直接留下来」一键直存与草稿恢复、全站持久化「大字阅读」、统一「家庭追问卡」与「重新核验」即时状态回显、`gzip_static` ONNX/WASM 预压缩使端侧语义模型首次启用缩至 7.76s、全站 WCAG AA 昼夜高对比与统一单 `<h1>` 层次、ViewTransition 零报错与冷启动隐藏图层裁剪）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
 
 ## 团队与在线体验入口
 
@@ -21,7 +21,7 @@
 ## 一、架构原则与隐私边界
 
 ```text
-浏览器（本地主工作区 · IndexedDB 唯一事实源 + manifest.webmanifest + sw.js v2.1.3）
+浏览器（本地主工作区 · IndexedDB 唯一事实源 + manifest.webmanifest + sw.js v2.1.4）
   纸墨 & 全站统一 500/400 字重液态琉璃界面 · 12 关节脊柱运动学五花色动态锦鲤池
   锦鲤池实景认证门户（#authGate · 强制邮箱OTP注册 · 登录 · 评审演示账号 · 严格内存态游客浏览）
   云端 SenseVoice ASR 优先 + 本机 Whisper-Tiny VAD 无缝兜底 · 「拾光」三层个人记忆伴侣
