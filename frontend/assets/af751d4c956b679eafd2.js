@@ -418,7 +418,7 @@
     full: null, thumb: null, stats: null,
     mood: null, note: '', facts: null, draft: '', extra: '',
     photoQ: '', photoA: '',
-    cands: [], picked: -1, iso: null,
+    cands: [], picked: -1, ownCandText: '', iso: null,
     filter: 'all', period: '30',
     cal: null,           // 日历当前月份 {y, m}
     day: null,
@@ -689,6 +689,24 @@
   const INTRO_SEEN_KEY = 'lumina_intro_seen_v1';
   const MOTION_PREF_KEY = 'lumina_reduce_motion_v1';
   const TEXT_DRAFT_KEY = 'lumina_draft_text_v1';
+  const LARGE_TEXT_PREF_KEY = 'lumina_large_text_v1';
+
+  function isLargeTextEnabled() {
+    if (document.documentElement.classList.contains('lumina-large-text')) return true;
+    try { return localStorage.getItem(LARGE_TEXT_PREF_KEY) === '1'; } catch (e) { return false; }
+  }
+  function setLargeTextMode(on, opts) {
+    const enabled = Boolean(on);
+    document.documentElement.classList.toggle('lumina-large-text', enabled);
+    const btn = document.querySelector('[data-act="large-text"]');
+    if (btn) btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    try { localStorage.setItem(LARGE_TEXT_PREF_KEY, enabled ? '1' : '0'); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('lumina:large-text-changed', { detail: { enabled } }));
+    if (!(opts && opts.silent)) {
+      toast(enabled ? '已开启全站大字阅读（已记住偏好）' : '已关闭大字阅读');
+    }
+    return enabled;
+  }
 
   function hasSeenIntro() {
     try { return localStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch (e) { return false; }
@@ -915,7 +933,7 @@
       (qQuote ? '<div class="homeRecallQuote">“' + escapeHtml(qQuote.slice(0, 88)) + '”</div>' : '') +
       '</div>' +
       '<div class="homeRecallBtns">' +
-      '<button class="btn sm primary" type="button" id="homeRcReopen">重开核验</button>' +
+      '<button class="btn sm primary" type="button" id="homeRcReopen">重新核验</button>' +
       (!card.demo ? '<button class="btn sm" type="button" id="homeRcOrig">查看原文</button>' : '') +
       '<button class="btn sm ghost" type="button" id="homeRcAll">全部回忆卡 (' + cards.length + ')</button>' +
       '</div></div>';
@@ -1011,7 +1029,7 @@
     S.mode = 'photo';
     S.step = 1;
     S.mood = null; S.note = ''; S.facts = null; S.draft = ''; S.extra = '';
-    S.cands = []; S.picked = -1; S.iso = new Date().toISOString();
+    S.cands = []; S.picked = -1; S.ownCandText = ''; S.iso = new Date().toISOString();
     S.full = null; S.thumb = null; S.stats = null;
     S.photoQ = ''; S.photoA = '';
 
@@ -1576,7 +1594,7 @@
       b.disabled = !ready;
       if (hint) {
         hint.hidden = ready;
-        hint.textContent = ready ? '' : '请先回答上方追问，或点击「不用答，直接写」生成候选后再点「留下来」';
+        hint.textContent = ready ? '' : '请点击「保留我的原话」，或回答追问 / 点击「不用答，直接写」生成候选后再点「留下来」';
       }
     }
   }
@@ -1763,9 +1781,20 @@
     try {
       const generatedCandidates = await Providers.memory({ facts: S.facts, mood: S.mood, note: S.note, extra: extra });
       if (generation !== recordGeneration) return;
+      const own = getPhotoOwnWords();
       const cleanCands = (generatedCandidates || []).filter((t) => t && !String(t).includes('照片分析（尚待核对）'));
-      S.cands = cleanCands;
-      S.picked = cleanCands.length ? 0 : -1;
+      const merged = [];
+      if (own) {
+        S.ownCandText = own;
+        merged.push(own);
+      } else {
+        S.ownCandText = '';
+      }
+      cleanCands.forEach((t) => {
+        if (String(t).trim() !== own) merged.push(t);
+      });
+      S.cands = merged;
+      S.picked = merged.length ? 0 : -1;
       renderCands();
       $('#finCard').hidden = false;
       renderSimilar();
@@ -1774,6 +1803,7 @@
       if (generation !== recordGeneration) return;
       const ownWords = [S.note, extra].filter(Boolean).join('\n').trim();
       if (ownWords) {
+        S.ownCandText = ownWords;
         S.cands = [ownWords];
         S.picked = 0;
         toast('AI 写稿暂时繁忙，已为你保留自己的原话');
@@ -1799,6 +1829,37 @@
     await generatePhotoCands();
   }
 
+  function getPhotoOwnWords() {
+    const a = ($('#photoAnswer') ? $('#photoAnswer').value : S.photoA || '').trim();
+    const b = ($('#extra') ? $('#extra').value : S.extra || '').trim();
+    return [S.note, a, b].filter(Boolean).join('\n').trim();
+  }
+
+  function keepOwnPhotoWords() {
+    const a = ($('#photoAnswer') ? $('#photoAnswer').value : '').trim();
+    const b = ($('#extra') ? $('#extra').value : '').trim();
+    if (a) S.photoA = a;
+    if (b) S.extra = b;
+    const own = getPhotoOwnWords();
+    if (!own) {
+      if ($('#addCard')) $('#addCard').hidden = false;
+      $('#extra')?.focus();
+      toast('先在「还想说点什么」写一句你的原话，即可一字不改保留');
+      return;
+    }
+    S.ownCandText = own;
+    const rest = (S.cands || []).filter((t) => String(t).trim() !== own);
+    S.cands = [own, ...rest];
+    S.picked = 0;
+    if ($('#askCard')) $('#askCard').hidden = true;
+    if ($('#addCard')) $('#addCard').hidden = false;
+    if ($('#finCard')) $('#finCard').hidden = false;
+    renderCands();
+    refreshNext();
+    $('#finCard')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    toast('已锁定你的原话（一字不改），点击「留下来」即可保存');
+  }
+
   function renderCands(allowRetry = false) {
     const box = $('#cands');
     box.innerHTML = '';
@@ -1811,8 +1872,13 @@
     } else {
       S.cands.forEach((text, i) => {
         const d = document.createElement('div');
-        d.className = 'cand' + (S.picked === i ? ' on' : '');
-        d.textContent = text;
+        const isOwn = Boolean(S.ownCandText && String(text).trim() === S.ownCandText);
+        d.className = 'cand' + (S.picked === i ? ' on' : '') + (isOwn ? ' cand--own' : '');
+        if (isOwn) {
+          d.innerHTML = '<span class="candOwnBadge">保留我的原话 · 一字不改</span><div class="candBody">' + escapeHtml(text) + '</div>';
+        } else {
+          d.textContent = text;
+        }
         d.onclick = () => { S.picked = i; renderCands(allowRetry); refreshNext(); };
         box.appendChild(d);
       });
@@ -2935,10 +3001,14 @@
     if (promptFamily && addOralBox && addOralInput && addOralToggle) {
       addOralBox.classList.add('sg-family-prompt');
       addOralBox.insertAdjacentHTML('afterbegin',
-        '<h3>邀请另一位家人补充</h3><ol><li>你记得当时在哪里吗？</li><li>你还记得谁在场吗？</li><li>哪个细节印象最深？</li></ol>');
+        '<div class="familyCardBadge">家庭追问卡 · 长辈大字模式</div><h3>邀请家人顺着这条记录补充原话</h3><ol class="familyPromptList"><li>你记得当时在哪里、大概是什么时候吗？</li><li>那天还有谁在场？天气怎么样？</li><li>哪一个细节让你印象最深？</li></ol>');
       if (addOralSpeaker) addOralSpeaker.value = '';
-      addOralInput.placeholder = '从记得的细节开始，说几句就好。';
-      addOralToggle.click();
+      addOralInput.placeholder = '从记得的细节开始，说几句或点语音口述就好。';
+      if (addOralBox.hidden) addOralToggle.click();
+      setTimeout(() => {
+        addOralBox.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        addOralInput.focus();
+      }, 90);
     }
     const cancelOralAdd = $('#detailOralCancel');
     if (cancelOralAdd && addOralBox) cancelOralAdd.onclick = () => { addOralBox.hidden = true; };
@@ -3793,6 +3863,7 @@
         if (act === 'export') doExport();
         if (act === 'clear') doClear();
         if (act === 'motion') toggleMotion(b);
+        if (act === 'large-text') setLargeTextMode(!isLargeTextEnabled());
         if (act === 'privacy-mcp') window.LuminaMcpPrivacy?.open?.();
         if (act === 'status') openStatus();
       };
@@ -3867,6 +3938,8 @@
     };
     $('#photoSkipQ').onclick = () => answerPhotoQ('');
     $('#extraGo').onclick = () => generatePhotoCands();
+    if ($('#photoKeepOwnBtn')) $('#photoKeepOwnBtn').onclick = () => keepOwnPhotoWords();
+    if ($('#photoKeepOwnAsk')) $('#photoKeepOwnAsk').onclick = () => keepOwnPhotoWords();
 
     if ($('#tDirectSave')) $('#tDirectSave').onclick = () => { saveDirectTextRecord(false); };
     if ($('#tTalkDirectSave')) $('#tTalkDirectSave').onclick = () => { saveDirectTextRecord(true); };
@@ -4086,6 +4159,9 @@
 
   /* ================= 启动 ================= */
   try {
+    if (localStorage.getItem(LARGE_TEXT_PREF_KEY) === '1') {
+      setLargeTextMode(true, { silent: true });
+    }
     if (localStorage.getItem(MOTION_PREF_KEY) === '1') {
       document.body.classList.add('no-motion');
       const mBtn = document.querySelector('[data-act="motion"]');
@@ -4158,6 +4234,22 @@
     },
     toast,
     openDetail,
+    setLargeText: setLargeTextMode,
+    isLargeText: isLargeTextEnabled,
+    openFamilyFollowupCard(preferredId) {
+      const list = store.read();
+      const target = (preferredId && list.find((r) => r.id === preferredId))
+        || list.find((r) => kindOf(r) === 'oral' || (r.oralStories && r.oralStories.length))
+        || list.find((r) => kindOf(r) === 'photo')
+        || list[0];
+      if (target) {
+        openDetail(target.id, { promptFamily: true });
+        return true;
+      }
+      openSheet('oral');
+      toast('已打开家庭口述卡，可顺着 3 个温和提问记录家人原话');
+      return false;
+    },
     openReviewChat({ instant = false } = {}) {
       setReviewTab('chat');
       showView('review', { instant });

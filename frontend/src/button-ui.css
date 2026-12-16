@@ -2251,3 +2251,86 @@ body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #screen-recor
 .er-workspace [tabindex="-1"]:focus:not(:focus-visible) {
   outline: none !important;
 }
+
+/* ==================== V1.9.1 内测闭环：原话一键锁存 / 全站大字阅读 / 家庭追问卡 ==================== */
+html.koi-live .sheet2 .keepOwnBtn,
+html body .sheet2 .keepOwnBtn,
+.keepOwnBtn {
+  background: linear-gradient(155deg, rgba(28, 72, 60, 0.94), rgba(16, 46, 40, 0.90)) !important;
+  border-color: rgba(240, 224, 178, 0.65) !important;
+  color: #fcfaf4 !important;
+}
+.cand--own {
+  border-color: rgba(31, 92, 74, 0.48) !important;
+  background: rgba(235, 248, 242, 0.72) !important;
+}
+.candOwnBadge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(25, 84, 66, 0.14);
+  color: #164b3a;
+  border: 1px solid rgba(25, 84, 66, 0.28);
+}
+
+/* 家庭追问卡（详情内长辈大字提问引导区） */
+.sg-family-prompt {
+  border: 1.5px solid rgba(31, 92, 74, 0.36) !important;
+  background: rgba(246, 252, 248, 0.92) !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+}
+.familyCardBadge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(28, 78, 62, 0.14);
+  color: #164b3a;
+}
+.sg-family-prompt h3 {
+  margin: 4px 0 8px !important;
+  font-size: 19px !important;
+  color: #142228 !important;
+}
+.familyPromptList {
+  margin: 0 0 12px !important;
+  padding-left: 22px !important;
+  font-size: 17px !important;
+  line-height: 1.75 !important;
+  color: #1d2d35 !important;
+}
+.sg-family-prompt textarea {
+  font-size: 18px !important;
+  line-height: 1.7 !important;
+}
+
+/* 全站大字阅读偏好（跨页 + 弹窗 + 刷新持久化） */
+html.lumina-large-text body {
+  font-size: 17px;
+}
+html.lumina-large-text :is(.htxt, .rtext, .rtxt, .empty, .chatLead, .tCardBody, .tTurn, .rTurn, .dtext, .cand, #draft, #photoQ, .oralQuote, .sg-msg) {
+  font-size: 17.5px !important;
+  line-height: 1.78 !important;
+}
+html.lumina-large-text :is(.hdate b, .rdate b, .oralSpeakerTag, .panelNote, .range, .weekFoot, .panelFoot) {
+  font-size: 14px !important;
+}
+html.lumina-large-text #screen-record .entry h2 {
+  font-size: 22px !important;
+}
+html.lumina-large-text #screen-record .entry :is(p, .hintLine) {
+  font-size: 16px !important;
+}
+html.lumina-large-text :is(#tNote, #tAnswer, #note, #photoAnswer, #extra, #detailOralText, #detailEditInput, .oralGrid textarea, .oralGrid input, .sg-input) {
+  font-size: 18.5px !important;
+  line-height: 1.72 !important;
+}
+html.lumina-large-text :is(.btn, .go, .actions .btn, .tActions .btn, .oralActions .btn) {
+  font-size: 15px !important;
+}

@@ -952,7 +952,7 @@ async function renderWorkshop() {
       const b1 = document.createElement("button");
       b1.type = "button";
       b1.className = "sg-act-btn";
-      b1.textContent = "大字追问卡";
+      b1.textContent = "家庭追问卡";
       b1.addEventListener("click", () => triggerAction({ type: "open_interview", memoryId: rec.id }));
       const b2 = document.createElement("button");
       b2.type = "button";
@@ -1350,7 +1350,7 @@ function showMemoryReminder(candidate, now, steps, force, quiet) {
     state: "care",
     reply: msg,
     actions: [
-      { label: "打开大字追问卡", type: "open_interview", memoryId: record.id },
+      { label: "打开家庭追问卡", type: "open_interview", memoryId: record.id },
       { label: "暂不追问", onTrigger: () => collapse({ ignored: true, focus: true }) },
     ],
     traceSteps: steps,

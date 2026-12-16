@@ -48,7 +48,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 
 
-<link rel="stylesheet" href="/assets/7dd63d097f0926a2086c.css?v=20261215-v19final">
+<link rel="stylesheet" href="/assets/7dd63d097f0926a2086c.css?v=20261216-v191">
 
 
 <link rel="stylesheet" id="block-stagger" href="/assets/980350bce2bf987e5f82.css">
@@ -60,10 +60,10 @@
 <link rel="stylesheet" id="scene-style" href="/assets/c987b94e9351568d963e.css">
 
 
-<link rel="stylesheet" id="window-style" href="/assets/ecca3d7cec3f40df2784.css?v=20261215-v19final">
+<link rel="stylesheet" id="window-style" href="/assets/ecca3d7cec3f40df2784.css?v=20261216-v191">
 
 
-<link rel="stylesheet" id="koi-style" href="/assets/16ea4557aeec56b58ba3.css?v=20261215-v19final">
+<link rel="stylesheet" id="koi-style" href="/assets/16ea4557aeec56b58ba3.css?v=20261216-v191">
 
 
 <link rel="stylesheet" id="font-style" href="/assets/91e7214c3c94522359b2.css">
@@ -75,7 +75,7 @@
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261207-v3">
 
 <!-- button-ui start -->
-<link rel="stylesheet" href="./src/button-ui.css?v=20261215-v19final">
+<link rel="stylesheet" href="./src/button-ui.css?v=20261216-v191">
 </head>
 
 
@@ -3282,6 +3282,7 @@
   <button type="button" role="menuitem" data-act="guide" id="menuGuide"><span class="menuMain">使用说明</span><span class="menuSub">第一次用？30 秒看懂怎么记与怎么找</span></button>
   <button type="button" role="menuitem" data-act="seed" title="写入 30 条示例记录，仅供体验"><span class="menuMain">载入示例</span><span class="menuSub">一键写入 30 条演示日记（含 8 段家庭口述）快速体验</span></button>
   <button type="button" role="menuitem" data-act="motion" aria-pressed="false">减少动效</button>
+  <button type="button" role="menuitem" data-act="large-text" id="menuLargeText" aria-pressed="false">大字阅读</button>
   <button type="button" role="menuitem" data-act="cover"><span class="menuMain">回到封面</span><span class="menuSub">重播开场水墨动画</span></button>
   <div class="menuRule" role="separator"></div>
   <div class="menuGroupTitle">通行证与数据备份</div>
@@ -3553,6 +3554,7 @@
           <div class="cardActions">
 
 
+            <button class="btn primary sm keepOwnBtn" id="photoKeepOwnAsk" type="button">保留我的原话</button>
             <button class="link" id="photoSkipQ" type="button">不用答，直接写</button>
 
 
@@ -3575,7 +3577,10 @@
           <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pExtraVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>语音补充</span></button><span class="voiceStatus" id="pExtraVoiceStatus" hidden></span></div>
 
 
-          <button class="link" id="extraGo" type="button">用这句再写一遍</button>
+          <div class="cardActions">
+            <button class="btn primary sm keepOwnBtn" id="photoKeepOwnBtn" type="button">保留我的原话</button>
+            <button class="link" id="extraGo" type="button">用这句再写一遍</button>
+          </div>
 
 
         </div>
@@ -4221,19 +4226,19 @@
 
 
 <script src="./src/mood-wheel.js?v=20261207-v4"></script>
-<script src="/assets/af751d4c956b679eafd2.js?v=20261215-v19final"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261216-v191"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
 
 
-<script id="scene-runtime" src="/assets/ea1d61a3466c07245107.js?v=20261215-v19final"></script>
+<script id="scene-runtime" src="/assets/ea1d61a3466c07245107.js?v=20261216-v191"></script>
 
 
 <script id="window-data" type="application/json">{"record":{"frame":"/assets/464c8a864a86fa70cb0c.webp","outside":"/assets/3c26bfe7493d2e6d8d36.webp"}}</script>
 
 
-<script id="window-runtime" src="/assets/fe11d023fccb6d6b03f9.js?v=20261215-v19final"></script>
+<script id="window-runtime" src="/assets/fe11d023fccb6d6b03f9.js?v=20261216-v191"></script>
 
 
 <script id="koi-data" type="application/json">{"back":"/assets/0311bec7df5d5eae1450.webp","front":"/assets/fe37fcb84dfebc2fa3a7.webp"}</script>
@@ -4265,9 +4270,9 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 </script>
 <link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
 <script type="module" src="./src/lumina-icons.js?v=20261209-v17"></script>
-<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261215-v19final">
+<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261216-v191">
 <script type="module" src="./src/sync/passport-ui.js?v=20261215-ux1"></script>
-<script type="module" src="./src/shiguang-companion.js?v=20261215-v19final"></script>
+<script type="module" src="./src/shiguang-companion.js?v=20261216-v191"></script>
 <script defer src="./src/button-ui.js?v=20261215-ux1"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261208-lg2"></script>
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
@@ -4276,7 +4281,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   let mcpP, voiceP, postP, ttsP;
   const loadMcp = () => mcpP || (mcpP = import("./src/mcp-privacy-panel.js?v=20261208-v15"));
   const loadVoice = () => voiceP || (voiceP = import("./src/voice-input.js?v=20261209-v18"));
-  const loadPost = () => postP || (postP = import("./src/postcard-ui.js?v=20261215-v19final"));
+  const loadPost = () => postP || (postP = import("./src/postcard-ui.js?v=20261216-v191"));
   const loadTts = () => ttsP || (ttsP = import("./src/tts-player.js?v=20261214-tts1"));
   const loadAllIdle = () => { void loadMcp(); void loadVoice(); void loadPost(); void loadTts(); };
   document.addEventListener("click", (e) => {

@@ -37,7 +37,31 @@ const busy = ref(false);
 const statusText = ref("说说你记得的片段，线索记不准也没关系。");
 const error = ref("");
 const demo = ref(false);
-const largeText = ref(false);
+function readGlobalLargeText(): boolean {
+  if (typeof document !== "undefined" && document.documentElement.classList.contains("lumina-large-text")) return true;
+  try { return typeof localStorage !== "undefined" && localStorage.getItem("lumina_large_text_v1") === "1"; } catch { return false; }
+}
+const largeText = ref(readGlobalLargeText());
+function toggleLargeText() {
+  const next = !largeText.value;
+  const ui = (window as unknown as { LuminaUI?: { setLargeText?: (on: boolean) => void } }).LuminaUI;
+  if (ui?.setLargeText) {
+    ui.setLargeText(next);
+    largeText.value = next;
+    return;
+  }
+  largeText.value = next;
+  if (typeof document !== "undefined") document.documentElement.classList.toggle("lumina-large-text", next);
+  try { localStorage.setItem("lumina_large_text_v1", next ? "1" : "0"); } catch {}
+}
+const onGlobalLargeTextChanged = (ev: Event) => {
+  const enabled = (ev as CustomEvent<{ enabled?: boolean }>)?.detail?.enabled;
+  if (typeof enabled === "boolean") largeText.value = enabled;
+};
+function openFamilyCard(preferredId?: string) {
+  const ui = (window as unknown as { LuminaUI?: { openFamilyFollowupCard?: (id?: string) => void } }).LuminaUI;
+  ui?.openFamilyFollowupCard?.(preferredId);
+}
 const isOnline = ref(typeof navigator === "undefined" ? true : navigator.onLine);
 const localSearching = ref(false);
 const localResults = ref<{ query: string; memories: Memory[] } | null>(null);
@@ -75,6 +99,7 @@ const lastSavedCard = ref<SavedRecallCard | null>(null);
 const reverifyingCardId = ref<string | null>(null);
 const ttsState = ref<{ state: "idle" | "loading" | "playing"; id: string }>({ state: "idle", id: "" });
 const reverifyBanner = ref("");
+const reverifiedAtMap = ref<Record<string, string>>({});
 let runId = 0;
 
 function companionCloud(state: State, { accepted = 0, rejected = 0, actions, message }:
@@ -449,10 +474,24 @@ function reopenSavedCard(card: SavedRecallCard) {
     setDemo(card.demo);
   }
   reverifyingCardId.value = card.id;
-  reverifyBanner.value = "";
+  const msg = `⟳ 正在重新核验《${card.memoryTitle}》的原文指纹与逐字引文…`;
+  reverifyBanner.value = msg;
+  const ui = (window as unknown as { LuminaUI?: { toast?: (m: string) => void } }).LuminaUI;
+  ui?.toast?.(`正在重新核验《${card.memoryTitle}》…`);
+  if (!isOnline.value) {
+    void (async () => {
+      await refreshSavedCards();
+      await new Promise((r) => setTimeout(r, 320));
+      reverifyingCardId.value = null;
+      reverifiedAtMap.value = { ...reverifiedAtMap.value, [card.id]: "刚刚复核" };
+      const reason = freshnessMap.value[card.id]?.reason ?? "原文指纹一致 · 引文有效";
+      reverifyBanner.value = `✓ 已完成本机离线指纹复核：《${card.memoryTitle}》${reason}`;
+      ui?.toast?.(`本机复核完成：${reason}`);
+    })();
+    return;
+  }
   query.value = card.query;
   corrections.value = [...card.corrections];
-  document.getElementById("er-query")?.scrollIntoView?.({ behavior: "smooth", block: "center" });
   void run(true);
 }
 
@@ -510,6 +549,7 @@ onMounted(() => {
   window.addEventListener("lumina:records-changed", onExternalRecordsOrCardsChanged);
   window.addEventListener("lumina:recall-cards-changed", onExternalRecordsOrCardsChanged);
   window.addEventListener("lumina:tts-state", onTtsStateChanged);
+  window.addEventListener("lumina:large-text-changed", onGlobalLargeTextChanged);
 });
 
 onUnmounted(() => {
@@ -519,6 +559,7 @@ onUnmounted(() => {
   window.removeEventListener("lumina:records-changed", onExternalRecordsOrCardsChanged);
   window.removeEventListener("lumina:recall-cards-changed", onExternalRecordsOrCardsChanged);
   window.removeEventListener("lumina:tts-state", onTtsStateChanged);
+  window.removeEventListener("lumina:large-text-changed", onGlobalLargeTextChanged);
 });
 watch(result, async () => { await nextTick(); bindWorkspaceVoice(); });
 
@@ -657,7 +698,10 @@ async function run(keepCorrections = false) {
           });
           void refreshSavedCards();
         }
-        reverifyBanner.value = "重新核验已完成，该回忆卡的原文指纹与引文状态已同步。";
+        reverifiedAtMap.value = { ...reverifiedAtMap.value, [targetCard.id]: "刚刚复核" };
+        const finalReason = freshnessMap.value[targetCard.id]?.reason ?? "原文指纹一致 · 引文有效";
+        reverifyBanner.value = `✓ 重新核验完成：《${targetCard.memoryTitle}》${finalReason}`;
+        (window as unknown as { LuminaUI?: { toast?: (m: string) => void } }).LuminaUI?.toast?.(`重新核验完成：${finalReason}`);
       }
     }
     const { checkedQuotes: accepted, rejected } = step.result;
@@ -725,10 +769,11 @@ defineExpose({ openDemo: () => setDemo(true) });
       </div>
       <div class="er-intro-actions">
         <button class="er-link er-onnx-btn" :class="{ active: onnxEnabled }" type="button" :disabled="busy || localSearching || onnxLoading" :aria-pressed="onnxEnabled" title="本地 bge-small-zh ONNX 向量检索，零数据上传，适合换词表述回想" @click="toggleOnnx">
-          {{ onnxLoading ? `加载 ONNX 向量 ${onnxProgress}%…` : onnxEnabled ? '已启用 ONNX 语义 · 关闭' : '端侧 ONNX 语义增强 (~24MB)' }}
+          {{ onnxLoading ? `加载 ONNX 向量 ${onnxProgress}%（首次下载缓存后秒开）…` : onnxEnabled ? '已启用 ONNX 语义 · 关闭' : '端侧 ONNX 语义增强 (~24MB)' }}
         </button>
         <button v-if="onnxLoading" class="er-link er-onnx-cancel" type="button" @click="cancelOnnx">取消</button>
-        <button class="er-link er-reader" type="button" :aria-pressed="largeText" @click="largeText = !largeText"><span aria-hidden="true">大</span> 大字阅读</button>
+        <button class="er-link er-reader" type="button" :aria-pressed="largeText" @click="toggleLargeText"><span aria-hidden="true">大</span> 大字阅读</button>
+        <button class="er-link er-family-btn" type="button" @click="openFamilyCard()">家庭追问卡</button>
         <button class="er-link" type="button" :disabled="busy || localSearching" @click="setDemo(!demo)">{{ demo ? '返回我的记录' : '试用合成案例' }}</button>
       </div>
     </div>
@@ -839,7 +884,7 @@ defineExpose({ openDemo: () => setDemo(true) });
     <div v-if="result" class="er-grid">
       <aside class="er-panel er-clues"><h3>你的线索</h3><p class="er-hint">点选一条，查看候选与原文如何对应。</p><button v-for="clue in result.clues" :key="clue.id" class="er-clue" :class="{active:selectedClue===clue.id}" :aria-pressed="selectedClue===clue.id" @click="pickClue(clue.id)">{{ clue.text }}</button><div v-if="corrections.length" class="er-corrections"><h4>本轮纠正</h4><p v-for="(item,i) in corrections" :key="i">{{ item }}</p></div></aside>
       <section class="er-panel er-candidates"><h3>候选记忆 <span>{{ cards.length }}</span></h3><p v-if="!cards.length" class="er-hint">没有读到可用候选。可以删除不确定的日期或换一个场景词。</p><button v-for="card in cards" :key="card.memoryId" class="er-memory" :class="{active:selected===card.memoryId}" :aria-pressed="selected===card.memoryId" @click="pickMemory(card.memoryId)"><span class="er-date">{{ card.memory.date }}</span><strong>{{ card.memory.title }}</strong><span class="er-hint">{{ card.supported }} 条线索有支持 · {{ card.conflicts }} 条明确冲突<template v-if="result.clues.some(clue => oralDisagreement(card.memoryId, clue.id))"> · 有相反讲述</template></span><span v-for="clue in result.clues.filter(c=>!selectedClue||c.id===selectedClue)" :key="clue.id" class="er-matrix"><span>{{ clue.text }}</span><span class="er-tag" :data-status="comparisonFor(card.memoryId,clue.id)?.status ?? 'unknown'">{{ comparisonLabel(card.memoryId, clue.id) }}</span></span></button></section>
-      <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><h3>原始证据</h3><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="JSON.stringify([item.clueId, item.sourceField])" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}<template v-if="item.sourceField"> · {{ fieldName(item.sourceField) }}</template></h4><span class="er-tag" :data-status="item.status">{{ item.sourceField ? statusLabel[item.status] : comparisonLabel(item.memoryId, item.clueId) }}</span><p v-if="!item.sourceField && oralDisagreement(item.memoryId, item.clueId)" class="er-hint">两段原话对同一线索的说法相反，可分别查看下方引用。</p><p v-else-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i" class="er-quote-clickable" @click="jumpToQuote(chosen.id, source.field, source.quote)"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(chosen.id, source.field, source.quote)">定位原文 ↗</button> <button class="er-link er-tts-btn" :class="{ active: ttsState.id === `ev-${chosen.id}-${i}` && ttsState.state !== 'idle' }" type="button" @click.stop="speakQuoteText(`ev-${chosen.id}-${i}`, source.quote)">{{ ttsButtonLabel(`ev-${chosen.id}-${i}`) }}</button></cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p><template v-for="(part, pi) in splitHighlight(source.text, source.field)" :key="pi"><mark v-if="part.hit" class="er-quote-hl">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details><div class="er-save-card-box"><label for="erResolutionNote">裁决或补充备注（可选）</label><div class="er-search-row"><input id="erResolutionNote" v-model="resolutionNote" maxlength="200" placeholder="例如：已确认是秋天看晚霞那次"><button id="erSaveCardBtn" class="er-link er-save-card-btn" type="button" @click="saveCurrentRecallCard"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> <span>收入可核验回忆卡</span></button></div><p v-if="cardSavedNote" class="er-save-note" role="status">{{ cardSavedNote }} <button v-if="lastSavedCard" class="er-link" type="button" @click="openPostcardForCard(lastSavedCard)"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> <span>绘意象明信片</span></button></p></div></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
+      <section ref="originalPanel" class="er-panel er-evidence" tabindex="-1"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">原始证据</h3><button v-if="chosen && !demo" class="er-link" type="button" @click="openFamilyCard(chosen.id)">家庭追问卡</button></div><template v-if="chosen"><p class="er-date">{{ chosen.date }} · {{ chosen.id }}</p><article v-for="item in evidence" :key="JSON.stringify([item.clueId, item.sourceField])" class="er-proof"><h4>{{ result.clues.find(c=>c.id===item.clueId)?.text }}<template v-if="item.sourceField"> · {{ fieldName(item.sourceField) }}</template></h4><span class="er-tag" :data-status="item.status">{{ item.sourceField ? statusLabel[item.status] : comparisonLabel(item.memoryId, item.clueId) }}</span><p v-if="!item.sourceField && oralDisagreement(item.memoryId, item.clueId)" class="er-hint">两段原话对同一线索的说法相反，可分别查看下方引用。</p><p v-else-if="item.status==='unknown'" class="er-hint">没有找到足够的原文依据。未提及，不代表没有发生。</p><blockquote v-for="(source,i) in item.sources" :key="i" class="er-quote-clickable" @click="jumpToQuote(chosen.id, source.field, source.quote)"><span>{{ source.quote }}</span><cite>{{ fieldName(source.field) }} · 已核对逐字引用 <button class="er-quote-jump" type="button" @click.stop="jumpToQuote(chosen.id, source.field, source.quote)">定位原文 ↗</button> <button class="er-link er-tts-btn" :class="{ active: ttsState.id === `ev-${chosen.id}-${i}` && ttsState.state !== 'idle' }" type="button" @click.stop="speakQuoteText(`ev-${chosen.id}-${i}`, source.quote)">{{ ttsButtonLabel(`ev-${chosen.id}-${i}`) }}</button></cite></blockquote></article><details ref="originalDetails" class="er-original"><summary>查看这条记录的完整来源</summary><div v-for="source in chosen.sources" :key="source.field"><h4>{{ fieldName(source.field) }} <small v-if="source.origin==='image_model'">未核对的 AI 观察</small></h4><p><template v-for="(part, pi) in splitHighlight(source.text, source.field)" :key="pi"><mark v-if="part.hit" class="er-quote-hl">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p></div><div v-if="chosen.generated"><h4>AI 整理 / 保存正文 <small>不作为用户原话证据</small></h4><p>{{ chosen.generated }}</p></div><p v-if="!chosen.sources.some(s=>s.origin==='user')" class="er-hint">此记录缺少可用的用户原话，不能仅凭 AI 整理内容确认细节。</p></details><div class="er-save-card-box"><label for="erResolutionNote">裁决或补充备注（可选）</label><div class="er-search-row"><input id="erResolutionNote" v-model="resolutionNote" maxlength="200" placeholder="例如：已确认是秋天看晚霞那次"><button id="erSaveCardBtn" class="er-link er-save-card-btn" type="button" @click="saveCurrentRecallCard"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> <span>收入可核验回忆卡</span></button></div><p v-if="cardSavedNote" class="er-save-note" role="status">{{ cardSavedNote }} <button v-if="lastSavedCard" class="er-link" type="button" @click="openPostcardForCard(lastSavedCard)"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> <span>绘意象明信片</span></button></p></div></template><p v-else class="er-hint">选一条候选记录查看证据。</p></section>
     </div>
     <section v-if="result" class="er-refine"><h3>{{ result.clarification?.question || '有什么线索需要调整？' }}</h3><div class="er-options"><button v-for="(option,i) in result.clarification?.options ?? []" :key="i" class="er-option" :disabled="busy" @click="refine(option.text)">{{ option.label }}</button></div><form @submit.prevent="correction.trim()&&refine(correction.trim())"><label for="er-correction">补充或纠正线索</label><div class="er-search-row"><input id="er-correction" v-model="correction" :disabled="busy" maxlength="500" placeholder="例如：更确定是小林，下雨这条先不算"><button id="erRefineVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy" aria-pressed="false" title="离线语音补充或纠正线索"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> <span>语音纠正</span></button><button class="er-primary" :disabled="busy||!correction.trim()">调整后重新查找</button></div><div id="erRefineVoiceStatus" class="er-voice-status" hidden role="status" aria-live="polite"></div></form><p class="er-hint">每次调整都会重新执行检索；原始日记不会改变。</p></section>
     <section v-if="savedCards.length" id="erSavedCards" class="er-saved-cards" aria-label="已保存的可核验回忆卡">
@@ -852,7 +897,7 @@ defineExpose({ openDemo: () => setDemo(true) });
         <article v-for="card in savedCards" :key="card.id" class="er-saved-card" :data-freshness="freshnessMap[card.id]?.state ?? 'valid'">
           <div class="er-saved-top">
             <span class="er-date">{{ card.memoryDate }} · {{ card.memoryTitle }}</span>
-            <span class="er-fresh-tag" :data-state="freshnessMap[card.id]?.state ?? 'valid'">{{ freshnessMap[card.id]?.reason ?? '原文指纹一致 · 引文有效' }}</span>
+            <span class="er-fresh-tag" :data-state="reverifyingCardId === card.id ? 'verifying' : (freshnessMap[card.id]?.state ?? 'valid')">{{ reverifyingCardId === card.id ? '⟳ 正在重新核验原文与引文…' : ((freshnessMap[card.id]?.reason ?? '原文指纹一致 · 引文有效') + (reverifiedAtMap[card.id] ? ' · ' + reverifiedAtMap[card.id] : '')) }}</span>
           </div>
           <p class="er-saved-query">线索：{{ card.query }}</p>
           <p v-if="card.resolutionNote" class="er-saved-note">备注：{{ card.resolutionNote }}</p>
