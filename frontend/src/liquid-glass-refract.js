@@ -42,21 +42,10 @@
     );
   }
 
-  // Chromium supports SVG url(#id) inside backdrop-filter; other engines keep rich CSS blur fallback.
+  // Use GPU-accelerated pure CSS backdrop-filter; SVG feDisplacementMap url(#...) + toDataURL causes
+  // background compositor flashes & click stutter on Edge/Chrome and mobile GPUs.
   function supportsBackdropUrlFilter() {
-    try {
-      const ua = navigator.userAgent || "";
-      const isChromium =
-        /Chrome\/|Chromium\/|Edg\//.test(ua) && !/Firefox\//.test(ua);
-      return (
-        isChromium &&
-        typeof CSS !== "undefined" &&
-        typeof CSS.supports === "function" &&
-        CSS.supports("backdrop-filter", "url(#lg-test)")
-      );
-    } catch {
-      return false;
-    }
+    return false;
   }
 
   // ── Core math from shuding/liquid-glass ──
@@ -293,6 +282,7 @@
 
   // ── Pointer-following specular liquid light (--lg-mx / --lg-my) ──
   function initPointerSpecular() {
+    if (window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     let activeEl = null;
     let lastX = 0;
     let lastY = 0;

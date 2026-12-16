@@ -772,15 +772,7 @@
 
   function backToCover() {
     pauseCoverVideo();
-    if (document.startViewTransition) {
-      try {
-        const vt = document.startViewTransition(function () { setScreen('cover'); });
-        if (vt && vt.ready && vt.ready.catch) vt.ready.catch(function () {});
-        if (vt && vt.finished && vt.finished.catch) vt.finished.catch(function () {});
-      } catch (e) { setScreen('cover'); }
-    } else {
-      setScreen('cover');
-    }
+    setScreen('cover');
     $$('.tab').forEach((t) => t.classList.remove('active'));
     window.scrollTo(0, 0);
     playCover();
@@ -806,27 +798,10 @@
       window.scrollTo(0, 0);
     };
 
-    if (document.startViewTransition && !opts.instant) {
-      const fromCover = S.view === 'cover';
-      if (fromCover) document.body.setAttribute('data-entering', '');
-      try {
-        const transition = document.startViewTransition(run);
-        if (transition && transition.ready && transition.ready.catch) transition.ready.catch(function () {});
-        if (transition && transition.finished) {
-          const finishEntry = () => {
-            if (fromCover) document.body.removeAttribute('data-entering');
-          };
-          transition.finished.then(finishEntry, finishEntry);
-        }
-      } catch (e) {
-        if (fromCover) document.body.removeAttribute('data-entering');
-        run();
-      }
-    } else {
-      run();
-      const el = $('#screen-' + name);
-      if (el) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
-    }
+    /* Direct foreground transition avoids Chromium/Edge/Mobile full-screen ViewTransition Canvas flashes */
+    run();
+    const el = $('#screen-' + name);
+    if (el) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
   }
 
   function setReviewTab(k) {
@@ -4178,18 +4153,17 @@
   bind();
   $('#moodFace').innerHTML = faceSVG(0, 0, 70, '#e8e2d6');
 
-  const skipIntroFirst = hasSeenIntro();
+  const skipIntroFirst = false;
   const introVideoEl = $('#introVideo');
   if (introVideoEl) {
     introVideoEl.addEventListener('ended', function () {
-      if (S.view === 'cover') enterFromCover();
-      else arriveCover();
+      arriveCover();
     });
     introVideoEl.addEventListener('timeupdate', function () {
       if (!coverArrived && introVideoEl.duration && introVideoEl.currentTime >= introVideoEl.duration - 0.7) arriveCover();
     });
     introVideoEl.addEventListener('error', coverFallback);
-    if (skipIntroFirst || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.body.classList.contains('no-motion')) {
+    if ((window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.body.classList.contains('no-motion')) {
       coverFallback();
     } else {
       const p = introVideoEl.play();
@@ -4214,7 +4188,7 @@
   if (isUnknownPath) {
     try { history.replaceState(null, '', '/' + window.location.search + window.location.hash); } catch (e) {}
   }
-  const bootScreen = skipIntroFirst ? 'home' : 'cover';
+  const bootScreen = 'cover';
   $$('.screen').forEach((s) => { s.hidden = s.id !== ('screen-' + bootScreen); });
   document.body.dataset.screen = bootScreen;
   S.view = bootScreen;

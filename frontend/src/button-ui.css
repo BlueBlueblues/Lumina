@@ -2460,3 +2460,8 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #
   border-color: rgba(248, 113, 113, 0.34) !important;
   color: #fca5a5 !important;
 }
+
+/* ==================== V1.9.5 .koiVeil 平滑过渡 ==================== */
+html.koi-live .koiVeil {
+  transition: background 0.35s ease, opacity 0.35s ease;
+}
