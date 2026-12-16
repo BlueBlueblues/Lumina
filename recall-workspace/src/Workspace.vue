@@ -772,7 +772,7 @@ defineExpose({ openDemo: () => setDemo(true) });
           {{ onnxLoading ? `加载 ONNX 向量 ${onnxProgress}%（首次下载缓存后秒开）…` : onnxEnabled ? '已启用 ONNX 语义 · 关闭' : '端侧 ONNX 语义增强 (~24MB)' }}
         </button>
         <button v-if="onnxLoading" class="er-link er-onnx-cancel" type="button" @click="cancelOnnx">取消</button>
-        <button class="er-link er-reader" type="button" :aria-pressed="largeText" @click="toggleLargeText"><span aria-hidden="true">大</span> 大字阅读</button>
+        <button class="er-link er-reader" type="button" :aria-pressed="largeText" @click="toggleLargeText"><span aria-hidden="true">Aa</span> 大字阅读</button>
         <button class="er-link er-family-btn" type="button" @click="openFamilyCard()">家庭追问卡</button>
         <button class="er-link" type="button" :disabled="busy || localSearching" @click="setDemo(!demo)">{{ demo ? '返回我的记录' : '试用合成案例' }}</button>
       </div>

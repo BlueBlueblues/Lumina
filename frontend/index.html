@@ -75,7 +75,8 @@
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261207-v3">
 
 <!-- button-ui start -->
-<link rel="stylesheet" href="./src/button-ui.css?v=20261216-v195">
+<link rel="stylesheet" href="./src/button-ui.css?v=20261216-v196">
+<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261216-v196">
 </head>
 
 
@@ -2449,7 +2450,7 @@
 <section id="screen-cover" class="screen screen--cover cover has-video">
 
 
-  <video class="coverVideo" id="introVideo" muted playsinline preload="metadata" poster="/assets/633ec9112ae35c051bd7.jpg">
+  <video class="coverVideo" id="introVideo" muted playsinline preload="none" poster="/assets/633ec9112ae35c051bd7.jpg">
 
 
     <source src="/assets/6fb21e6599e1124abc38.mp4" type="video/mp4">
@@ -2486,6 +2487,7 @@
 
 
 </section>
+<script>(function(){var fn=function(){window.__luminaPendingEnter=true;var c=document.getElementById('screen-cover'),h=document.getElementById('screen-home'),v=document.getElementById('introVideo');try{if(v)v.pause();}catch(e){}if(c)c.hidden=true;if(h)h.hidden=false;if(document.body)document.body.dataset.screen='home';};var s=document.getElementById('skipIntro'),e=document.getElementById('enterCover');if(s)s.addEventListener('click',fn,{once:true});if(e)e.addEventListener('click',fn,{once:true});})();</script>
 
 
 
@@ -4226,7 +4228,7 @@
 
 
 <script src="./src/mood-wheel.js?v=20261207-v4"></script>
-<script src="/assets/af751d4c956b679eafd2.js?v=20261216-v195"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261216-v196"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
@@ -4272,7 +4274,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 <script type="module" src="./src/lumina-icons.js?v=20261209-v17"></script>
 <link rel="stylesheet" href="./src/shiguang-companion.css?v=20261216-v193">
 <script type="module" src="./src/sync/passport-ui.js?v=20261215-ux1"></script>
-<script type="module" src="./src/shiguang-companion.js?v=20261216-v191"></script>
+<script type="module" src="./src/shiguang-companion.js?v=20261216-v196"></script>
 <script defer src="./src/button-ui.js?v=20261215-ux1"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261216-v195"></script>
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
@@ -4310,7 +4312,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 })();
 </script>
 <link rel="stylesheet" href="./src/poolside-capsule.css?v=20261209-lgplayer1">
-<script defer src="./src/poolside-capsule.js?v=20261209-lgplayer1"></script>
+<script defer src="./src/poolside-capsule.js?v=20261216-v196"></script>
 </body>
 
 

@@ -4163,7 +4163,10 @@
       if (!coverArrived && introVideoEl.duration && introVideoEl.currentTime >= introVideoEl.duration - 0.7) arriveCover();
     });
     introVideoEl.addEventListener('error', coverFallback);
-    if ((window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.body.classList.contains('no-motion')) {
+    if (window.__luminaPendingEnter) {
+      pauseCoverVideo();
+      arriveCover();
+    } else if ((window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.body.classList.contains('no-motion')) {
       coverFallback();
     } else {
       const p = introVideoEl.play();
@@ -4188,7 +4191,7 @@
   if (isUnknownPath) {
     try { history.replaceState(null, '', '/' + window.location.search + window.location.hash); } catch (e) {}
   }
-  const bootScreen = 'cover';
+  const bootScreen = window.__luminaPendingEnter ? 'home' : 'cover';
   $$('.screen').forEach((s) => { s.hidden = s.id !== ('screen-' + bootScreen); });
   document.body.dataset.screen = bootScreen;
   S.view = bootScreen;

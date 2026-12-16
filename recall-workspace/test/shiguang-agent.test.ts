@@ -103,7 +103,7 @@ describe("shiguang Personal Agent orchestrator", () => {
     expect(res.cards[0]?.questions.length).toBe(3);
     expect(res.cards[0]?.questions[0]).toContain("外婆");
     expect(res.cards[0]?.memoryId).toBe("oral-basket");
-    // Must not duplicate "打开大字追问卡" in actions when card already owns it
+    // Must not duplicate "打开家庭追问卡" in actions when card already owns it
     expect(res.actions).toEqual([]);
     expect(res.reply).not.toMatch(/本机|系统绝不代写/);
   });
@@ -259,5 +259,20 @@ describe("shiguang Personal Agent orchestrator", () => {
     expect(partials).toEqual(["先喝口", "先喝口热茶吧。"]);
     expect(res.reply).toBe("先喝口热茶吧。");
     expect(res.state).toBe("care");
+  });
+  it("routes natural daily recall questions to memory_verify and finds freshly saved notes", async () => {
+    const records = [
+      ...makeRecords(),
+      { id: "dinner-today", ts: "2026-12-16T19:00:00Z", kind: "text", note: "今天晚饭吃了饺子，配了一碗紫菜蛋花汤。" },
+    ];
+    expect(classifyIntent("我晚饭吃了什么？", { records })).toBe("memory_verify");
+    expect(classifyIntent("我昨晚和朋友去了哪？", { records })).toBe("memory_verify");
+    const res = await runShiguangTurn({
+      query: "我晚饭吃了什么？",
+      records,
+      mode: "local",
+    });
+    expect(res.intent).toBe("memory_verify");
+    expect(res.quotes.some((q: { quote: string }) => q.quote.includes("饺子"))).toBe(true);
   });
 });

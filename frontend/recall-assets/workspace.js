@@ -4819,7 +4819,7 @@ const nc = { class: "er-intro" }, sc = { class: "er-intro-actions" }, oc = ["dis
               "aria-pressed": m.value,
               onClick: C
             }, [...u[12] || (u[12] = [
-              v("span", { "aria-hidden": "true" }, "大", -1),
+              v("span", { "aria-hidden": "true" }, "Aa", -1),
               ve(" 大字阅读", -1)
             ])], 8, lc),
             v("button", {

@@ -178,7 +178,7 @@ export function searchLocalMemories(memories, args = {}) {
   };
 }
 
-export function classifyIntent(query, { activeMemoryId = null } = {}) {
+export function classifyIntent(query, { activeMemoryId = null, records = [] } = {}) {
   const q = String(query ?? "").trim();
   if (!q) return "chat";
   if (/追问|采访|大字卡|怎么问|问外婆|问爷爷|问妈妈|问爸爸|补录|引导题|提问|问长辈/.test(q)) {
@@ -191,7 +191,7 @@ export function classifyIntent(query, { activeMemoryId = null } = {}) {
     return "family_scan";
   }
   if (/好累|疲惫|睡不着|失眠|烦躁|开心|高兴|委屈|压力|打转|陪我|聊聊|你好|在吗|早安|晚安|谢谢/.test(q) &&
-      !/找|查|核对|原文|记得|哪天|谁拍/.test(q)) {
+      !/找|查|核对|原文|记得|哪天|谁拍|吃了|吃啥|喝了|去了|写了|记了/.test(q)) {
     return "chat";
   }
   if (activeMemoryId && /^(翻开|打开|看原文|跳过去|这条|那条|补录这段)/.test(q)) {
@@ -204,8 +204,14 @@ export function classifyIntent(query, { activeMemoryId = null } = {}) {
   ) {
     return "chat";
   }
-  if (/找|查|核对|原文|记得|哪天|谁拍|谁写|雨|竹篮|照片|口述|老房子|桂花|外婆|爷爷|妈妈|小林/.test(q)) {
+  if (/找|查|核对|原文|记得|哪天|何时|什么时候|谁拍|谁写|和谁|跟谁|在哪|去了|吃了|吃啥|晚饭|午饭|早饭|喝了|买了|做了|干了|写了|记了|记下|说过|写过|记过|刚才|刚刚|昨晚|昨天|前天|上次|雨|竹篮|照片|口述|老房子|桂花|外婆|爷爷|妈妈|小林/.test(q)) {
     return "memory_verify";
+  }
+  if (Array.isArray(records) && records.length && /[?？吗呢啥什么哪谁几]/.test(q)) {
+    const probe = localSearchMemories(records.map(toEvidenceMemory), q, { limit: 1 });
+    if (probe.matches.length && probe.matches[0].score >= 2) {
+      return "memory_verify";
+    }
   }
   return "chat";
 }

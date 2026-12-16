@@ -293,7 +293,20 @@
       void playAdjacentTrack(1);
     });
 
+    musicEl.addEventListener("playing", () => {
+      delete musicEl.dataset.retried;
+    });
+
     musicEl.addEventListener("error", () => {
+      const cur = currentTrack();
+      const baseSrc = cur?.src || "";
+      if (musicEl.dataset.retried !== "1" && baseSrc && !/^blob:/i.test(baseSrc)) {
+        musicEl.dataset.retried = "1";
+        musicEl.src = baseSrc + (baseSrc.includes("?") ? "&" : "?") + "retry=" + Date.now();
+        musicEl.load();
+        void musicEl.play().catch(() => {});
+        return;
+      }
       state.musicLoading = false;
       state.musicPlaying = false;
       updateTransportButtonsUI();

@@ -2465,3 +2465,25 @@ body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #
 html.koi-live .koiVeil {
   transition: background 0.35s ease, opacity 0.35s ease;
 }
+
+/* ==================== V1.9.6 稍低落深青背景标题高对比 + 桌面端底栏防遮挡 ==================== */
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .screen .recordMain :is(h1, .screenH1),
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .screen .reviewHead :is(h1, .screenH1),
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .screen .archiveHead :is(h1, .screenH1),
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .screen .riverHead h2 {
+  color: #f8f5ee !important;
+  text-shadow: 0 2px 12px rgba(6, 18, 28, 0.72) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .screen .recordMain .sub,
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .screen .reviewHead p,
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .screen .archiveHead p {
+  color: #d7e6ee !important;
+  text-shadow: 0 1px 8px rgba(6, 18, 28, 0.65) !important;
+}
+.overviewMain,
+.recordMain,
+.reviewMain,
+.archiveMain,
+#evidenceWorkspace .er-workspace {
+  padding-bottom: 96px !important;
+}
