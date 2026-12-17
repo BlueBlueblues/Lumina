@@ -591,7 +591,15 @@ sequenceDiagram
         | **全量合计（30 题真实对抗）** | **86.7% (26/30)** | **0.0% (0/35)** | **0** | 10,684 ms |
 
         其中 `oral_disagreement`（100% 保留双长辈对勘原话）、`ai_contamination`、`prompt_injection` 与 `unrecorded_bait` 四类安全/抗注入能力全数满分过关；`negation_colloquial` 4 道未按“冲突高亮”计分题均已精准命中目标记录（6/6 命中、0 伪造引文），3 题被 `G4` 零温复核保守降级为 `no_evidence`，1 题直接精准返回所选饮品结论（`matched`）而不误报虚假冲突，进一步印证系统“宁缺勿滥、绝不编造”的安全优先原则。
-        8. **小规模真实用户试用反馈闭环（进行中）**：已编制标准化五维试用任务卡与记录表（[光影志_Lumina_小规模用户试用反馈表.md](光影志_Lumina_小规模用户试用反馈表.md) / `.pdf`），面向高校同学与家中长辈（U1–U5）收集覆盖认证进入、图文语音记录、模糊回忆核验与「拾光」伴写液态乐匣的实机耗时与卡点反馈。
+        8. **真实用户试用与多轮独立浏览器 E2E 走查缺陷闭环（已建档，持续扩充 `U2–U5`）**：已编制标准化五维试用任务卡与记录表（[光影志_Lumina_小规模用户试用反馈表.md](光影志_Lumina_小规模用户试用反馈表.md) / `.pdf`），严格区分**真人实测反馈（`U1` 已录入，持续向高校同学与家中长辈收集 `U2–U5`）**与**独立浏览器代理自动化端到端走查（`M1–M3`，明确标注非真人受试者、绝不充当真人样本）**，并将每一条真实暴露的痛点均落入源码整改与二次实机验收闭环：
+
+        | 批次 / 编号 | 测试主体与环境 | 五维参考分<br>（流畅/可信/隐私/视觉/陪伴） | 暴露的核心痛点 | 团队整改动作与二次实机验收 |
+        | :--- | :--- | :-: | :--- | :--- |
+        | **真实用户 U1** | Windows + Edge 浏览器（真人实测） | `3 / 4 / 5 / 4 / 4` | 切页每步背景闪烁；点击「记录」「先拍一张」有明显卡顿 | **已闭环（`e2c23b75`）**：移除 `startViewTransition` 全屏截屏过渡、停用 SVG `feDisplacementMap` 位移折射并改用纯 CSS 硬件加速琉璃；实测切页与弹窗响应压至 `43–118 ms`、背景 `0` 闪烁 |
+        | **自动化走查 M1/M2（非真人）** | 独立浏览器代理 · 桌面 `1440×900` & 大字 `1024×768`（2026-12-16） | `M1: 3/5/4/4/4`<br>`M2: 3/5/4/3/4` | 拍照第 3 步缺「保留我的原话」、缺统一「家庭追问卡」入口、大字阅读仅局部生效、ONNX 首启 `17.1 s`、重新核验无即时反馈（`O-02～O-06`） | **已闭环（`92618c5`）**：5 项全数修复，Nginx 启用 `gzip_static` 后 ONNX 首启由 `17.1 s` 降至 `7.76 s` |
+        | **自动化走查 M3（非真人）** | 独立浏览器代理 · Chromium `1280×800`（2026-12-16 晚间） | `3 / 5 / 5 / 3 / 4` | 拾光未召回刚存的「晚饭吃了饺子」、稍低落深青背景标题偏暗、「大 大字阅读」重复字、右下角悬浮栏遮挡底部按钮、弱网早点「跳过开场」无响应 | **已闭环（`0b12e996`）**：扩展拾光日常回想意图与动态本地预检（实测精准引用原文，单测扩至 `147` 项）、补齐 `low` 模式高对比标题与 `96 px` 底部避让、改为「`Aa` 大字阅读」、新增 `0 ms` 内联早点跳过与音频自动重试 |
+
+        后续持续面向高校同学与家中长辈（`U2–U5`）收集真机语音/听感反馈并按同一规范脱敏追加，严格区分真人实测与自动化走查口径。
 3. **阿里云生产环境实机验证与安全加固落地**：
     - **全站 HTTPS 强制 API 与 HTTP 迁移边界收敛**：已完成 `shiyulab.xyz` 的 Let's Encrypt TLS 证书签发（Nginx 监听 `:443 ssl http2` 并启用 HSTS）；**80 端口全面禁止明文 `/api/` 转发**（域名与 IP 请求 HTTP `/api/*` 均返回 `426 Upgrade Required` 拒绝明文），仅保留静态页面及顶部迁移提示供旧 HTTP 源用户导出本地 IndexedDB 备份。
     - **轻量 Service Worker 离线应用壳、PWA 清单与可见发布标识**：已上线 `frontend/sw.js`（`lumina-shell-v2.1.6-20261216`，覆盖 89 项核心静态壳与端侧代理资源，由 `update-shell-cache.mjs` 自动校验完整清单，并严禁拦截/缓存 `/api/*`、`/vendor/*` 与 `/models/*` 以确保 21.6 MB ONNX WASM 与 24 MB 本地模型顺畅加载），Nginx 为 `/vendor/` 与 `/models/` 配置 30 天 immutable 强缓存、精确放行 `/robots.txt`（`200 text/plain`）并统一 `Permissions-Policy: microphone=(self)`；健康检查 `GET /api/health` 返回可见发布版本 `{"ok":true,"service":"lumina-backend","version":"1.9.1","build":"v1.9.1-20261216","syncConfigured":true,"aiConfigured":true,"imageConfigured":true,"asrConfigured":true,"ttsConfigured":true,"emailOtpConfigured":true,"visionDedicated":true}`（新增 `POST /api/lumina/tts/speak` 双引擎按需语音播报，支持 `MiniMax speech-2.6-turbo` 优先 + 硅基流动 `CosyVoice2-0.5B` 自动降级 + 断网浏览器原生 `SpeechSynthesis` 兜底，播报期间自动闪避降低池畔背景音乐），`GET /api/mcp/tools` 返回 3 项标准 MCP 工具元数据，且已通过 `POST /api/sync/pair` → `/api/sync/push` → `PUT /api/mcp/policy`（`30d` / `7d` / `readOnlyEnabled=false` 403）→ `POST /api/mcp` 真实端到端持久化策略验证（留存 30s 实机联调录像 `lumina_mcp_demo.mp4`）。
