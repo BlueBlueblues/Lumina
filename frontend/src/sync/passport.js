@@ -173,10 +173,12 @@ export function tryAutoSyncShiguang(delayMs = 1500) {
 export async function enterGuestEphemeralMode() {
   writeSessionValue(ENTRY_MODE_KEY, "guest");
   writeSessionValue(DEMO_TOKEN_KEY, null);
-  window.LuminaRecallCards?.setEphemeral?.(true);
   await setShiguangEphemeral(true);
   await recordsRepository.setEphemeral(true, { resetCache: true });
+  window.LuminaRecallCards?.setEphemeral?.(true);
   window.LuminaUI?.refresh?.();
+  window.dispatchEvent(new CustomEvent("lumina:records-changed"));
+  window.dispatchEvent(new CustomEvent("lumina:recall-cards-changed"));
   window.dispatchEvent(
     new CustomEvent("lumina:passport-changed", {
       detail: { signedIn: false, entryMode: "guest" },
@@ -252,11 +254,13 @@ export async function startDemoAccountSession() {
   const res = await syncApi.passportDemoSession();
   writeSessionValue(ENTRY_MODE_KEY, "demo");
   writeSessionValue(DEMO_TOKEN_KEY, res.demoToken);
-  window.LuminaRecallCards?.setEphemeral?.(false);
   await setShiguangEphemeral(false);
   await recordsRepository.setEphemeral(false, { resetCache: false });
+  window.LuminaRecallCards?.setEphemeral?.(false);
   await seedDemoRecordsAndMemories();
   window.LuminaUI?.refresh?.();
+  window.dispatchEvent(new CustomEvent("lumina:records-changed"));
+  window.dispatchEvent(new CustomEvent("lumina:recall-cards-changed"));
   window.dispatchEvent(
     new CustomEvent("lumina:passport-changed", {
       detail: { signedIn: false, entryMode: "demo", username: res.username },
@@ -285,9 +289,9 @@ export async function registerPassportAccount({
   }
   if (cleanPass.length < 8) throw new Error("为保证加密强度，口令请至少输入 8 位。");
 
-  window.LuminaRecallCards?.setEphemeral?.(false);
   await setShiguangEphemeral(false);
   await recordsRepository.setEphemeral(false, { resetCache: false });
+  window.LuminaRecallCards?.setEphemeral?.(false);
 
   const kdfSalt = generateKdfSaltHex();
   const { authVerifier, vaultKey } = await derivePassportMaterial(
@@ -344,9 +348,9 @@ export async function loginPassportAccount({
   const cleanPass = String(passphrase ?? "");
   if (!cleanUser || !cleanPass) throw new Error("请输入用户名/邮箱和口令。");
 
-  window.LuminaRecallCards?.setEphemeral?.(false);
   await setShiguangEphemeral(false);
   await recordsRepository.setEphemeral(false, { resetCache: false });
+  window.LuminaRecallCards?.setEphemeral?.(false);
 
   const challenge = await syncApi.passportChallenge({ username: cleanUser });
   const kdfSalt = challenge?.kdfSalt;
@@ -407,6 +411,8 @@ export async function logoutPassportAccount() {
   await clearAllSessions().catch(() => {});
   await clearAllMemories().catch(() => {});
   await window.LuminaCloud?.refresh?.();
+  window.dispatchEvent(new CustomEvent("lumina:records-changed"));
+  window.dispatchEvent(new CustomEvent("lumina:recall-cards-changed"));
   window.dispatchEvent(
     new CustomEvent("lumina:passport-changed", {
       detail: { signedIn: false, entryMode: null, username: null },

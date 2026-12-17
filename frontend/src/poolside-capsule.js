@@ -259,9 +259,10 @@
 
     musicEl.addEventListener("loadedmetadata", () => {
       const tr = currentTrack();
-      if (Number.isFinite(musicEl.duration) && musicEl.duration > 0) {
+      const loadedId = musicEl.getAttribute("data-track-id");
+      if (tr && loadedId === tr.id && Number.isFinite(musicEl.duration) && musicEl.duration > 0) {
         state.duration = musicEl.duration;
-        if (tr && !tr.durationSec) {
+        if (!tr.durationSec) {
           tr.durationSec = musicEl.duration;
           renderTrackListDurations();
         }
@@ -271,8 +272,9 @@
 
     musicEl.addEventListener("timeupdate", () => {
       if (!state.isScrubbing) {
+        const loadedId = musicEl.getAttribute("data-track-id");
         state.currentTime = musicEl.currentTime || 0;
-        if (Number.isFinite(musicEl.duration) && musicEl.duration > 0) {
+        if (loadedId === state.currentTrackId && musicEl.readyState >= 1 && Number.isFinite(musicEl.duration) && musicEl.duration > 0) {
           state.duration = musicEl.duration;
         }
         updatePlaybackClockUI();
@@ -396,11 +398,14 @@
     wireMusicWebAudio();
     state.musicLoading = true;
     if (switched || !el.getAttribute("data-track-id") || el.getAttribute("data-track-id") !== target.id) {
+      try { el.pause(); } catch {}
+      delete el.dataset.retried;
+      state.currentTime = 0;
+      state.duration = Number(target.durationSec) || 0;
+      updatePlaybackClockUI();
       el.setAttribute("data-track-id", target.id);
       el.src = url;
       el.load();
-      state.currentTime = 0;
-      state.duration = target.durationSec || 0;
     } else if (restart) {
       el.currentTime = 0;
       state.currentTime = 0;
@@ -1057,15 +1062,17 @@
       </div>
     </section>
 
-    <div class="pc-pill" id="pcPill" role="button" tabindex="0" aria-expanded="false" aria-controls="pcPopover" data-active="false" data-playing="false">
-      <span class="pc-pill-orb" aria-hidden="true"><span class="pc-pill-orb-core"></span></span>
-      <span class="pc-pill-label" id="pcPillLabel">池畔伴写</span>
-      <span class="pc-mini-bars" id="pcPillBars" aria-hidden="true">
-        <span class="pc-bar"></span>
-        <span class="pc-bar"></span>
-        <span class="pc-bar"></span>
-        <span class="pc-bar"></span>
-      </span>
+    <div class="pc-pill" id="pcPill" data-active="false" data-playing="false">
+      <button class="pc-pill-main" type="button" id="pcPillMain" aria-expanded="false" aria-controls="pcPopover">
+        <span class="pc-pill-orb" aria-hidden="true"><span class="pc-pill-orb-core"></span></span>
+        <span class="pc-pill-label" id="pcPillLabel">池畔伴写</span>
+        <span class="pc-mini-bars" id="pcPillBars" aria-hidden="true">
+          <span class="pc-bar"></span>
+          <span class="pc-bar"></span>
+          <span class="pc-bar"></span>
+          <span class="pc-bar"></span>
+        </span>
+      </button>
       <button class="pc-pill-quick" type="button" id="pcPillQuickBtn" aria-label="快速播放或暂停">${iconFor("play")}</button>
       <span class="pc-pill-progress" aria-hidden="true"><span class="pc-pill-progress-fill" id="pcPillProgressFill"></span></span>
     </div>
@@ -1074,6 +1081,7 @@
 
   const popover = wrap.querySelector("#pcPopover");
   const pill = wrap.querySelector("#pcPill");
+  const pillMain = wrap.querySelector("#pcPillMain");
   const pillLabel = wrap.querySelector("#pcPillLabel");
   const pillQuickBtn = wrap.querySelector("#pcPillQuickBtn");
   const pillProgressFill = wrap.querySelector("#pcPillProgressFill");
@@ -1160,7 +1168,7 @@
     const active = anyAudioPlaying() || state.timerRunning;
     pill.dataset.active = String(active);
     pill.dataset.playing = String(anyAudioPlaying());
-    pill.setAttribute("aria-expanded", String(state.expanded));
+    pillMain.setAttribute("aria-expanded", String(state.expanded));
 
     if (state.musicPlaying && track) {
       pillLabel.textContent = ambientParts.length
@@ -1287,15 +1295,8 @@
     render();
   }
 
-  pill.addEventListener("click", (e) => {
-    if (e.target instanceof Element && e.target.closest("#pcPillQuickBtn")) return;
+  pillMain.addEventListener("click", () => {
     togglePopover();
-  });
-  pill.addEventListener("keydown", (e) => {
-    if ((e.key === "Enter" || e.key === " ") && !(e.target instanceof Element && e.target.closest("#pcPillQuickBtn"))) {
-      e.preventDefault();
-      togglePopover();
-    }
   });
 
   pillQuickBtn.addEventListener("click", (e) => {

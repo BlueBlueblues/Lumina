@@ -701,9 +701,59 @@ body:has(#koiScene[data-weather="sad"]) .guestSessionBanner {
   border-color: rgba(229, 184, 105, 0.44);
   color: #f8e9c8;
 }
-@media (max-width: 640px) {
-  .ag-card, .pp-card { padding: 22px 18px 18px; }
+@media (max-width: 680px) {
+  #${GATE_ID} { flex-direction: column; justify-content: center; gap: 10px; padding: 14px; }
+  .ag-mood-corner { position: static; align-self: flex-end; }
+  .ag-card, .pp-card { padding: 18px 16px 16px; }
   .guestModePill { max-width: 158px; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; }
+}
+
+/* V1.9.7 #authGate contrast, compact register card & close button alignment */
+.ag-card {
+  padding: 18px 22px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 145, 140, 0.36) transparent;
+}
+.ag-card::-webkit-scrollbar, .pp-card::-webkit-scrollbar { width: 5px; }
+.ag-card::-webkit-scrollbar-thumb, .pp-card::-webkit-scrollbar-thumb {
+  background: rgba(120, 145, 140, 0.36);
+  border-radius: 999px;
+}
+.ag-brand-row { padding-right: 36px; }
+.ag-tabs { margin-bottom: 10px; }
+.ag-field { margin-bottom: 7px; gap: 3px; }
+.ag-input, .pp-field input { height: 36px; }
+.ag-inline-btn { height: 36px; }
+.ag-otp-slot { height: 36px; }
+.ag-submit, .pp-submit { height: 39px; }
+.ag-divider { margin: 9px 0 8px; }
+
+#${GATE_ID}:not([data-weather="sad"]) .ag-title { color: #162620 !important; }
+#${GATE_ID}[data-weather="sad"] .ag-title { color: #f2f7fc !important; }
+#${GATE_ID}[data-weather="sad"] .ag-close {
+  background: linear-gradient(160deg, rgba(32, 50, 70, 0.84), rgba(20, 34, 50, 0.76)) !important;
+  color: #ecf3fa !important;
+  border-color: rgba(178, 212, 236, 0.32) !important;
+}
+#${GATE_ID}:not([data-weather="sad"]) .ag-tab { color: #314740 !important; background: transparent !important; }
+#${GATE_ID}:not([data-weather="sad"]) .ag-tab[aria-selected="true"] {
+  background: linear-gradient(155deg, rgba(24, 56, 64, 0.88) 0%, rgba(11, 27, 34, 0.80) 100%) !important;
+  color: #fcfaf4 !important;
+}
+#${GATE_ID}[data-weather="sad"] .ag-tab,
+body:has(#koiScene[data-weather="sad"]) .pp-tab,
+body[data-mood="sad"] .pp-tab {
+  color: #d8e7f5 !important;
+  background: transparent !important;
+  text-shadow: none !important;
+}
+#${GATE_ID}[data-weather="sad"] .ag-tab[aria-selected="true"],
+body:has(#koiScene[data-weather="sad"]) .pp-tab[aria-selected="true"],
+body[data-mood="sad"] .pp-tab[aria-selected="true"] {
+  background: linear-gradient(155deg, #ecc57f, #d3a357) !important;
+  color: #14202b !important;
+  -webkit-text-fill-color: #14202b !important;
+  text-shadow: none !important;
 }
 `;
   document.head.append(style);
@@ -915,6 +965,7 @@ function buildAuthGate() {
     <button class="ag-mood-btn" type="button" data-ag-pond="sad" aria-pressed="false">暮雨夜池</button>
   </div>
   <div class="ag-card">
+    <button class="pp-close ag-close" id="agCloseBtn" type="button" aria-label="关闭或先以游客进入">×</button>
     <div class="ag-header">
       <div class="ag-brand-row">
         <h2 class="ag-title" id="agTitle">光影志</h2>
@@ -940,13 +991,13 @@ function buildAuthGate() {
         <div class="ag-otp-wrap" id="agOtpWrap">
           <span>邮箱验证码</span>
           <div class="ag-otp-group" id="agOtpGroup">
-            <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第1位" />
-            <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第2位" />
-            <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第3位" />
+            <input class="ag-otp-slot" type="text" inputmode="numeric" maxlength="1" placeholder="·" aria-label="验证码第1位" />
+            <input class="ag-otp-slot" type="text" inputmode="numeric" maxlength="1" placeholder="·" aria-label="验证码第2位" />
+            <input class="ag-otp-slot" type="text" inputmode="numeric" maxlength="1" placeholder="·" aria-label="验证码第3位" />
             <span class="ag-otp-sep">–</span>
-            <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第4位" />
-            <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第5位" />
-            <input class="ag-otp-slot" inputmode="numeric" maxlength="1" aria-label="验证码第6位" />
+            <input class="ag-otp-slot" type="text" inputmode="numeric" maxlength="1" placeholder="·" aria-label="验证码第4位" />
+            <input class="ag-otp-slot" type="text" inputmode="numeric" maxlength="1" placeholder="·" aria-label="验证码第5位" />
+            <input class="ag-otp-slot" type="text" inputmode="numeric" maxlength="1" placeholder="·" aria-label="验证码第6位" />
           </div>
         </div>
       </div>
@@ -1074,17 +1125,43 @@ function buildAuthGate() {
     }
   });
 
+  const runDemoWithRetry = async () => {
+    try {
+      return await startDemoAccountSession();
+    } catch (firstErr) {
+      await new Promise((r) => setTimeout(r, 380));
+      return await startDemoAccountSession();
+    }
+  };
+
   demoBtn.addEventListener("click", async () => {
     errEl.textContent = "";
+    const origHtml = demoBtn.innerHTML;
     demoBtn.disabled = true;
+    demoBtn.textContent = "载入演示数据…";
     try {
-      await startDemoAccountSession();
+      await runDemoWithRetry();
       closeAuthGate();
       window.LuminaUI?.toast?.("已进入评审演示账号 · 预置 30 条日记（8 段口述）与 6 张回忆卡");
     } catch (err) {
       errEl.textContent = err?.message || "进入演示账号失败，请重试。";
     } finally {
+      demoBtn.innerHTML = origHtml;
       demoBtn.disabled = false;
+    }
+  });
+
+  const dismissGateSafely = () => {
+    if (getEntryMode()) {
+      closeAuthGate();
+      return;
+    }
+    guestBtn.click();
+  };
+  gate.querySelector("#agCloseBtn")?.addEventListener("click", dismissGateSafely);
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !gate.hidden) {
+      dismissGateSafely();
     }
   });
 
@@ -1338,16 +1415,23 @@ function buildModal() {
     }
   });
 
-  modal.querySelector("#ppDemoBtn")?.addEventListener("click", async () => {
+  const ppDemoBtn = modal.querySelector("#ppDemoBtn");
+  ppDemoBtn?.addEventListener("click", async () => {
     errEl.textContent = "";
+    const origHtml = ppDemoBtn.innerHTML;
+    ppDemoBtn.disabled = true;
+    ppDemoBtn.textContent = "载入演示数据…";
     try {
-      await startDemoAccountSession();
+      try { await startDemoAccountSession(); } catch { await new Promise((r) => setTimeout(r, 380)); await startDemoAccountSession(); }
       await refreshModal();
       closeAuthGate();
       modal.hidden = true;
       window.LuminaUI?.toast?.("已切换为评审演示账号");
     } catch (err) {
       errEl.textContent = err?.message || "切换演示账号失败";
+    } finally {
+      ppDemoBtn.innerHTML = origHtml;
+      ppDemoBtn.disabled = false;
     }
   });
 

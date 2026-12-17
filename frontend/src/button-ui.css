@@ -1973,8 +1973,8 @@ body.has-open-modal .shiguang,
 body.has-open-modal .pc-wrap,
 body.ag-gate-open .shiguang,
 body.ag-gate-open .pc-wrap,
-body:has(.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), .lp-modal:not([hidden])) .shiguang,
-body:has(.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), .lp-modal:not([hidden])) .pc-wrap {
+body:has(.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), #luminaPostcardModal:not([hidden])) .shiguang,
+body:has(.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), #luminaPostcardModal:not([hidden])) .pc-wrap {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -2486,4 +2486,241 @@ body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ .screen .archive
 .archiveMain,
 #evidenceWorkspace .er-workspace {
   padding-bottom: 96px !important;
+}
+
+
+/* ==================== V1.9.7 全面视觉/暗色对比/弹窗裁切/移动端遮挡修复 ==================== */
+
+/* 1. #detail / #guideSheet / #statusSheet / #cloudSheet 暗色模式（靛蓝暮雨 sad）高对比液态琉璃 + 置顶关闭按钮 */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(.sheet1, .sheet2, .sheet3),
+body:not([data-screen="cover"])[data-mood="sad"] :is(.sheet1, .sheet2, .sheet3) {
+  background: linear-gradient(160deg, rgba(14, 28, 42, 0.93) 0%, rgba(9, 19, 30, 0.90) 100%) !important;
+  color: #edf4fa !important;
+  border-color: rgba(176, 212, 236, 0.30) !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.16), 0 26px 68px rgba(4, 12, 22, 0.56) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(.sheet1, .sheet2, .sheet3) :is(h2, h3, .dtext, .tCard p, .oralSpeakerTag, strong),
+body:not([data-screen="cover"])[data-mood="sad"] :is(.sheet1, .sheet2, .sheet3) :is(h2, h3, .dtext, .tCard p, .oralSpeakerTag, strong) {
+  color: #f3f8fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(.sheet1, .sheet2, .sheet3) :is(.drow, .dnote, .tDesc, .oralSub, .statusLead, .guideCard p, .oralStoryQA, .detailMoodFixLabel, label, .oralStoryDate),
+body:not([data-screen="cover"])[data-mood="sad"] :is(.sheet1, .sheet2, .sheet3) :is(.drow, .dnote, .tDesc, .oralSub, .statusLead, .guideCard p, .oralStoryQA, .detailMoodFixLabel, label, .oralStoryDate) {
+  color: #bed0e2 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 :is(.guideCard, .oralStoryCard, .detailOralSection, .detailMoodFix, .detailOralAddBox, .detailEditBox, .detailPostcardRow, .tag, .dimg--none),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 :is(.guideCard, .oralStoryCard, .detailOralSection, .detailMoodFix, .detailOralAddBox, .detailEditBox, .detailPostcardRow, .tag, .dimg--none) {
+  background: rgba(20, 38, 56, 0.78) !important;
+  border-color: rgba(176, 210, 234, 0.24) !important;
+  color: #e4eef7 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .detailMoodPill:not(.active),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .detailMoodPill:not(.active) {
+  background: rgba(14, 30, 46, 0.80) !important;
+  border-color: rgba(176, 210, 234, 0.28) !important;
+  color: #dcebf7 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .detailMoodPill.active,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .detailMoodPill.active {
+  background: linear-gradient(155deg, #ecc57f, #d3a357) !important;
+  border-color: rgba(255, 238, 198, 0.76) !important;
+  color: #14202b !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 :is(textarea, input, select),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 :is(textarea, input, select) {
+  background: rgba(10, 22, 34, 0.84) !important;
+  border-color: rgba(176, 210, 234, 0.28) !important;
+  color: #eef5fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .oralStoryQuote,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .oralStoryQuote {
+  background: rgba(12, 26, 40, 0.78) !important;
+  border-left-color: #7ad0b9 !important;
+  color: #eaf3fb !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(.sheet1, .sheet2, .sheet3) .close,
+body:not([data-screen="cover"])[data-mood="sad"] :is(.sheet1, .sheet2, .sheet3) .close {
+  background: linear-gradient(160deg, rgba(32, 50, 70, 0.88), rgba(20, 34, 50, 0.80)) !important;
+  border-color: rgba(178, 212, 236, 0.32) !important;
+  color: #ecf3fa !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .danger,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .danger {
+  color: #fda4af !important;
+  border-color: rgba(253, 164, 175, 0.34) !important;
+  background: rgba(127, 29, 29, 0.28) !important;
+}
+
+/* Sticky close button & comfortable bottom spacing inside .sheet3 & .sheetOral */
+.sheet3 {
+  padding-bottom: 24px !important;
+}
+.sheet3 > .close {
+  position: sticky !important;
+  top: 0 !important;
+  right: 0 !important;
+  float: right;
+  margin: -10px -12px 6px 8px !important;
+  z-index: 12 !important;
+}
+
+/* 2. 日期胶囊 / 顶栏 active Tab / 筛选胶囊 / 回看 viewTab 对比度修复 */
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-home .date,
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ #screen-home .date {
+  background: rgba(12, 30, 44, 0.68) !important;
+  border: 1px solid rgba(186, 218, 238, 0.30) !important;
+  color: #eef6fc !important;
+  border-radius: 999px;
+  padding: 4px 12px;
+  display: inline-block;
+  backdrop-filter: blur(12px);
+}
+body:not([data-screen="cover"]):not(:has(#koiScene[data-weather="sad"])) .tabs .tab.active,
+body:not([data-screen="cover"]) #koiScene:not([data-weather="sad"]) ~ .screen .tabs .tab.active {
+  color: #132229 !important;
+  font-weight: 600 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs > .lui-pill {
+  background: linear-gradient(155deg, #ecc57f, #d3a357) !important;
+  border-color: rgba(255, 238, 198, 0.72) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .tabs .tab.active {
+  color: #14202b !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ #screen-review .viewTab:not(.active),
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ #screen-archive .viewTab:not(.active),
+body:not([data-screen="cover"]) #koiScene[data-weather="low"] ~ #screen-archive .period:not(.active) {
+  color: #e6f2fa !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .fchip:not(.active) {
+  background: rgba(18, 38, 54, 0.62) !important;
+  border-color: rgba(176, 210, 234, 0.24) !important;
+  color: #c8daea !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-archive .fchip.active {
+  background: linear-gradient(155deg, #ecc57f, #d3a357) !important;
+  border-color: rgba(255, 238, 198, 0.78) !important;
+  color: #14202b !important;
+  font-weight: 600 !important;
+}
+
+/* 3. 1440x900 开屏「进去看看」首屏不掉出底边 + 家庭口述卡/使用说明底部操作条吸底 */
+@media (max-height: 960px) {
+  .coverBlock { top: 43% !important; }
+  .coverEyebrow { margin-bottom: 12px !important; }
+  .coverSub { margin-top: 16px !important; }
+  .coverEnter { margin-top: 22px !important; padding: 11px 30px !important; }
+}
+.sheetOral {
+  max-height: min(88dvh, 820px) !important;
+  padding-bottom: 0 !important;
+}
+.sheetOral .tActions,
+.guideSheet .statusActions {
+  position: sticky !important;
+  bottom: 0 !important;
+  background: rgba(252, 250, 244, 0.96) !important;
+  border-top: 1px solid rgba(31, 77, 62, 0.12) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  margin: 12px -26px 0 -26px !important;
+  padding: 12px 26px 18px !important;
+  z-index: 8;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) :is(.sheetOral .tActions, .guideSheet .statusActions),
+body:not([data-screen="cover"])[data-mood="sad"] :is(.sheetOral .tActions, .guideSheet .statusActions) {
+  background: rgba(12, 24, 38, 0.96) !important;
+  border-top-color: rgba(176, 210, 234, 0.22) !important;
+}
+.guideSheet {
+  max-height: min(88dvh, 820px) !important;
+  padding-bottom: 0 !important;
+}
+
+/* 4. P2: 底部悬浮栏避让、孤字换行、“这七天”居中对齐、移动端心情控件溢出、细滚动条 */
+.overviewMain,
+.recordMain,
+.reviewMain,
+.archiveMain,
+#evidenceWorkspace .er-workspace {
+  padding-bottom: 132px !important;
+}
+@media (max-width: 820px) {
+  .overviewMain,
+  .recordMain,
+  .reviewMain,
+  .archiveMain,
+  #evidenceWorkspace .er-workspace {
+    padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+.periodRow .range,
+.filterRow .range,
+#filterCount {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+}
+.band .day {
+  align-items: center !important;
+  text-align: center !important;
+}
+.band .barWrap {
+  align-items: center !important;
+  justify-content: flex-end !important;
+}
+.band .barNum,
+.day .label {
+  width: 100%;
+  text-align: center !important;
+  text-indent: 0 !important;
+}
+
+@media (max-width: 540px) {
+  #sheetText .tMood,
+  #tMoodWheelHost,
+  #tMoodWheelHost * {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #tMoodWheelHost .mwShell {
+    display: grid !important;
+    grid-template-columns: 88px minmax(0, 1fr) !important;
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+  #tMoodWheelHost .mwCol,
+  #tMoodWheelHost .mwRight,
+  #tMoodWheelHost .mwRow,
+  #tMoodWheelHost .mwAiBar {
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+  }
+  #tMoodWheelHost .mwAiBtn {
+    max-width: 100% !important;
+    white-space: normal !important;
+    text-align: center !important;
+  }
+}
+
+.menu,
+.sheet1,
+.sheet2,
+.sheet3,
+.sheetPaper {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 145, 140, 0.36) transparent;
+}
+.menu::-webkit-scrollbar,
+.sheet1::-webkit-scrollbar,
+.sheet2::-webkit-scrollbar,
+.sheet3::-webkit-scrollbar,
+.sheetPaper::-webkit-scrollbar {
+  width: 5px;
+}
+.menu::-webkit-scrollbar-thumb,
+.sheet1::-webkit-scrollbar-thumb,
+.sheet2::-webkit-scrollbar-thumb,
+.sheet3::-webkit-scrollbar-thumb,
+.sheetPaper::-webkit-scrollbar-thumb {
+  background: rgba(120, 145, 140, 0.36);
+  border-radius: 999px;
 }

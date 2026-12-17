@@ -42,15 +42,6 @@ export function toEvidenceMemory(record) {
   };
 
   const oralStories = Array.isArray(record.oralStories) ? record.oralStories.slice(0, 30) : [];
-  if (!(record.kind === "oral" && oralStories.length)) {
-    add("user_note", record.note, "user");
-  }
-  add("user_supplement", record.extra, "user");
-  for (const [i, turn] of (record.chat ?? []).slice(0, 100).entries()) {
-    if (turn?.role === "me") add(`user_turn_${i}`, turn.text, "user");
-  }
-  add("user_mood", record.mood?.label, "user");
-
   const parsed = new Date(record.ts ?? "");
   const date = Number.isFinite(parsed.getTime()) ? localTodayIso(parsed) : "日期未知";
   const oralFields = new Map();
@@ -67,6 +58,15 @@ export function toEvidenceMemory(record) {
     add(count === 1 ? baseField : `${baseField}:${count}`, parts.join("\n"), "user");
     if (!oralTitle) oralTitle = parts[0];
   }
+
+  if (!(record.kind === "oral" && oralStories.length)) {
+    add("user_note", record.note, "user");
+  }
+  add("user_supplement", record.extra, "user");
+  for (const [i, turn] of (record.chat ?? []).slice(0, 100).entries()) {
+    if (turn?.role === "me") add(`user_turn_${i}`, turn.text, "user");
+  }
+  add("user_mood", record.mood?.label, "user");
 
   if (date !== "日期未知") add("record_date", date, "metadata");
   add("image_scene", record.facts?.scene, "image_model");
@@ -140,12 +140,15 @@ export function searchLocalMemories(memories, args = {}) {
   const picked = scored.slice(0, limit);
 
   const pickBestSnippet = (mem, hitTerms) => {
+    const userOnly = mem.sources.filter((s) => s.origin === "user");
+    const nonMood = userOnly.filter((s) => s.field !== "user_mood");
+    const sourcePool = nonMood.length ? nonMood : userOnly;
     const quotes = [];
-    for (const src of mem.sources.filter((s) => s.origin === "user")) {
+    for (const src of sourcePool) {
       const lower = src.text.toLowerCase();
       const matched = hitTerms.filter((t) => lower.includes(t));
       if (matched.length || !quotes.length) {
-        const speakerMatch = src.field.startsWith("oral:") ? src.field.split(":")[1] : "";
+        const speakerMatch = src.field.startsWith("oral:") ? src.field.split(":")[1] : "自己";
         const recordedAt = src.field.startsWith("oral:") ? src.field.split(":")[2] : mem.date;
         quotes.push({
           memoryId: mem.id,
@@ -157,7 +160,7 @@ export function searchLocalMemories(memories, args = {}) {
         });
       }
     }
-    const combined = mem.sources.filter((s) => s.origin === "user").map((s) => s.text).join("\n");
+    const combined = sourcePool.map((s) => s.text).join("\n");
     return { excerpt: combined.slice(0, 500), quotes };
   };
 
@@ -405,13 +408,30 @@ async function callSoulChat({
     toolContext,
   });
   const bytes = utf8Bytes(payload);
+  const withTimeout = (ms) => {
+    if (typeof AbortController === "undefined") return { sig: signal, clear: () => {}, isTimeout: () => false };
+    const ctrl = new AbortController();
+    let timedOut = false;
+    const onParentAbort = () => ctrl.abort();
+    if (signal) {
+      if (signal.aborted) ctrl.abort();
+      else signal.addEventListener("abort", onParentAbort, { once: true });
+    }
+    const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, ms);
+    return {
+      sig: ctrl.signal,
+      clear: () => { clearTimeout(timer); signal?.removeEventListener?.("abort", onParentAbort); },
+      isTimeout: () => timedOut,
+    };
+  };
   if (typeof onDelta === "function") {
+    const t = withTimeout(22000);
     try {
       const streamRes = await fetchImpl("/api/lumina/shiguang/chat/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
         body: payload,
-        signal,
+        signal: t.sig,
       });
       const ct = String(streamRes?.headers?.get?.("content-type") || "");
       if (streamRes?.ok && ct.includes("text/event-stream") && streamRes.body?.getReader) {
@@ -422,19 +442,26 @@ async function callSoulChat({
         return { data, sentBytes: bytes };
       }
     } catch (err) {
-      if (err?.name === "AbortError" || signal?.aborted) throw err;
+      if (!t.isTimeout() && (err?.name === "AbortError" || signal?.aborted)) throw err;
       /* fall back to standard JSON endpoint below */
+    } finally {
+      t.clear();
     }
   }
-  const res = await fetchImpl("/api/lumina/shiguang/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
-    body: payload,
-    signal,
-  });
-  if (!res.ok) throw new Error(`chat HTTP ${res.status}`);
-  const data = await res.json();
-  return { data, sentBytes: bytes };
+  const t2 = withTimeout(18000);
+  try {
+    const res = await fetchImpl("/api/lumina/shiguang/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
+      body: payload,
+      signal: t2.sig,
+    });
+    if (!res.ok) throw new Error(`chat HTTP ${res.status}`);
+    const data = await res.json();
+    return { data, sentBytes: bytes };
+  } finally {
+    t2.clear();
+  }
 }
 
 export async function runShiguangTurn({
@@ -724,13 +751,30 @@ export async function runShiguangTurn({
       const post = async (endpoint, body) => {
         const raw = JSON.stringify(body);
         sentBytes += utf8Bytes(raw);
-        const res = await fetchImpl(`/api/recall/${endpoint}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
-          body: raw,
-        });
-        if (!res.ok) throw new Error(`核验服务返回 ${res.status}`);
-        return res.json();
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        let timedOut = false;
+        const onParentAbort = () => ctrl?.abort();
+        if (ctrl && signal) {
+          if (signal.aborted) ctrl.abort();
+          else signal.addEventListener("abort", onParentAbort, { once: true });
+        }
+        const timer = ctrl ? setTimeout(() => { timedOut = true; ctrl.abort(); }, 22000) : null;
+        try {
+          const res = await fetchImpl(`/api/recall/${endpoint}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
+            body: raw,
+            signal: ctrl?.signal ?? signal,
+          });
+          if (!res.ok) throw new Error(`核验服务返回 ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          if (timedOut) throw new Error("核验响应超时");
+          throw err;
+        } finally {
+          if (timer) clearTimeout(timer);
+          signal?.removeEventListener?.("abort", onParentAbort);
+        }
       };
 
       let step = await post("start", { query: cleanQuery, corrections: [], today: localTodayIso(now) });

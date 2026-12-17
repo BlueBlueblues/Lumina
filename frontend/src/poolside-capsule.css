@@ -964,3 +964,33 @@ body.elder .pc-pill {
     pointer-events: none;
   }
 }
+
+
+/* V1.9.7: sibling button inside .pc-pill + thin scrollbar on track list */
+.pc-pill-main {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.pc-pill-main:focus-visible {
+  outline: 2px solid rgba(201, 162, 94, 0.85);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.pc-track-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 145, 140, 0.36) transparent;
+}
+.pc-track-list::-webkit-scrollbar {
+  width: 5px;
+}
+.pc-track-list::-webkit-scrollbar-thumb {
+  background: rgba(120, 145, 140, 0.36);
+  border-radius: 999px;
+}

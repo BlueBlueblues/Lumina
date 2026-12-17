@@ -700,6 +700,8 @@
     document.documentElement.classList.toggle('lumina-large-text', enabled);
     const btn = document.querySelector('[data-act="large-text"]');
     if (btn) btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    const ltState = document.getElementById('menuLargeTextState');
+    if (ltState) { ltState.textContent = enabled ? '已开启' : '关'; ltState.classList.toggle('on', enabled); }
     try { localStorage.setItem(LARGE_TEXT_PREF_KEY, enabled ? '1' : '0'); } catch (e) {}
     window.dispatchEvent(new CustomEvent('lumina:large-text-changed', { detail: { enabled } }));
     if (!(opts && opts.silent)) {
@@ -2981,9 +2983,10 @@
       addOralInput.placeholder = '从记得的细节开始，说几句或点语音口述就好。';
       if (addOralBox.hidden) addOralToggle.click();
       setTimeout(() => {
-        addOralBox.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-        addOralInput.focus();
-      }, 90);
+        const sheet = document.querySelector('#detail .sheet3');
+        if (sheet) sheet.scrollTop = 0;
+        try { addOralInput.focus({ preventScroll: true }); } catch {}
+      }, 40);
     }
     const cancelOralAdd = $('#detailOralCancel');
     if (cancelOralAdd && addOralBox) cancelOralAdd.onclick = () => { addOralBox.hidden = true; };
@@ -3736,6 +3739,8 @@
     document.body.classList.toggle('no-motion');
     const on = document.body.classList.contains('no-motion');
     if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const mState = document.getElementById('menuMotionState');
+    if (mState) { mState.textContent = on ? '已开启' : '关'; mState.classList.toggle('on', on); }
     try { localStorage.setItem(MOTION_PREF_KEY, on ? '1' : '0'); } catch (e) {}
     window.dispatchEvent(new CustomEvent('lumina:motion-changed', { detail: { reduced: on } }));
     toast(on ? '已减少动效（已记住偏好）' : '已恢复动效');
@@ -4115,7 +4120,7 @@
   /* 统一同步打开弹层状态给悬浮胶囊与后台 Canvas 降频节流 */
   function syncOpenModalBodyClass() {
     const anyModal = Boolean(document.querySelector(
-      '.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), .lp-modal:not([hidden])'
+      '.overlay:not([hidden]), #authGate:not([hidden]), #passportSheet:not([hidden]), #luminaPostcardModal:not([hidden])'
     ));
     const prev = document.body.classList.contains('has-open-modal');
     if (prev !== anyModal) {
@@ -4141,6 +4146,8 @@
       document.body.classList.add('no-motion');
       const mBtn = document.querySelector('[data-act="motion"]');
       if (mBtn) mBtn.setAttribute('aria-pressed', 'true');
+      const mState = document.getElementById('menuMotionState');
+      if (mState) { mState.textContent = '已开启'; mState.classList.add('on'); }
     }
   } catch (e) {}
 

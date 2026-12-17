@@ -127,6 +127,7 @@ export async function exportPostcardPng(saved) {
 let modalRoot = null;
 let inviteRoot = null;
 let inviteTimer = null;
+let activeAbort = null;
 let currentState = {
   target: null,
   saved: null,
@@ -135,6 +136,13 @@ let currentState = {
   busy: false,
   error: "",
 };
+
+function abortInFlight() {
+  if (activeAbort) {
+    try { activeAbort.abort(); } catch {}
+    activeAbort = null;
+  }
+}
 
 function ensureModalDom() {
   if (modalRoot) return modalRoot;
@@ -147,10 +155,10 @@ function ensureModalDom() {
   el.setAttribute("aria-labelledby", "lpModalTitle");
   el.innerHTML = `<div class="lp-modal" id="lpModalCard"></div>`;
   el.addEventListener("click", (e) => {
-    if (e.target === el && !currentState.busy) closeModal();
+    if (e.target === el) closeModal();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modalRoot && !modalRoot.hidden && !currentState.busy) {
+    if (e.key === "Escape" && modalRoot && !modalRoot.hidden) {
       closeModal();
     }
   });
@@ -160,6 +168,13 @@ function ensureModalDom() {
 }
 
 function closeModal() {
+  const wasBusy = Boolean(currentState.busy);
+  abortInFlight();
+  currentState.busy = false;
+  if (wasBusy) {
+    currentState.phase = "idle";
+    window.LuminaUI?.toast?.("已取消当前明信片生成");
+  }
   if (!modalRoot) return;
   modalRoot.hidden = true;
 }
@@ -178,9 +193,17 @@ function renderModal() {
   let bodyHtml = "";
 
   if (phase === "extracting") {
-    bodyHtml = `<div class="lp-status">正在请对话模型从这段记录提炼 2–4 个抽象自然与光影意象，供你确认…</div>`;
+    bodyHtml = `
+      <div class="lp-status">正在请对话模型从这段记录提炼 2–4 个抽象自然与光影意象，供你确认…</div>
+      <div class="lp-actions">
+        <button class="lp-btn" type="button" id="lpBtnCancel">取消并返回</button>
+      </div>`;
   } else if (phase === "generating") {
-    bodyHtml = `<div class="lp-status">正在用 MiniMax 水彩模型绘制 4:3 情绪明信片（约 9–19 秒，请勿重复点击）…</div>`;
+    bodyHtml = `
+      <div class="lp-status">正在用 MiniMax 水彩模型绘制 4:3 情绪明信片（约 9–19 秒，随时可取消）…</div>
+      <div class="lp-actions">
+        <button class="lp-btn" type="button" id="lpBtnCancel">取消并返回</button>
+      </div>`;
   } else if (phase === "error") {
     bodyHtml = `
       <div class="lp-status is-error">${escapeHtml(error || "暂时无法完成处理，你的原始日记内容未受影响。")}</div>
@@ -252,14 +275,14 @@ function renderModal() {
         <p class="lp-kicker">${escapeHtml(target.kicker || "衍生情绪资产 · 仅存本机 IndexedDB")}</p>
         <h3 class="lp-title" id="lpModalTitle">${escapeHtml(target.title || "情绪意象明信片")}</h3>
       </div>
-      <button class="lp-close" type="button" id="lpBtnCloseTop" aria-label="关闭" ${busy ? "disabled" : ""}>×</button>
+      <button class="lp-close" type="button" id="lpBtnCloseTop" aria-label="关闭或取消">×</button>
     </div>
     ${privacyNote}
     ${bodyHtml}
   `;
 
-  card.querySelector("#lpBtnCloseTop")?.addEventListener("click", () => !currentState.busy && closeModal());
-  card.querySelector("#lpBtnCancel")?.addEventListener("click", () => !currentState.busy && closeModal());
+  card.querySelector("#lpBtnCloseTop")?.addEventListener("click", () => closeModal());
+  card.querySelector("#lpBtnCancel")?.addEventListener("click", () => closeModal());
   card.querySelector("#lpRetryExtract")?.addEventListener("click", () => runExtract());
   card.querySelector("#lpRegenerate")?.addEventListener("click", () => runExtract());
   card.querySelector("#lpBackPreview")?.addEventListener("click", () => {
@@ -327,6 +350,12 @@ async function runExtract() {
     return;
   }
 
+  abortInFlight();
+  const ctrl = new AbortController();
+  activeAbort = ctrl;
+  let timedOut = false;
+  const timer = window.setTimeout(() => { timedOut = true; ctrl.abort(); }, 25000);
+
   currentState.busy = true;
   currentState.phase = "extracting";
   currentState.error = "";
@@ -337,6 +366,7 @@ async function runExtract() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ note: target.note, mood: target.mood ?? null }),
+      signal: ctrl.signal,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -345,11 +375,16 @@ async function runExtract() {
     currentState.extracted = data;
     currentState.phase = "confirm";
   } catch (err) {
+    if (!timedOut && (ctrl.signal.aborted || err?.name === "AbortError")) return;
     currentState.phase = "error";
-    currentState.error = err?.message || "意象提炼暂时不可用。";
+    currentState.error = timedOut
+      ? "云端意象服务响应超时，你的原始日记未受影响，可重试或先关闭。"
+      : (err?.message || "意象提炼暂时不可用。");
   } finally {
+    window.clearTimeout(timer);
+    if (activeAbort === ctrl) activeAbort = null;
     currentState.busy = false;
-    renderModal();
+    if (modalRoot && !modalRoot.hidden) renderModal();
   }
 }
 
@@ -362,6 +397,12 @@ async function runGenerate() {
     renderModal();
     return;
   }
+
+  abortInFlight();
+  const ctrl = new AbortController();
+  activeAbort = ctrl;
+  let timedOut = false;
+  const timer = window.setTimeout(() => { timedOut = true; ctrl.abort(); }, 38000);
 
   currentState.busy = true;
   currentState.phase = "generating";
@@ -378,6 +419,7 @@ async function runGenerate() {
         focal_motifs_en: extracted.focal_motifs_en,
         palette_en: extracted.palette_en,
       }),
+      signal: ctrl.signal,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -407,11 +449,16 @@ async function runGenerate() {
       new CustomEvent("lumina:postcard-changed", { detail: { targetId: target.targetId } }),
     );
   } catch (err) {
+    if (!timedOut && (ctrl.signal.aborted || err?.name === "AbortError")) return;
     currentState.phase = "error";
-    currentState.error = err?.message || "明信片绘制失败，请稍后重试。";
+    currentState.error = timedOut
+      ? "明信片绘制超时，你的原始日记未受影响，可重试或先关闭。"
+      : (err?.message || "明信片绘制失败，请稍后重试。");
   } finally {
+    window.clearTimeout(timer);
+    if (activeAbort === ctrl) activeAbort = null;
     currentState.busy = false;
-    renderModal();
+    if (modalRoot && !modalRoot.hidden) renderModal();
   }
 }
 

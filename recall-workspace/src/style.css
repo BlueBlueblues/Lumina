@@ -125,13 +125,14 @@
 #evidenceWorkspace .er-search textarea {
   display: block;
   width: 100%;
-  min-height: 46px;
-  height: 46px;
-  max-height: 140px;
+  min-height: 62px;
+  height: auto;
+  max-height: 150px;
+  padding: 10px 13px;
   background: #fffef9;
   border-color: #afc2b3;
   font-size: 15.5px;
-  line-height: 1.45;
+  line-height: 1.52;
   padding: 10px 14px;
 }
 #evidenceWorkspace .er-search textarea::placeholder { color: #526659; }
@@ -202,8 +203,12 @@
 
 #evidenceWorkspace .er-tts-btn.active {
   border-color: rgba(24, 108, 92, 0.58);
-  color: #135a4b;
+  color: #135a4b !important;
   background: rgba(24, 108, 92, 0.12);
+}
+#evidenceWorkspace .er-tts-btn:disabled {
+  opacity: 0.88 !important;
+  color: #16332e !important;
 }
 
 /* V1.9b: clean focus ring for programmatic tabindex=-1 headings & panels */

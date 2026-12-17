@@ -75,8 +75,9 @@
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261207-v3">
 
 <!-- button-ui start -->
-<link rel="stylesheet" href="./src/button-ui.css?v=20261216-v196">
-<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261216-v196">
+<link rel="stylesheet" href="./src/button-ui.css?v=20261217-v198">
+<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261217-v198">
+<link rel="modulepreload" href="./src/sync/passport-ui.js?v=20261217-v198">
 </head>
 
 
@@ -2487,7 +2488,7 @@
 
 
 </section>
-<script>(function(){var fn=function(){window.__luminaPendingEnter=true;var c=document.getElementById('screen-cover'),h=document.getElementById('screen-home'),v=document.getElementById('introVideo');try{if(v)v.pause();}catch(e){}if(c)c.hidden=true;if(h)h.hidden=false;if(document.body)document.body.dataset.screen='home';};var s=document.getElementById('skipIntro'),e=document.getElementById('enterCover');if(s)s.addEventListener('click',fn,{once:true});if(e)e.addEventListener('click',fn,{once:true});})();</script>
+<script>(function(){var fn=function(){window.__luminaPendingEnter=true;var c=document.getElementById('screen-cover'),h=document.getElementById('screen-home'),v=document.getElementById('introVideo');try{if(v)v.pause();}catch(e){}try{if(!sessionStorage.getItem('lumina_entry_mode')&&document.body)document.body.classList.add('ag-gate-open');}catch(e){}if(c)c.hidden=true;if(h)h.hidden=false;if(document.body)document.body.dataset.screen='home';};var s=document.getElementById('skipIntro'),e=document.getElementById('enterCover');if(s)s.addEventListener('click',fn,{once:true});if(e)e.addEventListener('click',fn,{once:true});})();</script>
 
 
 
@@ -2692,7 +2693,7 @@
     <div class="entries">
 
 
-      <button class="entry entry--photo" type="button" data-start="photo">
+      <button class="entry entry--photo" type="button" data-start="photo" aria-label="先拍一张：照片、心情，一段话">
 
 
         <span class="ph"><img src="/assets/5acf780c5578c42d9387.webp" alt="窗边的光" loading="lazy" decoding="async"></span>
@@ -3283,8 +3284,8 @@
   <div class="menuGroupTitle">日常使用</div>
   <button type="button" role="menuitem" data-act="guide" id="menuGuide"><span class="menuMain">使用说明</span><span class="menuSub">第一次用？30 秒看懂怎么记与怎么找</span></button>
   <button type="button" role="menuitem" data-act="seed" title="写入 30 条示例记录，仅供体验"><span class="menuMain">载入示例</span><span class="menuSub">一键写入 30 条演示日记（含 8 段家庭口述）快速体验</span></button>
-  <button type="button" role="menuitem" data-act="motion" aria-pressed="false">减少动效</button>
-  <button type="button" role="menuitem" data-act="large-text" id="menuLargeText" aria-pressed="false">大字阅读</button>
+  <button type="button" role="menuitem" data-act="motion" aria-pressed="false"><span class="menuMain">减少动效<span class="menuState" id="menuMotionState">关</span></span></button>
+  <button type="button" role="menuitem" data-act="large-text" id="menuLargeText" aria-pressed="false"><span class="menuMain">大字阅读<span class="menuState" id="menuLargeTextState">关</span></span></button>
   <button type="button" role="menuitem" data-act="cover"><span class="menuMain">回到封面</span><span class="menuSub">重播开场水墨动画</span></button>
   <div class="menuRule" role="separator"></div>
   <div class="menuGroupTitle">通行证与数据备份</div>
@@ -4228,7 +4229,7 @@
 
 
 <script src="./src/mood-wheel.js?v=20261207-v4"></script>
-<script src="/assets/af751d4c956b679eafd2.js?v=20261216-v196"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261217-v198"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
@@ -4255,7 +4256,7 @@
 <link rel="stylesheet" href="./recall-assets/style.css?v=20261215-ux1">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261215-ux1"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261217-v198"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261215-ux1"></script>
@@ -4273,18 +4274,33 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 <link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
 <script type="module" src="./src/lumina-icons.js?v=20261209-v17"></script>
 <link rel="stylesheet" href="./src/shiguang-companion.css?v=20261216-v193">
-<script type="module" src="./src/sync/passport-ui.js?v=20261215-ux1"></script>
-<script type="module" src="./src/shiguang-companion.js?v=20261216-v196"></script>
+<script type="module" src="./src/sync/passport-ui.js?v=20261217-v198"></script>
+<script type="module" src="./src/shiguang-companion.js?v=20261217-v198"></script>
 <script defer src="./src/button-ui.js?v=20261215-ux1"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261216-v195"></script>
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
 <script>
 (() => {
-  let mcpP, voiceP, postP, ttsP;
-  const loadMcp = () => mcpP || (mcpP = import("./src/mcp-privacy-panel.js?v=20261208-v15"));
-  const loadVoice = () => voiceP || (voiceP = import("./src/voice-input.js?v=20261209-v18"));
-  const loadPost = () => postP || (postP = import("./src/postcard-ui.js?v=20261216-v191"));
-  const loadTts = () => ttsP || (ttsP = import("./src/tts-player.js?v=20261214-tts1"));
+  const lazyImport = (url) => {
+    let p = null;
+    return () => {
+      if (p) return p;
+      p = import(url).catch(async () => {
+        await new Promise((r) => setTimeout(r, 360));
+        try {
+          return await import(url + (url.includes("?") ? "&" : "?") + "retry=" + Date.now());
+        } catch (err) {
+          p = null;
+          throw err;
+        }
+      });
+      return p;
+    };
+  };
+  const loadMcp = lazyImport("./src/mcp-privacy-panel.js?v=20261208-v15");
+  const loadVoice = lazyImport("./src/voice-input.js?v=20261209-v18");
+  const loadPost = lazyImport("./src/postcard-ui.js?v=20261217-v198");
+  const loadTts = lazyImport("./src/tts-player.js?v=20261214-tts1");
   const loadAllIdle = () => { void loadMcp(); void loadVoice(); void loadPost(); void loadTts(); };
   document.addEventListener("click", (e) => {
     const t = e.target && e.target.closest ? e.target : null;
@@ -4311,8 +4327,8 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   }, { once: true });
 })();
 </script>
-<link rel="stylesheet" href="./src/poolside-capsule.css?v=20261209-lgplayer1">
-<script defer src="./src/poolside-capsule.js?v=20261216-v196"></script>
+<link rel="stylesheet" href="./src/poolside-capsule.css?v=20261217-v198">
+<script defer src="./src/poolside-capsule.js?v=20261217-v198"></script>
 </body>
 
 

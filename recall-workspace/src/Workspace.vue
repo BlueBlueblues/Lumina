@@ -351,7 +351,8 @@ async function post(path: string, body: unknown, signal: AbortSignal): Promise<S
   const abort = () => timeout.abort();
   signal.addEventListener("abort", abort, { once: true });
   if (signal.aborted) timeout.abort();
-  const timer = window.setTimeout(() => timeout.abort(), 100_000);
+  let timedOut = false;
+  const timer = window.setTimeout(() => { timedOut = true; timeout.abort(); }, 25_000);
   try {
     if (timeout.signal.aborted) throw new DOMException("Aborted", "AbortError");
     telemetry.value.cloudPayloadBytes += bytes;
@@ -360,11 +361,20 @@ async function post(path: string, body: unknown, signal: AbortSignal): Promise<S
     const data = await response.json();
     if (!response.ok) throw new Error(data.error?.message || `请求失败（${response.status}）`);
     return data;
+  } catch (err) {
+    if (timedOut && !signal.aborted) {
+      throw new Error("云端核验响应超时，请点击重试或先用「本机查找（离线）」。");
+    }
+    throw err;
   } finally { clearTimeout(timer); signal.removeEventListener("abort", abort); }
 }
 function stop() {
   const wasBusy = busy.value;
   runId++; controller.value?.abort(); controller.value = null; busy.value = false;
+  if (reverifyingCardId.value) {
+    reverifyingCardId.value = null;
+    reverifyBanner.value = "已停止重新核验，保留原有核验状态。";
+  }
   statusText.value = "已停止。可以调整线索后重新查找。";
   if (wasBusy) window.LuminaCompanion?.setState("calm", { message: statusText.value });
 }
@@ -414,7 +424,7 @@ async function refreshSavedCards() {
   } catch {
     livePool = [];
   }
-  if (!livePool.length && !demo.value && snapshot.value.length) {
+  if (!livePool.length && !demo.value && snapshot.value.length && !snapshot.value[0]?.id?.startsWith("synthetic-")) {
     livePool = snapshot.value;
   }
   const map: Record<string, CardFreshnessReport> = {};
@@ -534,6 +544,13 @@ const onExternalRecordsOrCardsChanged = () => {
   void refreshSavedCards();
 };
 
+const onPassportChanged = () => {
+  void refreshSavedCards();
+  window.setTimeout(() => void refreshSavedCards(), 180);
+};
+
+let reviewVisObserver: MutationObserver | null = null;
+
 const syncOnlineFlag = () => {
   isOnline.value = typeof navigator === "undefined" ? true : navigator.onLine;
 };
@@ -548,16 +565,27 @@ onMounted(() => {
   window.addEventListener("offline", syncOnlineFlag);
   window.addEventListener("lumina:records-changed", onExternalRecordsOrCardsChanged);
   window.addEventListener("lumina:recall-cards-changed", onExternalRecordsOrCardsChanged);
+  window.addEventListener("lumina:passport-changed", onPassportChanged);
   window.addEventListener("lumina:tts-state", onTtsStateChanged);
   window.addEventListener("lumina:large-text-changed", onGlobalLargeTextChanged);
+  const reviewScreen = document.getElementById("screen-review");
+  if (reviewScreen && typeof MutationObserver === "function") {
+    reviewVisObserver = new MutationObserver(() => {
+      if (!reviewScreen.hidden) void refreshSavedCards();
+    });
+    reviewVisObserver.observe(reviewScreen, { attributes: true, attributeFilter: ["hidden"] });
+  }
 });
 
 onUnmounted(() => {
   document.getElementById("openRecallDemo")?.removeEventListener("click", openDemoFromHome);
+  reviewVisObserver?.disconnect();
+  reviewVisObserver = null;
   window.removeEventListener("online", syncOnlineFlag);
   window.removeEventListener("offline", syncOnlineFlag);
   window.removeEventListener("lumina:records-changed", onExternalRecordsOrCardsChanged);
   window.removeEventListener("lumina:recall-cards-changed", onExternalRecordsOrCardsChanged);
+  window.removeEventListener("lumina:passport-changed", onPassportChanged);
   window.removeEventListener("lumina:tts-state", onTtsStateChanged);
   window.removeEventListener("lumina:large-text-changed", onGlobalLargeTextChanged);
 });

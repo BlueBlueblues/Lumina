@@ -275,4 +275,32 @@ describe("shiguang Personal Agent orchestrator", () => {
     expect(res.intent).toBe("memory_verify");
     expect(res.quotes.some((q: { quote: string }) => q.quote.includes("饺子"))).toBe(true);
   });
+
+  it("prefers oral story quotes over mood labels during local fallback search", async () => {
+    const records = [
+      {
+        id: "oral-osmanthus-1",
+        ts: "2026-12-14T15:00:00Z",
+        kind: "oral",
+        note: "[外婆 · 2026-12-14 口述] 桂花树下老照片",
+        mood: { label: "偏雀跃·中等", color: "#f2cf96" },
+        oralStories: [
+          {
+            speaker: "外婆",
+            recordedAt: "2026-12-14",
+            note: "桂花树下这张是舅舅拿海鸥胶片机拍的，那天刚下过小雨。",
+          },
+        ],
+      },
+    ];
+    const res = await runShiguangTurn({
+      query: "桂花树下老照片是谁拍的？",
+      records,
+      mode: "local",
+      online: false,
+    });
+    expect(res.quotes.length).toBeGreaterThan(0);
+    expect(res.quotes[0]?.quote).toContain("海鸥胶片机");
+    expect(res.quotes.some((q: { quote: string }) => q.quote.includes("偏雀跃"))).toBe(false);
+  });
 });
