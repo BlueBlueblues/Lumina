@@ -73,12 +73,18 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   });
 });
 
-const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v1.9.1-20261216";
+const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v1.9.9-20261218";
 
-app.get("/api/health", async () => ({
+app.get("/api/health", async (request, reply) => {
+  const devTok = typeof request.headers["x-lumina-device-token"] === "string" ? request.headers["x-lumina-device-token"].trim() : "";
+  const authHdr = typeof request.headers.authorization === "string" && request.headers.authorization.startsWith("Bearer ") ? request.headers.authorization.slice(7).trim() : "";
+  const currentTier = (devTok.length >= 20 || authHdr.length >= 20) ? "passport" : "guest";
+  reply.header("X-Lumina-Tier", currentTier);
+  return ({
+  currentTier,
   ok: true,
   service: "lumina-backend",
-  version: "1.9.1",
+  version: "1.9.9",
   build: BUILD_RELEASE,
   time: new Date().toISOString(),
   syncConfigured: isDatabaseConfigured(),
@@ -88,7 +94,23 @@ app.get("/api/health", async () => ({
   ttsConfigured: isTtsConfigured(),
   emailOtpConfigured: Boolean(config.RESEND_API_KEY),
   visionDedicated: Boolean(config.VISION_API_KEY && config.VISION_BASE_URL),
-}));
+  models: {
+    chat: config.DEEPSEEK_CHAT_MODEL,
+    chatFallback: config.AI_FALLBACK_MODEL ?? null,
+    vision: config.VISION_API_KEY && config.VISION_BASE_URL ? config.VISION_MODEL : config.DEEPSEEK_VISION_MODEL,
+    visionFallback: config.VISION_FALLBACK_MODEL ?? null,
+    asr: config.ASR_MODEL,
+    ttsPrimary: config.TTS_PRIMARY_MODEL,
+    ttsFallback: config.TTS_FALLBACK_MODEL,
+    image: config.IMAGE_MODEL,
+  },
+  rateLimitTiers: {
+    guest: { perMinute: 15, dailyPerIp: 80 },
+    passport: { perMinute: config.AI_RATE_LIMIT_PER_MINUTE, dailyGlobalLimit: config.AI_DAILY_LIMIT },
+    image: { perMinute: config.IMAGE_RATE_LIMIT_PER_MINUTE, dailyGlobalLimit: config.IMAGE_DAILY_LIMIT },
+  },
+  });
+});
 
 if (config.ENABLE_LEGACY_AI_ROUTES) {
   await app.register(aiRoutes, { prefix: "/api/ai" });

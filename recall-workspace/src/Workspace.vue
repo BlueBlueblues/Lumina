@@ -809,7 +809,10 @@ defineExpose({ openDemo: () => setDemo(true) });
     <p v-if="demo" class="er-demo" role="note">合成案例 · 现在查找的是样例日记。</p>
     <form class="er-search" @submit.prevent="isOnline ? run(false) : findLocal()">
       <div class="er-query-head">
-        <label for="er-query">回忆线索</label>
+        <div class="er-query-title-wrap">
+          <label for="er-query">回忆线索</label>
+          <span class="er-engine-pill" :class="{ onnx: onnxEnabled }">{{ onnxEnabled ? '端侧 BM25F + 512维 ONNX 神经语义已启用' : '默认已启用：端侧 BM25F + 96维概念混合检索' }}</span>
+        </div>
         <button id="erVoiceBtn" class="er-link er-voice-btn" type="button" :disabled="busy || localSearching" aria-pressed="false" title="端侧语音转写，音频只留在本机"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> <span>语音说线索</span></button>
       </div>
       <textarea id="er-query" v-model="query" :disabled="busy || localSearching" maxlength="1000" rows="1" placeholder="例如：去年和小林在河边看晚霞那次" aria-describedby="er-data-note" @input="autoGrowQuery($event.target as HTMLTextAreaElement)" @keydown.ctrl.enter.prevent="isOnline ? run(false) : findLocal()" @keydown.meta.enter.prevent="isOnline ? run(false) : findLocal()"></textarea>
@@ -880,6 +883,7 @@ defineExpose({ openDemo: () => setDemo(true) });
       <button class="er-link" type="button" @click="enableOnnxAndRerun">开启端侧语义并重检</button>
     </div>
     <div v-if="result" class="er-verdict"><div><h3>{{ verdict }}</h3><p>这是记录与线索的吻合情况，不能证明当时实际发生了什么。{{ result.rejected ? `有 ${result.rejected} 项判断未通过核验，已按未知处理。` : '' }}</p></div><button v-if="canCompare" class="er-link" type="button" aria-controls="er-compare" :aria-expanded="Boolean(comparing)" @click="toggleCompare">{{ comparing ? '收起对照' : '对照两条记录' }}</button></div>
+    <details v-if="trace.length" class="er-trace" open><summary>为什么这样判断 · 查看真实工具执行（{{ trace.length }} 次<template v-if="result"> · 放行 {{ result.checkedQuotes }} 处引文 / 拦截 {{ result.rejected }} 项未过审断言</template>）</summary><ol><li v-for="(entry,i) in trace" :key="i"><strong>Step {{ i + 1 }} · {{ entry.name }}</strong><span>{{ entry.result }} · {{ entry.time }}ms</span><code>{{ entry.args }}</code></li></ol><p>轨迹来自本次模型请求及浏览器实际执行，不是预设步骤。逐字引用校验与语义核验在结论展示前执行。</p></details>
     <section v-if="result && canCompare" v-show="comparing" id="er-compare" class="er-compare er-panel" aria-labelledby="er-compare-title">
       <h3 id="er-compare-title">两条记录对照</h3>
       <div v-if="comparing" class="er-compare-pickers">
@@ -940,7 +944,6 @@ defineExpose({ openDemo: () => setDemo(true) });
         </article>
       </div>
     </section>
-    <details v-if="trace.length" class="er-trace"><summary>为什么这样判断 · 查看真实工具执行（{{ trace.length }} 次）</summary><ol><li v-for="(entry,i) in trace" :key="i"><strong>{{ entry.name }}</strong><span>{{ entry.result }} · {{ entry.time }}ms</span><code>{{ entry.args }}</code></li></ol><p>轨迹来自本次模型请求及浏览器实际执行，不是预设步骤。逐字引用校验与语义核验在结论展示前执行。</p></details>
     <p v-if="activeQuery&&!result&&!busy&&!error" class="er-hint">上次线索：{{ activeQuery }}</p>
   </section>
 </template>

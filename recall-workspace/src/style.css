@@ -225,3 +225,80 @@
   border-radius: 8px;
 }
 .er-fresh-tag[data-state=verifying]{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+
+/* V1.9.9: Explicit hybrid RAG pill, prominent single-run Agent trace & mobile 390px zero-overflow */
+#evidenceWorkspace .er-query-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+#evidenceWorkspace .er-engine-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: rgba(32, 79, 66, 0.09);
+  border: 1px solid rgba(32, 79, 66, 0.24);
+  color: #1d4e3f;
+  line-height: 1.4;
+}
+#evidenceWorkspace .er-engine-pill.onnx {
+  background: rgba(24, 112, 78, 0.16);
+  border-color: rgba(24, 112, 78, 0.42);
+  color: #114734;
+  font-weight: 600;
+}
+#evidenceWorkspace .er-trace {
+  margin: 12px 0 16px;
+  padding: 13px 16px;
+}
+#evidenceWorkspace .er-trace summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d473a;
+}
+#evidenceWorkspace .er-trace ol {
+  margin: 10px 0 8px;
+  padding-left: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 14px;
+}
+#evidenceWorkspace .er-trace li {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(32, 79, 66, 0.05);
+  border: 1px solid rgba(32, 79, 66, 0.14);
+  min-width: 0;
+}
+#evidenceWorkspace .er-workspace,
+#evidenceWorkspace .er-saved-cards,
+#evidenceWorkspace .er-saved-card,
+#evidenceWorkspace .er-search,
+#evidenceWorkspace .er-thinking,
+#evidenceWorkspace .er-verdict,
+#evidenceWorkspace .er-trace {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  #evidenceWorkspace .er-saved-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #evidenceWorkspace .er-trace ol {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #evidenceWorkspace .er-intro-actions .er-link,
+  #evidenceWorkspace .er-fresh-tag,
+  #evidenceWorkspace .er-query-head {
+    white-space: normal !important;
+    flex-wrap: wrap;
+  }
+  #evidenceWorkspace .er-saved-cards {
+    padding: 13px 12px;
+  }
+}

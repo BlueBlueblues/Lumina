@@ -1,3 +1,4 @@
+import { getDeviceAuthHeader } from "./sync/passport.js";
 import { kvDelete, kvGet, kvSet } from "./storage/indexeddb.js";
 import { API_BASE } from "./config.js";
 
@@ -59,7 +60,9 @@ function noteFromRecallCard(card) {
 
 export async function getSavedPostcard(targetId) {
   if (!targetId) return null;
-  return (await kvGet(`${KEY_PREFIX}${targetId}`)) ?? null;
+  const saved = (await kvGet(`${KEY_PREFIX}${targetId}`)) ?? null;
+  if (!saved || typeof saved.imageDataUrl !== "string" || !saved.imageDataUrl.trim()) return null;
+  return saved;
 }
 
 export async function removeSavedPostcard(targetId) {
@@ -364,7 +367,7 @@ async function runExtract() {
   try {
     const res = await fetch(apiUrl("/postcard/extract"), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
       body: JSON.stringify({ note: target.note, mood: target.mood ?? null }),
       signal: ctrl.signal,
     });
@@ -413,7 +416,7 @@ async function runGenerate() {
     // Strictly send ONLY confirmed 5D visual parameters (never raw diary text)
     const res = await fetch(apiUrl("/postcard/generate"), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getDeviceAuthHeader() },
       body: JSON.stringify({
         type: extracted.type === "minimal" ? "minimal" : "scene",
         focal_motifs_en: extracted.focal_motifs_en,
@@ -424,6 +427,9 @@ async function runGenerate() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       throw new Error(data?.error?.message || `明信片生成失败（HTTP ${res.status}）`);
+    }
+    if (typeof data?.imageDataUrl !== "string" || !data.imageDataUrl.trim()) {
+      throw new Error("明信片图像传输未完成，请点击重试。");
     }
 
     const saved = {

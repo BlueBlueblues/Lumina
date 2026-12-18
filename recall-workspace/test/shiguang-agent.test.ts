@@ -303,4 +303,31 @@ describe("shiguang Personal Agent orchestrator", () => {
     expect(res.quotes[0]?.quote).toContain("海鸥胶片机");
     expect(res.quotes.some((q: { quote: string }) => q.quote.includes("偏雀跃"))).toBe(false);
   });
+
+  it("recalls specific person/place quotes on compound emotion_review queries offline", async () => {
+    const records = [
+      {
+        id: "rec-mood-1",
+        ts: "2026-12-14T20:00:00.000Z",
+        note: "满街落叶像下雨，散步回来心情平静了许多。",
+        mood: { label: "平静", valence: 0.25, arousal: 0.3 },
+      },
+      {
+        id: "rec-xiaolin-1",
+        ts: "2026-11-30T17:30:00.000Z",
+        note: "周五傍晚和小林去河边看晚霞，风很轻。",
+        mood: { label: "愉快", valence: 0.65, arousal: 0.5 },
+      },
+    ];
+    const turn = await runShiguangTurn({
+      query: "最近我心情怎么样？还记得和小林去河边那次吗？",
+      records,
+      mode: "local",
+      online: false,
+      now: new Date("2026-12-15T12:00:00.000Z"),
+    });
+    expect(turn.intent).toBe("emotion_review");
+    expect(turn.quotes.some((q: { quote: string }) => q.quote.includes("小林"))).toBe(true);
+    expect(turn.reply).toContain("小林");
+  });
 });

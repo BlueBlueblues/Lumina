@@ -75,9 +75,10 @@
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261207-v3">
 
 <!-- button-ui start -->
-<link rel="stylesheet" href="./src/button-ui.css?v=20261217-v198">
-<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261217-v198">
-<link rel="modulepreload" href="./src/sync/passport-ui.js?v=20261217-v198">
+<link rel="stylesheet" href="./src/button-ui.css?v=20261218-v199">
+<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261218-v199c">
+<link rel="modulepreload" href="./src/sync/passport-ui.js?v=20261218-v199">
+<style id="lumina-critical-dock">:where(.shiguang){position:fixed;z-index:80;inset-inline-end:calc(max(16px,env(safe-area-inset-right)) + var(--lumina-pc-pill-w,138px) + 10px);inset-block-end:max(15px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}body[data-screen="cover"] .shiguang,.shiguang [hidden]{display:none!important}</style>
 </head>
 
 
@@ -2454,7 +2455,7 @@
   <video class="coverVideo" id="introVideo" muted playsinline preload="none" poster="/assets/633ec9112ae35c051bd7.jpg">
 
 
-    <source src="/assets/6fb21e6599e1124abc38.mp4" type="video/mp4">
+    <source src="/assets/6fb21e6599e1124abc38.mp4" data-src="/assets/6fb21e6599e1124abc38.mp4" type="video/mp4">
 
 
   </video>
@@ -2488,7 +2489,7 @@
 
 
 </section>
-<script>(function(){var fn=function(){window.__luminaPendingEnter=true;var c=document.getElementById('screen-cover'),h=document.getElementById('screen-home'),v=document.getElementById('introVideo');try{if(v)v.pause();}catch(e){}try{if(!sessionStorage.getItem('lumina_entry_mode')&&document.body)document.body.classList.add('ag-gate-open');}catch(e){}if(c)c.hidden=true;if(h)h.hidden=false;if(document.body)document.body.dataset.screen='home';};var s=document.getElementById('skipIntro'),e=document.getElementById('enterCover');if(s)s.addEventListener('click',fn,{once:true});if(e)e.addEventListener('click',fn,{once:true});})();</script>
+<script>(function(){var fn=function(){window.__luminaPendingEnter=true;var c=document.getElementById('screen-cover'),h=document.getElementById('screen-home'),v=document.getElementById('introVideo');try{if(v){v.pause();var se=v.querySelector('source');if(se&&se.getAttribute('src')){se.setAttribute('data-src',se.getAttribute('src'));se.removeAttribute('src');}v.removeAttribute('src');v.load();}}catch(e){}try{if(!sessionStorage.getItem('lumina_entry_mode')&&document.body)document.body.classList.add('ag-gate-open');}catch(e){}if(c)c.hidden=true;if(h)h.hidden=false;if(document.body)document.body.dataset.screen='home';};var s=document.getElementById('skipIntro'),e=document.getElementById('enterCover');if(s)s.addEventListener('click',fn,{once:true});if(e)e.addEventListener('click',fn,{once:true});})();</script>
 
 
 
@@ -3938,25 +3939,26 @@
     <div class="dsec" id="statusTitle">运行状态</div>
 
 
-    <p class="statusLead">本地优先，可选云同步；AI 由服务端代理大模型提供，密钥不会进入前端</p>
+    <p class="statusLead">记录默认保存在本机，可按需开启端到端加密同步；在线智能服务由云端多模型协同驱动。</p>
+    <div id="statusLiveMeta" class="statusLiveMeta" aria-live="polite"></div>
 
 
     <ul class="statusList">
 
 
-      <li><span>看照片</span><b class="ok">服务端可用</b><em>走 /api/lumina/observe，失败时自动回退本地规则</em></li>
+      <li><span>画面观察</span><b class="ok">云端就绪</b><em>提取照片客观场景与光影细节，离线时自动回退本机记录</em></li>
 
 
-      <li><span>写文字</span><b class="ok">服务端可用</b><em>走 /api/lumina/write，失败时自动回退本地模板</em></li>
+      <li><span>伴写与整理</span><b class="ok">云端就绪</b><em>按本人原话承接追问与流式整理，离线时不影响直接保存</em></li>
 
 
-      <li><span>找记录</span><b class="ok">本机可用</b><em>时间、情绪与关键词检索都在本机</em></li>
+      <li><span>回忆与查找</span><b class="ok">本机可用</b><em>时间、心情与混合语义查找均在本机完成，联网支持逐字核对</em></li>
 
 
-      <li><span>云同步 / 多端</span><b class="ok">可选开启</b><em>只同步文字和必要元数据，照片留在本机</em></li>
+      <li><span>多端云同步</span><b class="ok">按需开启</b><em>仅同步加密文字与口述记录，原始照片始终留在本机</em></li>
 
 
-      <li class="off"><span>照片原图</span><b class="na">本机</b><em>原图存 IndexedDB，不上传服务器</em></li>
+      <li class="off"><span>照片与录音</span><b class="na">仅留本机</b><em>高清原图与离线语音仅保存在本机浏览器，不上传服务器</em></li>
 
 
     </ul>
@@ -3974,7 +3976,7 @@
     </div>
 
 
-    <p class="statusNote">AI 服务不保存图片或日记；云同步默认关闭，开启后日记文本会写入你的 PostgreSQL。</p>
+    <p class="statusNote">云端智能服务仅作即时处理，不留存你的照片与日记；云同步默认关闭，开启后可随时导出本地备份。</p>
 
 
   </div>
@@ -4229,7 +4231,7 @@
 
 
 <script src="./src/mood-wheel.js?v=20261207-v4"></script>
-<script src="/assets/af751d4c956b679eafd2.js?v=20261217-v198"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261218-v199c"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
@@ -4253,10 +4255,10 @@
 <script type="module" src="./src/lumina-bridge.js?v=20261209-v18"></script>
 
 
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261215-ux1">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261218-v199">
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261217-v198"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261218-v199"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261215-ux1"></script>
@@ -4267,15 +4269,25 @@
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname))) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register("/sw.js").then((reg) => {
+      const scheduleWarm = () => {
+        if (document.body && document.body.dataset.screen === "cover") {
+          setTimeout(scheduleWarm, 4000);
+          return;
+        }
+        const worker = reg.active || navigator.serviceWorker.controller;
+        if (worker) worker.postMessage({ type: "WARM_CORE_SHELL" });
+      };
+      setTimeout(scheduleWarm, 9000);
+    }).catch(() => {});
   });
 }
 </script>
 <link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
 <script type="module" src="./src/lumina-icons.js?v=20261209-v17"></script>
 <link rel="stylesheet" href="./src/shiguang-companion.css?v=20261216-v193">
-<script type="module" src="./src/sync/passport-ui.js?v=20261217-v198"></script>
-<script type="module" src="./src/shiguang-companion.js?v=20261217-v198"></script>
+<script type="module" src="./src/sync/passport-ui.js?v=20261218-v199"></script>
+<script type="module" src="./src/shiguang-companion.js?v=20261218-v199"></script>
 <script defer src="./src/button-ui.js?v=20261215-ux1"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261216-v195"></script>
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
@@ -4299,7 +4311,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   };
   const loadMcp = lazyImport("./src/mcp-privacy-panel.js?v=20261208-v15");
   const loadVoice = lazyImport("./src/voice-input.js?v=20261209-v18");
-  const loadPost = lazyImport("./src/postcard-ui.js?v=20261217-v198");
+  const loadPost = lazyImport("./src/postcard-ui.js?v=20261218-v199");
   const loadTts = lazyImport("./src/tts-player.js?v=20261214-tts1");
   const loadAllIdle = () => { void loadMcp(); void loadVoice(); void loadPost(); void loadTts(); };
   document.addEventListener("click", (e) => {
@@ -4312,7 +4324,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
     }
     if (t.closest(".voiceBtn, .sg-mic-btn, #erVoiceBtn, #erRefineVoiceBtn")) void loadVoice();
     if (t.closest("#btnPostcard")) {
-      if (!window.LuminaPostcard) void loadPost().then(() => { const b = document.getElementById("btnPostcard"); if (b && !document.querySelector(".lp-modal:not([hidden])")) b.click(); });
+      if (!window.LuminaPostcard) void loadPost().then(() => { const b = document.getElementById("btnPostcard"); if (b && !document.querySelector("#luminaPostcardModal:not([hidden])")) b.click(); });
     } else if (t.closest(".hrow, .rrow, .calcell")) {
       void loadPost();
     }
@@ -4327,8 +4339,8 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   }, { once: true });
 })();
 </script>
-<link rel="stylesheet" href="./src/poolside-capsule.css?v=20261217-v198">
-<script defer src="./src/poolside-capsule.js?v=20261217-v198"></script>
+<link rel="stylesheet" href="./src/poolside-capsule.css?v=20261218-v199">
+<script defer src="./src/poolside-capsule.js?v=20261218-v199"></script>
 </body>
 
 

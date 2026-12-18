@@ -745,6 +745,14 @@
     cover.classList.add('no-video');
     arriveCover();
   }
+  function restoreCoverVideoSrc() {
+    if (!introVideo) return;
+    const srcEl = introVideo.querySelector('source');
+    if (srcEl && !srcEl.getAttribute('src')) {
+      srcEl.setAttribute('src', srcEl.dataset.src || '/assets/6fb21e6599e1124abc38.mp4');
+      introVideo.load();
+    }
+  }
   function playCover() {
     coverArrived = false;
     cover.classList.remove('has-arrived');
@@ -753,12 +761,25 @@
     if (skipBtn) skipBtn.hidden = false;
     if (!introVideo) { coverFallback(); return; }
     try {
+      restoreCoverVideoSrc();
       introVideo.currentTime = 0;
       const p = introVideo.play();
       if (p && p.catch) p.catch(coverFallback);
     } catch (e) { coverFallback(); }
   }
-  function pauseCoverVideo() { try { if (introVideo) introVideo.pause(); } catch (e) {} }
+  function pauseCoverVideo() {
+    try {
+      if (!introVideo) return;
+      introVideo.pause();
+      const srcEl = introVideo.querySelector('source');
+      if (srcEl && srcEl.getAttribute('src')) {
+        srcEl.dataset.src = srcEl.getAttribute('src');
+        srcEl.removeAttribute('src');
+      }
+      introVideo.removeAttribute('src');
+      introVideo.load();
+    } catch (e) {}
+  }
   function enterFromCover(opts) {
     markIntroSeen();
     pauseCoverVideo();
@@ -3746,7 +3767,80 @@
     toast(on ? '已减少动效（已记住偏好）' : '已恢复动效');
   }
 
-  function openStatus() { $('#statusSheet').hidden = false; }
+  function friendlyModelName(id, fallback) {
+    const raw = String(id || fallback || '').trim();
+    if (!raw) return fallback || '';
+    const short = raw.includes('/') ? raw.split('/').pop() : raw;
+    return short
+      .replace('DeepSeek-V4.1-Flash', 'DeepSeek V4.1 Flash')
+      .replace('MiniCPM-V-4.7-35B-A3B', 'MiniCPM-V 4.7')
+      .replace('Qwen3-VL-8B-Instruct', 'Qwen3-VL 8B')
+      .replace('SenseVoiceSmall', 'SenseVoice 语音')
+      .replace('speech-2.6-turbo', 'MiniMax 语音合成')
+      .replace('CosyVoice2-0.5B', 'CosyVoice2')
+      .replace('MiniMax-H3-Image', 'MiniMax 水彩意象');
+  }
+  async function refreshLiveStatusMeta() {
+    const box = document.getElementById('statusLiveMeta');
+    if (!box) return;
+    const detectLocalTier = () => {
+      try {
+        const entryMode = sessionStorage.getItem('lumina_entry_mode');
+        const demoTok = sessionStorage.getItem('lumina_demo_token');
+        const pBadge = document.getElementById('menuPassportState');
+        const badgeText = pBadge ? (pBadge.textContent || '').trim() : '';
+        const badgeSigned = Boolean(pBadge && (pBadge.classList.contains('on') || (badgeText && badgeText !== '未登录' && !badgeText.includes('游客'))));
+        return Boolean((demoTok && demoTok.length >= 20) || entryMode === 'passport' || entryMode === 'demo' || badgeSigned);
+      } catch (e) { return false; }
+    };
+    const localIsPassport = detectLocalTier();
+    box.innerHTML =
+      '<div class="statusMetaBar">' +
+        '<span>当前版本：<b>V1.9.9</b></span>' +
+        '<span>当前通道：<b>' + (localIsPassport ? '通行证 / 演示模式（30 次/分钟）' : '游客体验模式（15 次/分钟 · 80 次/日）') + '</b></span>' +
+      '</div>';
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000) : null;
+    try {
+      const headers = {};
+      try {
+        const demoTok = sessionStorage.getItem('lumina_demo_token');
+        if (demoTok && demoTok.length >= 20) headers['X-Lumina-Device-Token'] = demoTok;
+      } catch (e) {}
+      const res = await fetch('/api/health', { headers, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      if (!res.ok) throw new Error('status_' + res.status);
+      const h = await res.json();
+      const isPassport = Boolean(h.currentTier === 'passport' || detectLocalTier());
+      const tierLabel = isPassport ? '通行证 / 演示模式（30 次/分钟）' : '游客体验模式（15 次/分钟 · 80 次/日）';
+      const m = h.models || {};
+      const badge = (ok) => ok ? '<i class="stChip ok">正常连接</i>' : '<i class="stChip off">本机兜底</i>';
+      const verText = 'V' + String(h.version || '1.9.9');
+      const chatLabel = friendlyModelName(m.chat, 'DeepSeek V4.1 Flash') + (m.chatFallback ? ' · 含热备切换' : '');
+      const visionLabel = friendlyModelName(m.vision, 'MiniCPM-V 4.7') + (m.visionFallback ? ' · 双路备份' : '');
+      const voiceLabel = friendlyModelName(m.asr, 'SenseVoice 语音') + ' + 本机离线识别 · 自然朗读';
+      const imgLabel = friendlyModelName(m.image, 'MiniMax 水彩意象') + '（6 次/分） · 加密云同步';
+      box.innerHTML =
+        '<div class="statusMetaBar">' +
+          '<span>当前版本：<b>' + verText + '</b></span>' +
+          '<span>当前通道：<b>' + tierLabel + '</b></span>' +
+        '</div>' +
+        '<div class="statusModelGrid">' +
+          '<div><small>对话陪伴与原文核对</small><strong>' + chatLabel + '</strong>' + badge(h.aiConfigured) + '</div>' +
+          '<div><small>照片画面观察</small><strong>' + visionLabel + '</strong>' + badge(h.visionDedicated || h.aiConfigured) + '</div>' +
+          '<div><small>语音转写与原话朗读</small><strong>' + voiceLabel + '</strong>' + badge(h.asrConfigured && h.ttsConfigured) + '</div>' +
+          '<div><small>水彩明信片与多端同步</small><strong>' + imgLabel + '</strong>' + badge(h.imageConfigured && h.syncConfigured) + '</div>' +
+        '</div>';
+    } catch (e) {
+      box.innerHTML =
+        '<div class="statusMetaBar">' +
+          '<span>当前版本：<b>V1.9.9</b></span>' +
+          '<span>连接状态：<b>离线 / 弱网保护中（本机记录与查找正常可用）</b></span>' +
+        '</div>';
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  function openStatus() { $('#statusSheet').hidden = false; void refreshLiveStatusMeta(); }
   function closeStatus() { $('#statusSheet').hidden = true; }
   function openGuide() {
     const g = $('#guideSheet');

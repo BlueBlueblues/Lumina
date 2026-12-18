@@ -181,6 +181,18 @@ export function searchLocalMemories(memories, args = {}) {
   };
 }
 
+function extractSecondaryRecallQuery(query) {
+  const q = String(query ?? "").trim();
+  if (!/记得|那次|哪天|何时|什么时候|和谁|跟谁|在哪|去了|河边|晚霞|小林|桂花|竹篮|石桥|照片|口述|外婆|爷爷|妈妈|爸爸|舅舅|姑姑|饺子|汤面/.test(q)) {
+    return "";
+  }
+  const stripped = q
+    .replace(/最近[^，。！？?,\n]*(?:情绪|心情|状态)[^，。！？?,\n]*[，。！？?,\s]*/g, " ")
+    .replace(/(?:情绪|心情|状态|怎么样|如何|还记得|记得|那次|吗|呢)/g, " ")
+    .trim();
+  return stripped.length >= 2 ? stripped : q;
+}
+
 export function classifyIntent(query, { activeMemoryId = null, records = [] } = {}) {
   const q = String(query ?? "").trim();
   if (!q) return "chat";
@@ -528,11 +540,22 @@ export async function runShiguangTurn({
     };
   }
 
-  // 2. Emotion Trajectory Review
+  // 2. Emotion Trajectory Review (with compound memory-clause recall)
   if (intent === "emotion_review") {
     const brief = buildEmotionBrief(records, now);
+    const secondaryClause = extractSecondaryRecallQuery(cleanQuery);
+    const extraSearch = secondaryClause && records.length
+      ? searchLocalMemories(records.map(toEvidenceMemory), { query: secondaryClause, limit: 2 })
+      : null;
+    const extraQuotes = (extraSearch?.matches ?? [])
+      .flatMap((m) => m.quotes || [])
+      .filter((q) => q.quote && (!brief.anchor || q.memoryId !== brief.anchor.memoryId))
+      .slice(0, 2);
     let reply = brief.reply;
-    let finalState = brief.trigger ? "care" : (online ? "calm" : "offline");
+    if (extraQuotes.length) {
+      reply += " 另外你问起的那件事，翻到 " + extraQuotes[0].date + " 的原话写着：『" + sanitizeGentleText(extraQuotes[0].quote) + "』。";
+    }
+    let finalState = brief.trigger ? "care" : (extraQuotes.length ? "verified" : (online ? "calm" : "offline"));
     let sentBytes = 0;
 
     if (shouldUseCloud) {
@@ -553,16 +576,33 @@ export async function runShiguangTurn({
               trigger: brief.trigger,
               anchor: brief.anchor ? { date: brief.anchor.date, excerpt: brief.anchor.excerpt } : null,
             },
+            verifiedQuotes: extraQuotes.map((q) => ({
+              memoryId: q.memoryId,
+              date: q.date,
+              speaker: q.speaker,
+              quote: q.quote,
+            })),
             rejectedCount: 0,
           },
         });
         reply = sanitizeGentleText(data.reply);
-        finalState = brief.trigger ? "care" : (data.state || "calm");
+        finalState = brief.trigger ? "care" : (extraQuotes.length ? "verified" : (data.state || "calm"));
         sentBytes = b;
       } catch (err) { if (err?.name === "AbortError" || signal?.aborted) throw err; /* retain gentle local reply */ }
     }
 
-    const traceSummary = { scanned: totalRecords, hit: brief.daysCount, sentBytes, accepted: brief.anchor ? 1 : 0, rejected: 0 };
+    const combinedQuotes = [
+      ...(brief.anchor ? [{
+        memoryId: brief.anchor.memoryId,
+        field: "user_note",
+        speaker: "自己",
+        date: brief.anchor.date,
+        quote: brief.anchor.excerpt,
+        status: "supported",
+      }] : []),
+      ...extraQuotes,
+    ];
+    const traceSummary = { scanned: totalRecords, hit: brief.daysCount + (extraSearch?.total ?? 0), sentBytes, accepted: combinedQuotes.length, rejected: 0 };
     const traceSteps = [
       {
         id: "scan",
@@ -572,6 +612,7 @@ export async function runShiguangTurn({
           : `扫描 ${totalRecords} 条记录 → ${brief.daysCount} 个有效情绪日（0 字节上传）`,
         status: "done",
       },
+      ...(extraQuotes.length ? [{ id: "compound_recall", label: "复合记忆线索检索", detail: `同步命中 ${extraQuotes.length} 条相关原话（${extraQuotes[0].date}）`, status: "done" }] : []),
       ...(brief.anchor ? [{ id: "anchor", label: "逐字锚点校验", detail: `已在「${brief.anchor.date}」原文中核实句子存在，已放行`, status: "done" }] : []),
     ];
     return {
@@ -579,14 +620,7 @@ export async function runShiguangTurn({
       state: finalState,
       reply,
       sparkline: brief.series.length ? { series: brief.series, baseline: brief.baseline, trigger: brief.trigger } : null,
-      quotes: brief.anchor ? [{
-        memoryId: brief.anchor.memoryId,
-        field: "user_note",
-        speaker: "自己",
-        date: brief.anchor.date,
-        quote: brief.anchor.excerpt,
-        status: "supported",
-      }] : [],
+      quotes: combinedQuotes,
       cards: [],
       traceSteps,
       traceSummary,
