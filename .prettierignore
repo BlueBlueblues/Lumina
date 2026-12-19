@@ -1,0 +1,8 @@
+node_modules/
+backend/dist/
+frontend/assets/
+frontend/recall-assets/
+frontend/vendor/
+frontend/models/
+frontend/src/ba-click-fx.js
+docs/*.pdf

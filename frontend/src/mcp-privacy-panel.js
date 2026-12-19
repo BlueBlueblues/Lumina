@@ -199,6 +199,63 @@ async function runPrivacyAudit() {
     .join("");
 }
 
+export async function fetchMcpToolsWithRetry({
+  fetchImpl = typeof fetch === "function" ? fetch.bind(globalThis) : null,
+  retryDelayMs = 650,
+  timeoutMs = 8000,
+} = {}) {
+  if (!fetchImpl) throw new Error("网络接口不可用");
+  const attemptOnce = async () => {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    let timedOut = false;
+    const timer = ctrl ? setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs) : null;
+    try {
+      const res = await fetchImpl("/api/mcp/tools", {
+        method: "GET",
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return { ok: true, status: res.status, tools: Array.isArray(data?.tools) ? data.tools : [] };
+      }
+      if (res.status >= 400 && res.status < 500) {
+        const err = new Error(
+          res.status === 403
+            ? "MCP 只读授权已关闭（HTTP 403 策略拦截生效）"
+            : `请求被拒绝（HTTP ${res.status}）`
+        );
+        err.status = res.status;
+        err.retryable = false;
+        throw err;
+      }
+      const serverErr = new Error(`服务忙（HTTP ${res.status}）`);
+      serverErr.status = res.status;
+      serverErr.retryable = true;
+      throw serverErr;
+    } catch (err) {
+      if (err && err.retryable === false) throw err;
+      const netErr = new Error(
+        timedOut
+          ? "连接超时"
+          : (err instanceof Error && err.message ? err.message : "网络连接中断")
+      );
+      netErr.retryable = true;
+      throw netErr;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+
+  try {
+    return await attemptOnce();
+  } catch (firstErr) {
+    if (firstErr && firstErr.retryable === false) throw firstErr;
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    return await attemptOnce();
+  }
+}
+
 async function loadMcpTools() {
   const badges = document.getElementById("mcpToolBadges");
   if (!badges) return;
@@ -206,11 +263,13 @@ async function loadMcpTools() {
     badges.innerHTML = '<span class="mcpBadge warn">当前处于离线状态 · 本页无法联网调用 MCP</span>';
     return;
   }
+  badges.innerHTML = '<span class="mcpBadge">正在同步 MCP 只读工具清单…</span>';
   try {
-    const res = await fetch("/api/mcp/tools");
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const tools = Array.isArray(data.tools) ? data.tools : [];
+    const { tools } = await fetchMcpToolsWithRetry();
+    if (!tools.length) {
+      badges.innerHTML = '<span class="mcpBadge warn">当前未返回可用 MCP 工具</span>';
+      return;
+    }
     badges.innerHTML = tools
       .map(
         (t) =>
@@ -218,7 +277,13 @@ async function loadMcpTools() {
       )
       .join("");
   } catch (err) {
-    badges.innerHTML = `<span class="mcpBadge warn">未能拉取 MCP 清单（${escapeHtml(err instanceof Error ? err.message : "网络不可用")}）</span>`;
+    const reason = err instanceof Error ? err.message : "网络不可用";
+    badges.innerHTML =
+      `<span class="mcpBadge warn">未能拉取 MCP 清单（${escapeHtml(reason)}）</span>` +
+      ' <button class="btn sm" type="button" id="mcpRetryToolsBtn" style="margin-left:6px;padding:3px 10px;min-height:26px;">重试</button>';
+    document.getElementById("mcpRetryToolsBtn")?.addEventListener("click", () => {
+      void loadMcpTools();
+    });
   }
 }
 
@@ -353,8 +418,10 @@ function bindSheet() {
   window.LuminaMcpPrivacy = { open, close, runPrivacyAudit, loadMcpTools, syncPolicyFromServer };
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", bindSheet, { once: true });
-} else {
-  bindSheet();
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindSheet, { once: true });
+  } else {
+    bindSheet();
+  }
 }

@@ -73,7 +73,7 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   });
 });
 
-const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v1.9.9-20261218";
+const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v2.0.0-20261219";
 
 app.get("/api/health", async (request, reply) => {
   const devTok = typeof request.headers["x-lumina-device-token"] === "string" ? request.headers["x-lumina-device-token"].trim() : "";
@@ -84,7 +84,7 @@ app.get("/api/health", async (request, reply) => {
   currentTier,
   ok: true,
   service: "lumina-backend",
-  version: "1.9.9",
+  version: "2.0.0",
   build: BUILD_RELEASE,
   time: new Date().toISOString(),
   syncConfigured: isDatabaseConfigured(),

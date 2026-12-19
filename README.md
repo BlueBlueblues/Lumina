@@ -1,9 +1,9 @@
 # 光影志 —— 泥上偶然留指爪
 
-> **本地优先的多模态可核验个人记忆系统（Lumina · V1.9.9）**
+> **本地优先的多模态可核验个人记忆系统（Lumina · V2.0.0）**
 > **Local-first · Multimodal (Cloud/Edge ASR & VLM) · Companion Agent · Liquid-Glass Dual-Track Player · Zero-Knowledge Auth & MCP**
 
-光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.1.9-20261218` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，启动微壳秒装+空闲渐进补齐，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（SiliconFlow `DeepSeek-V4.1-Flash` 主对话与核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 自动热备与主视觉识图 + `Qwen/Qwen3-VL-8B-Instruct` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V1.9 全站使用性及暗色模式深度打磨（保留完整水墨开屏仪式感（支持一键「跳过开场」与零闪屏切页）、照片「保留我的原话」与纯文字「直接留下来」一键直存与草稿恢复、全站持久化「大字阅读」、统一「家庭追问卡」与「重新核验」即时状态回显、`gzip_static` ONNX/WASM 预压缩使端侧语义模型首次启用缩至 7.76s、全站 WCAG AA 昼夜高对比与统一单 `<h1>` 层次、ViewTransition 零报错与冷启动隐藏图层裁剪）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
+光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.0.0-20261219` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，启动微壳秒装+空闲渐进补齐，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（SiliconFlow `DeepSeek-V4.1-Flash` 主对话与核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 自动热备与主视觉识图 + `Qwen/Qwen3-VL-8B-Instruct` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V2.0.0 全站使用性及暗色模式深度打磨（保留完整水墨开屏仪式感（支持一键「跳过开场」与零闪屏切页）、照片「保留我的原话」与纯文字「直接留下来」一键直存与草稿恢复、全站持久化「大字阅读」、统一「家庭追问卡」与「重新核验」即时状态回显、`gzip_static` ONNX/WASM 预压缩使端侧语义模型首次启用缩至 7.76s、全站 WCAG AA 昼夜高对比与统一单 `<h1>` 层次、ViewTransition 零报错与冷启动隐藏图层裁剪）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
 
 ## 团队与在线体验入口
 
@@ -21,7 +21,7 @@
 ## 一、架构原则与隐私边界
 
 ```text
-浏览器（本地主工作区 · IndexedDB 唯一事实源 + manifest.webmanifest + sw.js v2.1.9）
+浏览器（本地主工作区 · IndexedDB 唯一事实源 + manifest.webmanifest + sw.js v2.0.0）
   纸墨 & 全站统一 500/400 字重液态琉璃界面 · 12 关节脊柱运动学五花色动态锦鲤池
   锦鲤池实景认证门户（#authGate · 强制邮箱OTP注册 · 登录 · 评审演示账号 · 严格内存态游客浏览）
   云端 SenseVoice ASR 优先 + 本机 Whisper-Tiny VAD 无缝兜底 · 「拾光」三层个人记忆伴侣
@@ -32,13 +32,13 @@
         ▼
 Nginx（同域 HTTPS 反向代理 + 静态强缓存 + HSTS + Permissions-Policy: microphone=(self)）
         ▼
-Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.9.9-20261218 · RSS ~83.6 MB）
+Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v2.0.0-20261219 · RSS ~83.6 MB）
   ├── 多模型专才路由（DeepSeek-V4.1-Flash 主/热备 · MiniCPM-V-4.7 视觉 · SenseVoice ASR · MiniMax TTS & 生图 · Resend OTP）
   ├── 标准 MCP 服务接口（/api/mcp + GET/PUT /api/mcp/policy 落库强拦截；开 E2EE 时云端严格拒读密文，加密库走本地 Stdio MCP）
   └── 通行证与增量云同步（email_otp_codes 防重放 · Vault E2EE & mcp_* 策略 · shiguang_cipher）──▶ PostgreSQL 16
 ```
 
-> **关于端侧主站与回忆工作台的工程化分工说明**：系统核心回忆工作台（`recall-workspace/`，Vue 3 + TypeScript + Vite）与服务端（`backend/`，Fastify 5 + TypeScript + Zod）均采用严格 TypeScript 工程化构建并配备 149 项 Vitest 单测；主站入口壳（`frontend/index.html` 约 247 KB + 原生 ES Module）刻意保持零构建原生直出，配合 `sw.js` 89 项核心离线壳保障“首次加载后断网刷新零依赖秒开”。
+> **关于端侧主站与回忆工作台的工程化分工说明**：系统核心回忆工作台（`recall-workspace/`，Vue 3 + TypeScript + Vite）与服务端（`backend/`，Fastify 5 + TypeScript + Zod）均采用严格 TypeScript 工程化构建并配备 152 项 Vitest 单测；主站入口壳（`frontend/index.html` 约 247 KB + 原生 ES Module，全站样式表统一收敛于 `<head>`）刻意保持零构建原生直出，配合 `sw.js` 89 项核心离线壳保障“首次加载后断网刷新零依赖秒开”。
 
 | 数据类别 | 本地存储位置 | 临时经 AI 接口 | 进入云同步库 | 工程边界说明 |
 | :--- | :--- | :-: | :-: | :--- |
@@ -51,7 +51,7 @@ Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.9.9-20261218 · RSS ~8
 
 ---
 
-## 二、核心技术亮点与实测数据（V1.9）
+## 二、核心技术亮点与实测数据（V2.0.0）
 
 1. **端侧双模混合召回 + 移动端实测边界（`hybrid-search.ts` + `onnx-embedder.ts`）**：
    - 字段加权 BM25F（用户原话 `4.0` > 视觉观察 `1.8` > AI 正文 `0.8`）+ 96 维概念轴与子词哈希 RRF 融合，1,000 条高冲突近邻干扰库下原始自然语言达 **Hit@1 97.9% / Recall@6 100.0%**（`23.62 ms`）；
@@ -71,7 +71,7 @@ Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v1.9.9-20261218 · RSS ~8
    - 内置 6 首团队原创演奏录制与后期混音纯乐（`suite-01..06.mp3` 96kbps 按需流式点播，Nginx `1y immutable` 缓存避免重复回源流量、且不写入 `sw.js` 离线壳）+ IndexedDB 导入本机纯乐；独立「细雨」（联动池面雨丝）与「溪水」双路混音 + 10 秒余弦波自然呼吸起伏 + 4 组预设与静坐渐弱计时。
 5. **全模态商业成本账与全栈自动化测试**：
    - 核验（<¥0.005/次）+ 识图（~¥0.0015/张）+ SenseVoice/免费端侧 Whisper + MiniMax 生图（限月配额控风险）+ `immutable` 缓存音频，支撑 **¥12–18/月** Pro 订阅 **75%–82%** 综合毛利率；
-   - 自动化测试达 **后端 87 项（13 文件，含 `passport.test.ts` 8 项、`mcp.test.ts` 6 项、`tts.test.ts` 5 项、`provider-failover.test.ts` 3 项）+ 前端与回忆工作台 62 项（10 文件）= 23 个测试套件、149 项全通过**。
+   - 自动化测试达 **后端 87 项（13 文件，含 `passport.test.ts` 8 项、`mcp.test.ts` 6 项、`tts.test.ts` 5 项、`provider-failover.test.ts` 3 项）+ 前端与回忆工作台 65 项（11 文件，含 `mcp-tools-retry.test.ts` 3 项）= 24 个测试套件、152 项全通过**。
 
 ---
 

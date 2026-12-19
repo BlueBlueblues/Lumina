@@ -76,9 +76,17 @@
 
 <!-- button-ui start -->
 <link rel="stylesheet" href="./src/button-ui.css?v=20261218-v199">
-<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261218-v199c">
+<link rel="stylesheet" href="/assets/8edcdaed3278abeff9f3.css">
+<link rel="stylesheet" href="/assets/af339bbf39460379bb93.css">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261218-v199">
+<link rel="stylesheet" href="./src/click-effect.css?v=20261206-bafx1">
+<link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
+<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261216-v193">
+<link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
+<link rel="stylesheet" href="./src/poolside-capsule.css?v=20261218-v199">
+<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261219-v200">
 <link rel="modulepreload" href="./src/sync/passport-ui.js?v=20261218-v199">
-<style id="lumina-critical-dock">:where(.shiguang){position:fixed;z-index:80;inset-inline-end:calc(max(16px,env(safe-area-inset-right)) + var(--lumina-pc-pill-w,138px) + 10px);inset-block-end:max(15px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}body[data-screen="cover"] .shiguang,.shiguang [hidden]{display:none!important}</style>
+<style id="lumina-critical-dock">:where(.shiguang){position:fixed;z-index:80;inset-inline-end:calc(max(16px,env(safe-area-inset-right)) + var(--lumina-pc-pill-w,138px) + 10px);inset-block-end:max(15px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}:where(.shiguang .sg-panel:not([hidden])){width:min(388px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 86px));overflow:auto;background:rgba(250,248,242,0.96);border-radius:22px;padding:12px}body[data-screen="cover"] .shiguang,.shiguang [hidden]{display:none!important}</style>
 </head>
 
 
@@ -3279,7 +3287,7 @@
 <!-- ================= 菜单 ================= -->
 
 
-<link rel="stylesheet" href="/assets/8edcdaed3278abeff9f3.css">
+
 <div class="menuBackdrop" id="menuBackdrop" hidden></div>
 <div class="menu" id="menu" role="menu" aria-label="系统与数据菜单" hidden>
   <div class="menuGroupTitle">日常使用</div>
@@ -4045,7 +4053,7 @@
 <!-- ================= 云同步 ================= -->
 
 
-<link rel="stylesheet" href="/assets/af339bbf39460379bb93.css">
+
 
 
 <div id="cloudSheet" class="overlay" hidden>
@@ -4231,7 +4239,7 @@
 
 
 <script src="./src/mood-wheel.js?v=20261207-v4"></script>
-<script src="/assets/af751d4c956b679eafd2.js?v=20261218-v199c"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261219-v200"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
@@ -4255,7 +4263,7 @@
 <script type="module" src="./src/lumina-bridge.js?v=20261209-v18"></script>
 
 
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261218-v199">
+
 
 
 <script type="module" src="./recall-assets/workspace.js?v=20261218-v199"></script>
@@ -4263,7 +4271,7 @@
 
 <script src="./src/koi_interactive.js?v=20261215-ux1"></script>
 
-<link rel="stylesheet" href="./src/click-effect.css?v=20261206-bafx1">
+
 <script type="module" src="./src/click-effect.js?v=20261206-bafx1"></script>
 
 <script>
@@ -4283,14 +4291,14 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   });
 }
 </script>
-<link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
+
 <script type="module" src="./src/lumina-icons.js?v=20261209-v17"></script>
-<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261216-v193">
+
 <script type="module" src="./src/sync/passport-ui.js?v=20261218-v199"></script>
 <script type="module" src="./src/shiguang-companion.js?v=20261218-v199"></script>
 <script defer src="./src/button-ui.js?v=20261215-ux1"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261216-v195"></script>
-<link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
+
 <script>
 (() => {
   const lazyImport = (url) => {
@@ -4309,7 +4317,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
       return p;
     };
   };
-  const loadMcp = lazyImport("./src/mcp-privacy-panel.js?v=20261208-v15");
+  const loadMcp = lazyImport("./src/mcp-privacy-panel.js?v=20261219-v200");
   const loadVoice = lazyImport("./src/voice-input.js?v=20261209-v18");
   const loadPost = lazyImport("./src/postcard-ui.js?v=20261218-v199");
   const loadTts = lazyImport("./src/tts-player.js?v=20261214-tts1");
@@ -4339,7 +4347,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
   }, { once: true });
 })();
 </script>
-<link rel="stylesheet" href="./src/poolside-capsule.css?v=20261218-v199">
+
 <script defer src="./src/poolside-capsule.js?v=20261218-v199"></script>
 </body>
 

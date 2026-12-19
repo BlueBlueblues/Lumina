@@ -28,7 +28,7 @@ export const mcpRoutes: FastifyPluginAsync = async (app) => {
 
   app.get("/tools", async () => ({
     protocolVersion: "2024-11-05",
-    serverInfo: { name: "lumina-mcp", version: "1.5.0" },
+    serverInfo: { name: "lumina-mcp", version: "2.0.0" },
     tools: MCP_TOOLS,
   }));
 
@@ -69,7 +69,7 @@ export const mcpRoutes: FastifyPluginAsync = async (app) => {
         result: {
           protocolVersion: "2024-11-05",
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "lumina-mcp", version: "1.5.0" },
+          serverInfo: { name: "lumina-mcp", version: "2.0.0" },
         },
       };
     }

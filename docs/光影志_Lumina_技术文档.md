@@ -2,12 +2,12 @@
 
 > **本地优先的多模态可核验个人记忆系统**
 
-**项目技术文档 · V1.9.9**
+**项目技术文档 · V2.0.0**
 
 | 项目属性 | 说明 |
 | :--- | :--- |
 | **系统名称** | 光影志 —— 泥上偶然留指爪（Lumina） |
-| **文档版本** | V1.9.9（2026 年 12 月终验定稿） |
+| **文档版本** | V2.0.0（2026 年 12 月终验定稿） |
 | **架构范式** | 本地优先（Local-first）+ 可选增量云同步 + 证据核验式 AI 辅助 |
 | **前端技术栈** | 原生 HTML / CSS / ES Module、Vue 3 + TypeScript（回忆工作台）、IndexedDB |
 | **后端技术栈** | Node.js 22 LTS、Fastify 5、TypeScript 5、Zod、PostgreSQL 16、OpenAI SDK（SiliconFlow `DeepSeek-V4.1-Flash` 主对话核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 识图与热备 + SiliconFlow `SenseVoiceSmall` / `Qwen3-VL` / `CosyVoice2` + MiniMax `speech-2.6-turbo` & `MiniMax-H3-Image`） |
@@ -229,7 +229,7 @@ flowchart TB
 
 | 路由分组 | 方法与路径 | 鉴权与保护 | 功能说明 |
 | :--- | :--- | :--- | :--- |
-| **系统监控** | `GET /api/health` | 公开访问 | 返回服务版本、发布构建号（`version: "1.9.9"`、`build: "v1.9.9-20261218"`）、各模态就绪状态、现网异构 `models` 路由摘要与 `rateLimitTiers` 分层限流参数 |
+| **系统监控** | `GET /api/health` | 公开访问 | 返回服务版本、发布构建号（`version: "2.0.0"`、`build: "v2.0.0-20261219"`）、各模态就绪状态、现网异构 `models` 路由摘要与 `rateLimitTiers` 分层限流参数 |
 | **主站 AI 兼容层** | `POST /api/lumina/observe` | IP 限流（30/min） | 分析 1280px 照片，输出场景、时辰、光线、主体、缺席、文字、色板与置信度（需支持视觉的多模态模型） |
 | | `POST /api/lumina/photo/question` | IP 限流 | 结合画面事实、心情与用户随感，生成一个不重复的感受追问 |
 | | `POST /api/lumina/write` | IP 限流 | 按 `draft / memory / final` 阶段及 `variant` 视角，在严格事实边界约束下以 `temperature: 0.35` 生成克制片段（前端默认勾选用户原稿） |
@@ -503,7 +503,7 @@ sequenceDiagram
 
 项目建立了覆盖契约校验、密码学凭据、证据核验算法、抽取式流式成文、端到端加密同步、持久化存储与生产实机链路的完整验证体系：
 
-1. **单元与组件自动化测试（共 23 个测试套件、149 项测试用例全部通过）**：
+1. **单元与组件自动化测试（共 24 个测试套件、152 项测试用例全部通过）**：
     - 后端测试（`backend/test/`，基于 Vitest，13 个文件共 **87 个测试用例**全部通过）：
         - `repair.test.ts`（20 项）：验证不相关活动与日期降级、直接否定与多维语义反义冲突识别、同子句主语前置否定识别与“特别/未来”非否定防误杀、逗号隔开肯定句不跨子句误杀、**事件主干锚定上下文剪枝（`pruneUnanchoredContextualClaims`）**、跨年冬季/上下半年/中文月份/节日边界与旬期确定性时间核验、抽取式原句选择与 SSE 流式围栏 JSON 容错提前吐句、以及 `original` 原始对话同步契约；
         - `evidence.test.ts`（13 项）：专项验证证据核验器对伪造记忆 ID、未读记录、非原文子串、`image_model` 视觉推断冒充证据、多位家人 `oral:<讲述者>` 独立核验及重复线索对的剔除与降级逻辑，以及澄清选项生成算法；
@@ -513,7 +513,7 @@ sequenceDiagram
         - `postcard.test.ts`（5 项）、`tts.test.ts`（5 项）与 `provider-failover.test.ts`（3 项）：分别验证记忆明信片画面要素抽取与生图契约、`MiniMax speech-2.6-turbo` + 硅基流动 `CosyVoice2-0.5B` 双引擎 TTS 合成，以及多厂商 `thinkingOverride`（`enable_thinking` / `thinking.type`）与主/备模型热切换容错逻辑；
         - `passport.test.ts`（8 项）：验证零知识「光影通行证」用户名/口令衍生契约、未知用户确定性假盐防枚举、`LUMINA_E2EE_V1:` 密文强制校验（`409 e2ee_required`）、游客（`15/min · 80/day/IP`）与通行证持有者（`X-Lumina-Tier: passport`）分层限流及「拾光」隔离偏好记忆注入；
         - `shiguang-chat.test.ts`（4 项）+ `lumina.mood.test.ts` / `shiguang-evidence-agent.test.ts` / `shiguang-prompt-loader.test.ts`（各 2 项，合计 10 项）：分别验证 Russell 极坐标情绪坐标推断、`shiguang.soul.md` 与 `shiguang.rules.md` 解耦加载及动态情境注入、SSE 流式增量吐字与跨块临床词过滤、`rejectedCount > 0 → stop` 硬闸门及多讲述者证据代理行为。
-    - 前端与回忆工作台测试（`recall-workspace/test/`，基于 Vitest + `happy-dom` + `fake-indexeddb`，10 个文件共 **62 个测试用例**全部通过）：
+    - 前端与回忆工作台测试（`recall-workspace/test/`，基于 Vitest + `happy-dom` + `fake-indexeddb`，11 个文件共 **65 个测试用例**全部通过）：
         - `repository.test.ts`（13 项）：验证本地记录到来源分级模型的转换、日期区间过滤、6 条正交合成案例（含跨代家庭口述与 `image_model` 防污染陷阱）、端侧 BM25F + 96 维概念轴/子词哈希 RRF 混合召回、有界向量缓存一致性、通过 `setLocalEmbedder()` 异步调用自定义神经嵌入拯救词表外 OOV 语义对、多讲述者口述字段及长日记命中词居中摘要截取；
         - `workspace.test.ts`（14 项）：挂载真实 `Workspace.vue` 组件，验证多轮工具交互渲染、本地二次子串校验拦截、合成案例切换隔离、**4 阶段 AI 实时思考进度与 ONNX 单调进度/中途取消**、一键快捷线索直发检索与零命中 ONNX 建议、`大字阅读` 缩放切换、游客回忆卡纯内存隔离、`听原文` 语音播报联动，以及**「家庭追问卡」与多讲述者对照渲染**；
         - `shiguang-agent.test.ts`（11 项）：验证「拾光」5 工具调度、端云传输字节计数（0 原图/0 音频）、`/api/lumina/shiguang/chat/stream` SSE 增量流式渲染、本地回退、口述原话优先与复合情绪+事件多线索召回、`rejected > 0` 状态切换及 0 口述数据时返回 0 字节示例引导动作；
@@ -521,7 +521,7 @@ sequenceDiagram
         - `voice.test.js`（4 项）+ `voice-vad.test.ts`（2 项）：验证 48 kHz → 16 kHz 单声道音频重采样、标点衔接注入、`Xenova/whisper-tiny` int8 离线中文语音转写与 `normalizeToSimplified` 简繁规范化，以及 `analyzeSpeechPcm` 对 2 秒纯静默样本的毫秒级快速拒识与实时 VAD 状态机；
         - `codec.test.js`（4 项）：验证多端同步时完整原始对话轮次（`original.chat`）与口述字段的无损往返与 JSONB 键序无关比对；
         - `e2ee.test.js`（3 项）：验证客户端 PBKDF2（310,000 次迭代 + 每空间独立盐值）+ 不可导出 `AES-256-GCM` `CryptoKey`（`extractable === false`）密文信封往返、大小写与符号差异敏感密钥防篡改，以及**完整双设备 Vault E2EE 全生命周期集成测试**；
-        - `emotion-trajectory.test.ts`（3 项）+ `interruption-policy.test.ts`（3 项）：分别在 4 组 30 天合成情绪轨迹上验证端侧异常检测（**精确率 100%、召回率 100%、误报率 0%，触发全程 0 次 API 请求**），以及在 30 天家庭记忆模拟中验证主动打扰预算与冲突优先策略（**主动弹窗由 450 次降至 30 次，降幅 93.3%，冲突优先率 100%**）。
+        - `emotion-trajectory.test.ts`（3 项）+ `interruption-policy.test.ts`（3 项）：分别在 4 组 30 天合成情绪轨迹上验证端侧异常检测（**精确率 100%、召回率 100%、误报率 0%，触发全程 0 次 API 请求**），以及在 30 天家庭记忆模拟中验证主动打扰预算与冲突优先策略（**主动弹窗由 450 次降至 30 次，降幅 93.3%，冲突优先率 100%**）；`mcp-tools-retry.test.ts`（3 项）验证 `GET /api/mcp/tools` 仅对 5xx/超时单次重试且 403 零误重试。
     - 产物冒烟校验（`test-built.mjs`）：每次 `npm run build` 自动检验编译后的前端生产包能否在浏览器环境中无报错完成挂载。
 2. **100 条日记 / 60 问量化评测 + 20 问词表外 OOV 对照 + 跨层级复核对照（`backend/eval/` 完整开源可复现）**：
     - **评测基准设计（`Lumina-Recall-Bench-100x60` & `Lumina-Recall-OOV-20`）**：基准一构造了跨越 2024–2026 年的 **100 条高仿真中文图文/对话日记**与 **60 道黄金标注查询**（116 项原子三态黄金判定 + 12 项拒答题，均匀覆盖 6 类场景）；为检验 28 组手工同义词簇的词表外（Out-Of-Vocabulary, OOV）泛化边界，另构建独立 **20 问严格 OOV 基准（`dataset-oov-20.json`）**（涵盖拔智齿、科二驾考、通下水道、吉他换弦等 20 个零词表覆盖与极低字面重叠的日常事件）。拆分开展四项独立实测：
@@ -599,11 +599,11 @@ sequenceDiagram
         | :--- | :--- | :-: | :--- | :--- |
         | **真实用户 U1** | 移动端真机 · 手机 Edge 浏览器（真人实测） | `3 / 4 / 5 / 4 / 4` | 切页每步背景闪烁；点击「记录」「先拍一张」有明显卡顿 | **已闭环（`e2c23b75`）**：移除 `startViewTransition` 全屏截屏过渡、停用 SVG `feDisplacementMap` 位移折射并改用纯 CSS 硬件加速琉璃；实测切页与弹窗响应压至 `43–118 ms`、背景 `0` 闪烁 |
         | **真实用户 U2** | 真人实测 · 桌面 `1440×900` & 大字 `1024×768`（2026-12-16） | `3 / 5 / 4 / 4 / 4` | 拍照第 3 步缺「保留我的原话」、缺统一「家庭追问卡」入口、大字阅读仅局部生效、ONNX 首启 `17.1 s`、重新核验无即时反馈（`O-02～O-06`） | **已闭环（`92618c5`）**：5 项全数修复，Nginx 启用 `gzip_static` 后 ONNX 首启由 `17.1 s` 降至 `7.76 s` |
-        | **真实用户 U3** | 真人实测 · 桌面 Chromium `1280×800`（2026-12-16 晚间） | `3 / 5 / 5 / 3 / 4` | 拾光未召回刚存的「晚饭吃了饺子」、稍低落深青背景标题偏暗、「大 大字阅读」重复字、右下角悬浮栏遮挡底部按钮、弱网早点「跳过开场」无响应 | **已闭环（`0b12e996` / `v1.9.9`）**：扩展拾光日常回想与复合线索本地预检、补齐 `low/sad` 模式高对比胶囊与底部避让、改为「`Aa` 大字阅读」、新增 `0 ms` 早点跳过并即刻释放视频流与渐进式离线壳预热 |
+        | **真实用户 U3** | 真人实测 · 桌面 Chromium `1280×800`（2026-12-16 晚间） | `3 / 5 / 5 / 3 / 4` | 拾光未召回刚存的「晚饭吃了饺子」、稍低落深青背景标题偏暗、「大 大字阅读」重复字、右下角悬浮栏遮挡底部按钮、弱网早点「跳过开场」无响应 | **已闭环（`0b12e996`）**：扩展拾光日常回想与复合线索本地预检、补齐 `low/sad` 模式高对比胶囊与底部避让、改为「`Aa` 大字阅读」、新增 `0 ms` 早点跳过并即刻释放视频流与渐进式离线壳预热 |
 
 3. **阿里云生产环境实机验证与安全加固落地**：
     - **全站 HTTPS 强制 API 与 HTTP 迁移边界收敛**：已完成 `shiyulab.xyz` 的 Let's Encrypt TLS 证书签发（Nginx 监听 `:443 ssl http2` 并启用 HSTS）；**80 端口全面禁止明文 `/api/` 转发**（域名与 IP 请求 HTTP `/api/*` 均返回 `426 Upgrade Required` 拒绝明文），仅保留静态页面及顶部迁移提示供旧 HTTP 源用户导出本地 IndexedDB 备份。
-    - **轻量 Service Worker 离线应用壳、PWA 清单与可见发布标识**：已上线 `frontend/sw.js`（`lumina-shell-v2.1.9-20261218`，完整保留 89 项核心静态壳与端侧代理资源，由 `update-shell-cache.mjs` 自动校验完整清单，`install` 阶段秒装启动微壳并在主界面空闲期按 2 并发渐进补齐完整 89 项缓存，严禁拦截/缓存 `/api/*`、`/vendor/*` 与 `/models/*` 以确保 21.6 MB ONNX WASM 与 24 MB 本地模型顺畅加载），Nginx 为 `/vendor/` 与 `/models/` 配置 30 天 immutable 强缓存、精确放行 `/robots.txt`（`200 text/plain`）并统一 `Permissions-Policy: microphone=(self)`；健康检查 `GET /api/health` 返回可见发布版本 `version: "1.9.9"`、`build: "v1.9.9-20261218"` 及现网异构多模型路由摘要与 `guest / passport` 分层限流参数（新增 `POST /api/lumina/tts/speak` 双引擎按需语音播报，支持 `MiniMax speech-2.6-turbo` 优先 + 硅基流动 `CosyVoice2-0.5B` 自动降级 + 断网浏览器原生 `SpeechSynthesis` 兜底，播报期间自动闪避降低池畔背景音乐），`GET /api/mcp/tools` 返回 3 项标准 MCP 工具元数据，且已通过 `POST /api/sync/pair` → `/api/sync/push` → `PUT /api/mcp/policy`（`30d` / `7d` / `readOnlyEnabled=false` 403）→ `POST /api/mcp` 真实端到端持久化策略验证（留存 30s 实机联调录像 `lumina_mcp_demo.mp4`）。
+    - **轻量 Service Worker 离线应用壳、PWA 清单与可见发布标识**：已上线 `frontend/sw.js`（`lumina-shell-v2.0.0-20261219`，完整保留 89 项核心静态壳与端侧代理资源，由 `update-shell-cache.mjs` 自动校验完整清单，`install` 阶段秒装启动微壳并在主界面空闲期按 2 并发渐进补齐完整 89 项缓存，严禁拦截/缓存 `/api/*`、`/vendor/*` 与 `/models/*` 以确保 21.6 MB ONNX WASM 与 24 MB 本地模型顺畅加载），Nginx 为 `/vendor/` 与 `/models/` 配置 30 天 immutable 强缓存、精确放行 `/robots.txt`（`200 text/plain`）并统一 `Permissions-Policy: microphone=(self)`；健康检查 `GET /api/health` 返回可见发布版本 `version: "2.0.0"`、`build: "v2.0.0-20261219"` 及现网异构多模型路由摘要与 `guest / passport` 分层限流参数（新增 `POST /api/lumina/tts/speak` 双引擎按需语音播报，支持 `MiniMax speech-2.6-turbo` 优先 + 硅基流动 `CosyVoice2-0.5B` 自动降级 + 断网浏览器原生 `SpeechSynthesis` 兜底，播报期间自动闪避降低池畔背景音乐），`GET /api/mcp/tools` 返回 3 项标准 MCP 工具元数据，且已通过 `POST /api/sync/pair` → `/api/sync/push` → `PUT /api/mcp/policy`（`30d` / `7d` / `readOnlyEnabled=false` 403）→ `POST /api/mcp` 真实端到端持久化策略验证（留存 30s 实机联调录像 `lumina_mcp_demo.mp4`）。
 
 ### 6.2 生产部署拓扑与低配主机调优
 
@@ -643,7 +643,7 @@ flowchart LR
 
 ### 7.1 阶段性工作总结
 
-光影志（Lumina）V1.9 从个人日常记录的真实痛点出发，完成了从前端“纸墨与液态琉璃”交互界面、双层本地存储桥接、可选零知识加密增量云同步，到多模态辅助记录（含端侧 VAD + Web Worker 离线语音）、多轮证据核验回忆工作台及「拾光」端云协同个人记忆智能体的全栈设计与生产部署。系统在不引入复杂外部中间件的前提下，跑通了“离线可独立运行、开启同步不泄原图、AI 辅助不夺表达主导权、模糊回忆与多代家庭口述逐字可核验、外部 MCP 授权策略服务端持久化硬拦截”的完整产品闭环，并通过了全部 23 套件 149 项自动化单元测试、量化基准评测与阿里云实机联调验收。
+光影志（Lumina）V2.0.0 从个人日常记录的真实痛点出发，完成了从前端“纸墨与液态琉璃”交互界面、双层本地存储桥接、可选零知识加密增量云同步，到多模态辅助记录（含端侧 VAD + Web Worker 离线语音）、多轮证据核验回忆工作台及「拾光」端云协同个人记忆智能体的全栈设计与生产部署。系统在不引入复杂外部中间件的前提下，跑通了“离线可独立运行、开启同步不泄原图、AI 辅助不夺表达主导权、模糊回忆与多代家庭口述逐字可核验、外部 MCP 授权策略服务端持久化硬拦截”的完整产品闭环，并通过了全部 24 套件 152 项自动化单元测试、量化基准评测与阿里云实机联调验收。
 
 ### 7.2 技术创新点
 
@@ -672,7 +672,7 @@ flowchart LR
 | **已落地** | **标准 MCP Server、端侧离线 Whisper 语音与宣纸雾面改版** | 已基于 `@modelcontextprotocol/sdk` 实现 Stdio + `/api/mcp` 3 工具标准接入，并在 `sync_vaults` 新增持久化策略列与 `GET/PUT /api/mcp/policy` 接口实现服务端硬校验（拒绝关闭授权或请求头越权，完成 30s 实机联调录制）；同步上线浏览器端侧离线 `Xenova/whisper-tiny` int8 语音听写直连原句抽取（零音频离端、图+文+语音三模态），完成档案页宣纸雾面改版与工作台 4 阶段 AI 思考状态可视化。 |
 | **已落地** | **Vault 级零知识端到端加密同步（E2EE）** | 已基于 `sync_vaults.e2ee_enabled` + Web Crypto `PBKDF2`（310,000 次 + 每空间独立盐值）+ 不可导出 `AES-256-GCM CryptoKey` 实现服务端防明文降级、新设备口令门禁、错钥不推游标与历史 `sync_events` 明文快照清理。 |
 | **已落地** | **「拾光」7 态全触发个人记忆智能体与全站液态琉璃统一** | 已上线 `shiguang.soul.md` / `shiguang.rules.md` 解耦的 7 态全触发微动效伴侣抽屉（`220ms` 切态过渡、声波光环 `listen`、Q 版抱灯打盹 `offline`+`Zzz`、自然中文刻度 `明亮/平稳/偏低`、0 口述一键载入演示样例）、端侧 Russell 情绪轨迹异常检测（0 上传，100% 精确率/召回率/0 误报）、家庭记忆巡检与 93.3% 打扰降幅预算、全站按钮液态琉璃统一及右下角零重叠停靠，并在 `THIRD_PARTY_NOTICES.md` 逐项登记 Lucide Icons（ISC）、9 张 `assets/shiguang/*.webp` 与 2 份 `assets/audio/*.mp3` 版权说明。 |
-| **已落地** | **V1.9 正式域名 ICP 放行、全站使用性/暗色高对比打磨与多模型专才热备闭环** | ① **正式主域名放行与公网直连**：`https://shiyulab.xyz` 已正式通过中国大陆 ICP 备案并切换为唯一公网主入口（停用过渡期 Cloudflare 临时隧道）；② **全站使用性与视觉无障碍收口**：保留完整水墨开屏仪式感（支持一键「跳过开场」与零闪屏切页）、纯文字「直接留下来」一键零延迟直存与会话草稿恢复、全站 WCAG AA 高对比及「靛蓝暮雨」档案统计/记录页暗色液态琉璃补齐、回看焦点黑框与保存浮条跨页自动清理、弹窗期悬浮球自动隐藏、全局单 `<h1>` 与软 404 路径归位、`startViewTransition` 零异常拦截，以及冷启动隐藏旧版背景画布裁剪；③ **版本号同步与首访传输优化**：`/api/health` 升级至 `version: "1.9.9"`、`build: "v1.9.9-20261218"`，`sw.js` 升级至 `lumina-shell-v2.1.9-20261218`（保留完整 89 项清单并采用启动微壳+空闲低并发渐进补齐，跳过封面即刻释放视频流，核验结论下方默认展开当次 Agent 工具调用轨迹）。 |
+| **已落地** | **V2.0.0 正式域名 ICP 放行、全站工程规范/暗色高对比打磨与多模型专才热备闭环** | ① **正式主域名放行与公网直连**：`https://shiyulab.xyz` 已正式通过中国大陆 ICP 备案并切换为唯一公网主入口（停用过渡期 Cloudflare 临时隧道）；② **全站使用性、`<head>` 样式表收敛与视觉无障碍收口**：保留完整水墨开屏仪式感（支持一键「跳过开场」与零闪屏切页）、纯文字「直接留下来」一键零延迟直存与会话草稿恢复、将全部模块化样式表按级联顺序收敛至 `<head>` 消除弱网 FOUC、全站 WCAG AA 高对比及「靛蓝暮雨」档案统计/记录页暗色液态琉璃补齐、回看焦点黑框与保存浮条跨页自动清理、弹窗期悬浮球自动隐藏、全局单 `<h1>` 与软 404 路径归位、`startViewTransition` 零异常拦截，以及冷启动隐藏旧版背景画布裁剪；③ **V2.0.0 全量版本统一与首访传输韧性优化**：全栈统一升级至 `version: "2.0.0"`、`build: "v2.0.0-20261219"`，`sw.js` 同步为 `lumina-shell-v2.0.0-20261219`（保留完整 89 项清单并采用启动微壳+空闲低并发渐进补齐，跳过封面即刻释放视频流，核验结论下方默认展开当次 Agent 工具调用轨迹，并为 `GET /api/mcp/tools` 增补幂等单次自动重试及全仓 `.env.example` / ESLint / Prettier 工程规范）。 |
 | **已落地** | **V1.8 多模型协同路由、锦鲤池实景认证门户、邮箱 OTP、严格游客隔离与全站琉璃排版统一** | ① **服务端多模型专才路由**：主对话与证据核验采用 SiliconFlow `DeepSeek-V4.1-Flash` 主路由 + ModelBest `MiniCPM-V-4.7-35B-A3B` 自动热备（同时保留 `glm-5-turbo` 跨模型压测验证能力），新增云端高速语音识别代理 `POST /api/lumina/asr/transcribe`（`FunAudioLLM/SenseVoiceSmall` 优先识别，断网或仅离线模式无缝回落至本机 `Whisper-Tiny` Web Worker），`visionClient` 主视觉路由至 `MiniCPM-V-4.7-35B-A3B` 并以 `Qwen/Qwen3-VL-8B-Instruct` 作为备选，配套 `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读及 `/api/health` 全链路自检状态；② **锦鲤池实景认证门户（`#authGate`）与双快捷体验流**：参考 `shadcn-ui/ui`、`better-auth`、`cal.diy` 与 `supabase` 开源认证界面范式构建 416px 浮层琉璃卡，覆盖「登录 / 注册」分段胶囊、口令明暗眼切换、可选 6 位 Resend 邮箱验证码（`notify.shiyulab.xyz` + `email_otp_codes` 哈希防重放 + 邮箱/用户名统一登录）、一键 **「评审演示账号」**（预置 30 条示例含 8 段家庭口述、6 张 FNV-1a 绿标回忆卡与 5 条拾光记忆，并享 `X-Lumina-Tier: passport`）及 **严格内存态「游客先看看」**（`setEphemeral` 保证游客写入仅驻留内存、刷新即归零，绝不污染 IndexedDB 与 `localStorage`），回顾工坊同步升级 6 条正交合成案例与 5 个快捷线索胶囊；③ **「拾光」彻底记忆清理与防污染过滤**：重构 `extractCandidateMemories` 拦截亲属调侃/疑问句误存称呼（如 `我是你爸爸`），修正 `classifyIntent` 闲聊误入 `memory_verify` 并隐藏空转 `放行 0 / 拦 0` 轨迹条，对话「清空」与记忆工坊卡 0「清空全部」同步清理持久化会话与偏好记忆；④ **强制邮箱注册与全站琉璃排版收口（V1.8b）**：将注册契约升级为**强制邮箱 + 6 位 Resend 验证码**前后端双校验（`passportRegisterSchema` / `passport-ui.js`），修复顶部菜单通行证状态标签竖排挤压缺陷（`#menuPassportState` 横向琉璃胶囊），将回看工作台（`#evidenceWorkspace` / `#reviewChat` / `.er-saved-cards` 及全部辅助按钮）统一升级为透池白玉琉璃并收敛全站字重至 `500`/`400`；⑤ **「池畔伴写 · 液态乐匣」双轨播放器**：参考 `DIYgod/APlayer`、`remvze/moodist`、`0kzh/glisse` 与 `bilalgursen/liquid-glass` 重构右下角伴写胶囊为**灵动悬浮球/胶囊 + 3 页签液态琉璃展开卡（曲目 / 混音 / 静坐）**，内置 **6 首团队原创演奏录制与后期混音纯乐**（`suite-01..06.mp3` 96kbps 无标签按需流式播放）+ IndexedDB（`lumina_local_tracks_v1`）本机导入管理 + Web Audio 64 点 FFT 实时频谱 + `细雨/溪水` 独立双路混音与 **10 秒余弦波自然呼吸起伏** + 四心情昼夜琉璃换肤及与「拾光」徽章 10px 零重叠响应式停靠。 |
 | **已落地** | **V1.7 拾光三层记忆系统、零知识「光影通行证」、12 关节动态锦鲤池与全站暗夜暮雨高对比重构** | ① 新增 `storage/shiguang-store.js`（IndexedDB `lumina_shiguang_v1`），为「拾光」构建**会话持久化 + 可编辑偏好记忆胶囊 + 对话转日记（「收进今日日记」）**三层记忆，并与证据核验库严格物理隔离（永不入 `records`/证据白名单），同时收敛动作按钮仅在情绪/家庭/回忆工具触发以消除闲聊刷屏；② 上线**零知识「光影通行证」**（V1.7 初版免手机免邮箱，V1.8b 已升级为「游客免注册直进 + 通行证强制邮箱与 6 位 OTP 注册」）（`sync/passport.js` & `passport-ui.js`）：前端 `PBKDF2-SHA256`（31 万轮）+ `HKDF` 正交派生登录摘要与不可导出 `AES-256-GCM CryptoKey`，配合 `/api/sync/passport/{register,challenge,login,me}` 与 `/api/sync/shiguang-state` 实现跨端加密漫游、防用户名枚举假盐与 `guest (15/min, 80/d/IP)` / `passport` 分层防刷限流；③ `koi_interactive.js` 升级为 **12 关节脊柱运动学五花色锦鲤**（红白/山吹/丹顶/大正三色/浅黄，柔性背鳍胸鳍与分叉半透明尾鳍）；④ 全面排查并修复 `靛蓝暮雨 (sad)` 暗色琉璃在回看工作台（`#reviewChat` / `#evidenceWorkspace` / `.er-saved-cards`）、档案周期胶囊（`.period.active`）与通行证弹窗的高对比度显示问题。 |
 | **已落地** | **V1.6 Muse 风格「拾光·记忆工坊」、池景四态同色与统一视觉/离线语音引擎** | 已将「拾光」升级为 **「陪伴对话 / 记忆工坊」双视图**（支持 SSE 随时中断生成与后续引导胶囊，工坊看板实时聚合情绪脉搏、4 段家庭口述对勘台、FNV-1a 指纹核验回忆卡墙与透明隐私审计轨）；通过 `MutationObserver` 将锦鲤池四态氛围（`暖杏晴光 / 青瓷平静 / 烟青微雨 / 靛蓝暮雨`）以 `480ms` 平滑同步至「拾光」与暗夜暮雨高对比度配色；新增 `lumina-icons.js`（Lucide 1.85px 线性 SVG）与全站 `Lumina Serif / Lumina Sans` 字体基线统一；修复 `whisper.worker.js` 非隔离开关（`proxy=false` + `numThreads=1`）与加权分片广播进度彻底解决离线语音加载卡顿；并将内置示例池持续演进至当前 **30 条动态日期记录（含 8 段跨代家庭口述 + 6 张 FNV-1a 绿标回忆卡）**，使首页“这七天”与 30 天节律线即点即现。 |
@@ -696,7 +696,7 @@ flowchart LR
 
 ---
 
-## 附录：文档补充说明（2026-12-16）
+## 附录：文档补充说明（2026-12-19 · V2.0.0）
 
 > 本附录汇总技术文档的团队信息、生产部署状态与最新交付事实。
 
@@ -710,18 +710,18 @@ flowchart LR
 ### A.2 HTTPS 强制边界与版本标识
 
 - 已为 `shiyulab.xyz` / `www.shiyulab.xyz` 签发 Let's Encrypt 证书（有效期至 **2027-02-16**），Nginx 443 端口启用 TLS 1.2/1.3、HTTP/2 与 HSTS；80 端口 `/api/*` 统一返回 `426 Upgrade Required` 拒绝明文转发，仅保留静态页面供旧 HTTP 源用户导出本地 IndexedDB 备份（**`https://shiyulab.xyz` 已正式通过中国大陆 ICP 备案审批**，公网无代理直连返回 `HTTP 200`，原备案过渡期临时隧道已停用下线）。
-- `GET /api/health` 暴露可见发布标识 `version: "1.9.9"`、`build: "v1.9.9-20261218"`（`GET /api/mcp/tools` 与 Stdio 服务保持 MCP 协议基准 `1.5.0`）。
+- `GET /api/health`、`GET /api/mcp/tools` 与 Stdio MCP 服务统一暴露可见发布标识 `version: "2.0.0"`、`build: "v2.0.0-20261219"`。
 
 ### A.3 前端交付形态与 Vault 级零知识加密同步
 
-- 当前生产版本为模块化构建：`frontend/index.html`（约 247 KB，含 OpenGraph 社交分享元数据）+ `frontend/robots.txt` + `frontend/manifest.webmanifest`（PWA 清单）+ `frontend/sw.js`（`lumina-shell-v2.1.9-20261218` 89 项资源离线应用壳，启动微壳秒装+空闲低并发补齐完整 89 项，放行 `/vendor/` 与 `/models/` 避免 WASM/ONNX 误缓存）+ `frontend/assets/`（哈希静态资源包与「拾光」7 态精修立绘 WebP，已彻底移除商业字体并替换为台北故宫宋拓《圣教序》集字题记）+ `frontend/src/`（含 `archive-polish.css`、`button-ui.css` 全站液态琉璃按钮与弹窗防遮挡/高对比排版优化、端侧离线 Whisper-Tiny Web Worker 与 VAD `voice-input.js`/`voice-vad.js`/`whisper.worker.js`、「拾光」7 态全触发微动效 + `/shiguang/chat/stream` SSE 流式响应与端侧情绪/家庭巡检 `shiguang-companion.js`/`src/agent/`、记忆明信片 `postcard-ui.js`、池畔伴写液态乐匣 `tts-player.js`、`poolside-capsule.js`（含 6 首团队原创录制纯乐按需流式、双路白噪音混音与朗读避让 ducking）、对接 `/api/mcp/policy` 服务端持久化的 `mcp-privacy-panel.js`、液态玻璃折射、锦鲤池交互背景 `koi_interactive.js`、`ba-click-fx.js`（首屏后空闲懒加载）、`e2ee.js`，保留水墨开屏封面（支持一键「跳过开场」）及桌面/手机端零闪屏纯 CSS 琉璃切页、文字「直接留下来」一键直存与会话草稿自动恢复、全站游客临时状态条、「减少动效」持久化与后台 Canvas 降频节能）+ `frontend/recall-assets/workspace.js`（约 177 KB，含紧凑单行自动增高线索检索栏、双页对照视图、多讲述者口述对照、「家庭追问卡」、一键线索胶囊直发、`听原文` 语音播报与原文高光跳转、4 阶段思考进度与端侧 BM25F + 96 维 / 浏览器端一键开启与取消真 ONNX 混合检索引擎）。
+- 当前生产版本为模块化构建：`frontend/index.html`（约 247 KB，含 OpenGraph 社交分享元数据）+ `frontend/robots.txt` + `frontend/manifest.webmanifest`（PWA 清单）+ `frontend/sw.js`（`lumina-shell-v2.0.0-20261219` 89 项资源离线应用壳，启动微壳秒装+空闲低并发补齐完整 89 项，放行 `/vendor/` 与 `/models/` 避免 WASM/ONNX 误缓存）+ `frontend/assets/`（哈希静态资源包与「拾光」7 态精修立绘 WebP，已彻底移除商业字体并替换为台北故宫宋拓《圣教序》集字题记）+ `frontend/src/`（含 `archive-polish.css`、`button-ui.css` 全站液态琉璃按钮与弹窗防遮挡/高对比排版优化、端侧离线 Whisper-Tiny Web Worker 与 VAD `voice-input.js`/`voice-vad.js`/`whisper.worker.js`、「拾光」7 态全触发微动效 + `/shiguang/chat/stream` SSE 流式响应与端侧情绪/家庭巡检 `shiguang-companion.js`/`src/agent/`、记忆明信片 `postcard-ui.js`、池畔伴写液态乐匣 `tts-player.js`、`poolside-capsule.js`（含 6 首团队原创录制纯乐按需流式、双路白噪音混音与朗读避让 ducking）、对接 `/api/mcp/policy` 服务端持久化的 `mcp-privacy-panel.js`、液态玻璃折射、锦鲤池交互背景 `koi_interactive.js`、`ba-click-fx.js`（首屏后空闲懒加载）、`e2ee.js`，保留水墨开屏封面（支持一键「跳过开场」）及桌面/手机端零闪屏纯 CSS 琉璃切页、文字「直接留下来」一键直存与会话草稿自动恢复、全站游客临时状态条、「减少动效」持久化与后台 Canvas 降频节能）+ `frontend/recall-assets/workspace.js`（约 177 KB，含紧凑单行自动增高线索检索栏、双页对照视图、多讲述者口述对照、「家庭追问卡」、一键线索胶囊直发、`听原文` 语音播报与原文高光跳转、4 阶段思考进度与端侧 BM25F + 96 维 / 浏览器端一键开启与取消真 ONNX 混合检索引擎）。
 - 云同步采用 Vault 级端到端加密（`sync_vaults.e2ee_enabled` + `frontend/src/sync/e2ee.js`，基于 Web Crypto `PBKDF2-HMAC-SHA256` 310,000 次迭代 + 每空间独立盐值 + 不可导出 `AES-256-GCM` `CryptoKey`），完整保留口令大小写与符号熵，强制拒绝明文降级写入，新设备接入需先输入独立口令解锁且错钥不推进拉取游标。
 
 ### A.4 自动化测试与多口径量化基准统计
 
 - **后端核心逻辑与服务端测试（`backend/test/`）**：13 个测试文件、**87 项测试全部通过**（`repair.test.ts` 20 项、`evidence.test.ts` 13 项、`schemas.test.ts` 12 项、`passport.test.ts` 8 项、`mcp.test.ts` 6 项、`tokens.test.ts` 5 项、`postcard.test.ts` 5 项、`tts.test.ts` 5 项、`shiguang-chat.test.ts` 4 项、`provider-failover.test.ts` 3 项、`lumina.mood.test.ts` 2 项、`shiguang-evidence-agent.test.ts` 2 项、`shiguang-prompt-loader.test.ts` 2 项），`npm run build` 零错误。
-- **前端与证据回忆工作台（`recall-workspace/test/`）**：10 个测试文件、**62 项测试全部通过**（`repository.test.ts` 13 项、`workspace.test.ts` 14 项、`shiguang-agent.test.ts` 11 项、`records.test.js` 5 项、`voice.test.js` 4 项、`codec.test.js` 4 项、`e2ee.test.js` 3 项、`emotion-trajectory.test.ts` 3 项、`interruption-policy.test.ts` 3 项、`voice-vad.test.ts` 2 项）。
-- **全栈单元与组件测试合计**：**23 个测试套件、149 项自动化测试全部通过**。
+- **前端与证据回忆工作台（`recall-workspace/test/`）**：11 个测试文件、**65 项测试全部通过**（`repository.test.ts` 13 项、`workspace.test.ts` 14 项、`shiguang-agent.test.ts` 11 项、`records.test.js` 5 项、`voice.test.js` 4 项、`codec.test.js` 4 项、`e2ee.test.js` 3 项、`emotion-trajectory.test.ts` 3 项、`interruption-policy.test.ts` 3 项、`mcp-tools-retry.test.ts` 3 项、`voice-vad.test.ts` 2 项）。
+- **全栈单元与组件测试合计**：**24 个测试套件、152 项自动化测试全部通过**。
 - **端侧「拾光」轨迹与打扰预算评测**：4 组 30 天合成情绪轨迹异常检测精确率 **100%**、召回率 **100%**、误报率 **0%**（0 API 请求）；30 天家庭记忆提醒打扰预算将主动弹窗由 450 次降至 **30 次（减少 93.3%）**。
 - **多口径端到端量化基准（`backend/eval/`）**：
     - **高频域端侧检索（1,000 条近邻干扰 · 原始自然语言）**：`R2` 全量 Hit@1 **97.9%**、Recall@6 **100.0%**，口语改写 Recall@6 **100.0%**（均时 23.6 ms / P95 25.9 ms）；

@@ -3796,7 +3796,7 @@
     const localIsPassport = detectLocalTier();
     box.innerHTML =
       '<div class="statusMetaBar">' +
-        '<span>当前版本：<b>V1.9.9</b></span>' +
+        '<span>当前版本：<b>V2.0.0</b></span>' +
         '<span>当前通道：<b>' + (localIsPassport ? '通行证 / 演示模式（30 次/分钟）' : '游客体验模式（15 次/分钟 · 80 次/日）') + '</b></span>' +
       '</div>';
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -3814,7 +3814,7 @@
       const tierLabel = isPassport ? '通行证 / 演示模式（30 次/分钟）' : '游客体验模式（15 次/分钟 · 80 次/日）';
       const m = h.models || {};
       const badge = (ok) => ok ? '<i class="stChip ok">正常连接</i>' : '<i class="stChip off">本机兜底</i>';
-      const verText = 'V' + String(h.version || '1.9.9');
+      const verText = 'V' + String(h.version || '2.0.0');
       const chatLabel = friendlyModelName(m.chat, 'DeepSeek V4.1 Flash') + (m.chatFallback ? ' · 含热备切换' : '');
       const visionLabel = friendlyModelName(m.vision, 'MiniCPM-V 4.7') + (m.visionFallback ? ' · 双路备份' : '');
       const voiceLabel = friendlyModelName(m.asr, 'SenseVoice 语音') + ' + 本机离线识别 · 自然朗读';
@@ -3833,7 +3833,7 @@
     } catch (e) {
       box.innerHTML =
         '<div class="statusMetaBar">' +
-          '<span>当前版本：<b>V1.9.9</b></span>' +
+          '<span>当前版本：<b>V2.0.0</b></span>' +
           '<span>连接状态：<b>离线 / 弱网保护中（本机记录与查找正常可用）</b></span>' +
         '</div>';
     } finally {
