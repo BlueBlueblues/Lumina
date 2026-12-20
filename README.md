@@ -3,7 +3,7 @@
 > **本地优先的多模态可核验个人记忆系统（Lumina · V2.0.0）**
 > **Local-first · Multimodal (Cloud/Edge ASR & VLM) · Companion Agent · Liquid-Glass Dual-Track Player · Zero-Knowledge Auth & MCP**
 
-光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.0.0-20261219` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，启动微壳秒装+空闲渐进补齐，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（SiliconFlow `DeepSeek-V4.1-Flash` 主对话与核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 自动热备与主视觉识图 + `Qwen/Qwen3-VL-8B-Instruct` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image` 明信片）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V2.0.0 全站使用性及暗色模式深度打磨（保留完整水墨开屏仪式感（支持一键「跳过开场」与零闪屏切页）、照片「保留我的原话」与纯文字「直接留下来」一键直存与草稿恢复、全站持久化「大字阅读」、统一「家庭追问卡」与「重新核验」即时状态回显、`gzip_static` ONNX/WASM 预压缩使端侧语义模型首次启用缩至 7.76s、全站 WCAG AA 昼夜高对比与统一单 `<h1>` 层次、ViewTransition 零报错与冷启动隐藏图层裁剪）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
+光影志是一个面向日常私人记录的本地优先图文/语音日记与可核验记忆系统：以浏览器 **IndexedDB `records` 仓库为唯一事实源**（配合 `sw.js` `lumina-shell-v2.0.0-20261219` 89 项核心离线应用壳 + PWA `manifest.webmanifest`，启动微壳秒装+空闲渐进补齐，放行 `/vendor/`、`/models/` 与流式音频 `/assets/audio/suite-*.mp3`）；上线锦鲤池实景认证门户（游客免注册内存态直进 + 通行证强制邮箱 `3+3` Resend Email OTP 注册与通用登录 + 一键 **「评审演示账号」**）；集成服务端多模型专才路由（`DeepSeek-V4.1-Flash` 跨平台主备双活对话与核验 + `Qwen3.8-Max` 主视觉识图与 ModelBest `MiniCPM-V-4.7-35B-A3B` 视觉热备 + `FunAudioLLM/SenseVoiceSmall` 云端语音含本机 Whisper 无缝兜底 + `MiniMax speech-2.6-turbo` / `CosyVoice2-0.5B` 双引擎朗读 + `MiniMax-H3-Image-Highspeed` 高速明信片主备生图）；升级 **「池畔伴写 · 液态乐匣」** 双轨液态琉璃播放器与 V2.0.0 全站使用性及暗色模式深度打磨（保留完整水墨开屏仪式感（支持一键「跳过开场」与零闪屏切页）、照片「保留我的原话」与纯文字「直接留下来」一键直存与草稿恢复、全站持久化「大字阅读」、统一「家庭追问卡」与「重新核验」即时状态回显、`gzip_static` ONNX/WASM 预压缩使端侧语义模型首次启用缩至 7.76s、全站 WCAG AA 昼夜高对比与统一单 `<h1>` 层次、ViewTransition 零报错与冷启动隐藏图层裁剪）；并通过前后端协同检索与三重原文核验，明确区分**原文支持 / 明确冲突 / 无足够证据**，不替用户捏造记忆。
 
 ## 团队与在线体验入口
 
@@ -33,7 +33,7 @@
 Nginx（同域 HTTPS 反向代理 + 静态强缓存 + HSTS + Permissions-Policy: microphone=(self)）
         ▼
 Fastify 5 + TypeScript（127.0.0.1:3000 · /api/health v2.0.0-20261219 · RSS ~83.6 MB）
-  ├── 多模型专才路由（DeepSeek-V4.1-Flash 主/热备 · MiniCPM-V-4.7 视觉 · SenseVoice ASR · MiniMax TTS & 生图 · Resend OTP）
+  ├── 多模型专才路由（DeepSeek-V4.1-Flash 双活 · Qwen3.8-Max/MiniCPM-V-4.7 视觉 · SenseVoice ASR · MiniMax TTS & 高速生图 · Resend OTP）
   ├── 标准 MCP 服务接口（/api/mcp + GET/PUT /api/mcp/policy 落库强拦截；开 E2EE 时云端严格拒读密文，加密库走本地 Stdio MCP）
   └── 通行证与增量云同步（email_otp_codes 防重放 · Vault E2EE & mcp_* 策略 · shiguang_cipher）──▶ PostgreSQL 16
 ```

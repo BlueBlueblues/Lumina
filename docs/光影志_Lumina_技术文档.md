@@ -10,7 +10,7 @@
 | **文档版本** | V2.0.0（2026 年 12 月终验定稿） |
 | **架构范式** | 本地优先（Local-first）+ 可选增量云同步 + 证据核验式 AI 辅助 |
 | **前端技术栈** | 原生 HTML / CSS / ES Module、Vue 3 + TypeScript（回忆工作台）、IndexedDB |
-| **后端技术栈** | Node.js 22 LTS、Fastify 5、TypeScript 5、Zod、PostgreSQL 16、OpenAI SDK（SiliconFlow `DeepSeek-V4.1-Flash` 主对话核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 识图与热备 + SiliconFlow `SenseVoiceSmall` / `Qwen3-VL` / `CosyVoice2` + MiniMax `speech-2.6-turbo` & `MiniMax-H3-Image`） |
+| **后端技术栈** | Node.js 22 LTS、Fastify 5、TypeScript 5、Zod、PostgreSQL 16、OpenAI SDK（`DeepSeek-V4.1-Flash` 跨平台双活核验 + `Qwen3.8-Max` 主视觉 / `MiniCPM-V-4.7-35B-A3B` 视觉备选 + `SenseVoiceSmall` / `CosyVoice2` + MiniMax `speech-2.6-turbo` & `MiniMax-H3-Image-Highspeed`） |
 | **运行环境** | 阿里云 ECS（Ubuntu 24.04 LTS，Nginx 同域反向代理，systemd 沙箱守护） |
 
 ---
@@ -74,7 +74,7 @@
 光影志是一款面向个人日常记录的**本地优先图文日记与可核验记忆系统**。整套系统在设计与实现中严格遵守四项工程原则：
 
 - **本地优先，断网可用（含离线刷新应用壳）**：未开启云同步时，产品具备完整的记录、浏览、统计与本地备份能力；主存储位于浏览器 IndexedDB `records` 仓库，配合轻量原生 Service Worker 离线应用壳（`sw.js`），首次加载后**断网刷新仍可打开本地工作区继续浏览与记录**；AI 视觉观察、成文与云端回忆编排需联网触发，断网或模型不可用时前端自动回退至本地规则，不阻塞本地读写。
-- **最小化数据出境，照片原图留存本机**：原始照片（Blob）与 256px 列表缩略图仅保存在浏览器本地，永不进入云同步库；在用户显式触发视觉观察或「聊着找」时，1280px 压缩图或候选来源文本会临时经后端多模型专才网关（现网采用 SiliconFlow `DeepSeek-V4.1-Flash` 对话/核验 + ModelBest `MiniCPM-V-4.7-35B-A3B` 视觉与热备 + SiliconFlow `Qwen3-VL-8B` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 语音 + MiniMax `speech-2.6-turbo`/`CosyVoice2` 语音播报，支持多厂商热切换）无状态转发（前端拍照页与回忆工作台均已前置明示，服务端不持久化落盘）。用户主动开启云同步后，服务端 PostgreSQL 仅存储日记文本（启用 E2EE 后为认证密文）、情绪与同步版本号，图片字段仅同步布尔标记 `has_photo`。
+- **最小化数据出境，照片原图留存本机**：原始照片（Blob）与 256px 列表缩略图仅保存在浏览器本地，永不进入云同步库；在用户显式触发视觉观察或「聊着找」时，1280px 压缩图或候选来源文本会临时经后端多模型专才网关（现网采用 `DeepSeek-V4.1-Flash` 跨平台主备双活对话/核验 + `Qwen3.8-Max` 主视觉与 ModelBest `MiniCPM-V-4.7-35B-A3B` 视觉备选 + `FunAudioLLM/SenseVoiceSmall` 语音 + MiniMax `speech-2.6-turbo`/`CosyVoice2` 播报与 `MiniMax-H3-Image-Highspeed` 生图）无状态转发（前端拍照页与回忆工作台均已前置明示，服务端不持久化落盘）。用户主动开启云同步后，服务端 PostgreSQL 仅存储日记文本（启用 E2EE 后为认证密文）、情绪与同步版本号，图片字段仅同步布尔标记 `has_photo`。
 - **AI 推理与同步存储解耦**：后端 AI 模块（AI Service）不持久化用户日记文本与图像，仅负责提示词编排、结构化校验与短时内存态回忆会话控制；云同步模块（Sync Service）仅在用户显式配对后按设备令牌工作。
 - **原话优先，言必有据**：在写作环节优先保留用户的原始表达，禁止使用空泛抒情套话；在回忆检索环节严格区分“用户原话”“记录元数据”“图像模型观察”与“AI 整理正文”四类来源，只有前两者可作为确证引文。
 
@@ -89,7 +89,7 @@
 | **证据回忆工作台** | Vue 3 + Vite + TypeScript | Vue 3.5 / TS 5.9（`workspace.js` 约 178 KB） | 「聊着找」交互、端侧 BM25F+96维/ONNX 开关、多讲述者家庭口述对勘、沉浸/共读「家庭追问卡」与双页对勘 |
 | **Web 服务框架** | Node.js + Fastify | Node 22 LTS / Fastify 5.2 | 高吞吐 HTTP 路由、请求限流、Helmet 安全响应头、统一异常映射 |
 | **契约与校验** | TypeScript + Zod | TS 5.7 / Zod 3.24 | 环境变量校验、API 入参解析、大模型 JSON 输出与工具参数运行时校验 |
-| **模型接入层** | OpenAI Node SDK | `openai` 4.77（多模型专才路由与热备切换：`DeepSeek-V4.1-Flash` / `MiniCPM-V-4.7` / `SenseVoice` / `Qwen3-VL`） | 统一封装文本补全、多模态视觉输入、JSON 结构化模式、Function Calling 与故障自动转移 |
+| **模型接入层** | OpenAI Node SDK | `openai` 4.77（多模型专才路由与热备切换：`DeepSeek-V4.1-Flash` / `Qwen3.8-Max` / `MiniCPM-V-4.7` / `SenseVoice`） | 统一封装文本补全、多模态视觉输入、JSON 结构化模式、Function Calling 与故障自动转移 |
 | **同步数据库** | PostgreSQL | 16.15（`pg` 连接池） | 同步空间、设备令牌哈希、配对码、记忆版本表与单调增量事件流 |
 | **反向代理与守护** | Nginx + systemd + Cron | Ubuntu 24.04 LTS | 静态资源缓存、`/api/` 同域反代、进程沙箱隔离、每日 `pg_dump` 备份 |
 
@@ -326,9 +326,9 @@ erDiagram
 
 本项目中的模型任务并非开放域闲聊，而是面向年轻核心用户日常记录与家庭记忆整理的五类细粒度专才任务：**日常中文私人语境下的克制改写与伴侣对话**、**照片客观可见要素提取**、**高频 JSON 结构化输出与多步工具调用（Function Calling）引文核验**、**云端/端侧双模语音转写与双引擎语音播报**以及**隐私脱敏水彩意象生图**。围绕这些任务特征，现网采用 **OpenAI 官方 Node SDK + 国产多模型异构专才路由与自动热备网关** 作为接入底座，核心选型与生产配置如下：
 
-1. **主对话、伴写与证据核验双路由热备（SiliconFlow `deepseek-ai/DeepSeek-V4.1-Flash` 主 + ModelBest `MiniCPM-V-4.7-35B-A3B` 热备）**：在日记整理、对话追问与证据核验场景中，模型需准确遵循“克制、具体、不用套话、不脑补未提及人物”等负向约束，并在核验中分辨中文双重否定与部分匹配。现网主路由接入硅基流动 `deepseek-ai/DeepSeek-V4.1-Flash`（开启 `AI_DISABLE_THINKING=true` 低延迟直出），并配置面壁智能 `MiniCPM-V-4.7-35B-A3B` 作为故障/限流自动热备（同时在第 6 章完整保留早期 `deepseek-chat`、`deepseek-v4-pro` 与 `glm-5-turbo` 跨模型评测基准以验证防幻觉架构的模型无关性）。
+1. **主对话、伴写与证据核验跨平台同代双活热备（SiliconFlow `deepseek-ai/DeepSeek-V4.1-Flash` 主 + `deepseek-v4.1-flash-1214` 热备）**：在日记整理、对话追问与证据核验场景中，模型需准确遵循“克制、具体、不用套话、不脑补未提及人物”等负向约束，并在核验中分辨中文双重否定与部分匹配。现网主路由接入硅基流动 `deepseek-ai/DeepSeek-V4.1-Flash`（开启 `AI_DISABLE_THINKING=true` 低延迟直出），并配置跨平台最新权重 `deepseek-v4.1-flash-1214` 作为故障/限流与 Schema 级异常自动热备（同时在第 6 章完整保留早期 `deepseek-chat`、`deepseek-v4-pro` 与 `glm-5-turbo` 跨模型评测基准以验证防幻觉架构的模型无关性）。
 2. **原生支持 JSON Object 模式与多轮 Function Calling**：系统的 AI 接口强依赖固定结构的 JSON 输出或工具调用。主/备对话模型均原生支持 `response_format: { type: "json_object" }` 与 `tools` / `tool_choice`（含首轮强制 `required` 与后续 `auto` 切换），保障多轮证据回忆会话与结构化抽取稳定收敛。
-3. **独立多模态视觉、双模语音与脱敏生图专才分工**：系统部署于阿里云上海节点，全链路国内直连无跨境代理抖动——图像观察独立路由至 ModelBest `MiniCPM-V-4.7-35B-A3B`（配硅基流动 `Qwen/Qwen3-VL-8B-Instruct` 视觉备选）；语音输入采用硅基流动 `FunAudioLLM/SenseVoiceSmall` 云端高速转写 + 浏览器端侧 `Xenova/whisper-tiny` int8 Web Worker 离线兜底；语音播报采用 MiniMax `speech-2.6-turbo` 主引擎 + 硅基流动 `FunAudioLLM/CosyVoice2-0.5B` 自动降级（断网回落浏览器 `SpeechSynthesis`）；意象明信片采用 MiniMax `MiniMax-H3-Image`（`1K`，独立限流 `6 次/分 · 80 次/日`）。
+3. **独立多模态视觉、双模语音与脱敏生图专才分工**：系统部署于阿里云上海节点，全链路国内直连无跨境代理抖动——图像观察独立路由至多模态旗舰 `qwen3.8-max`（配面壁智能 `MiniCPM-V-4.7-35B-A3B` 视觉备选）；语音输入采用硅基流动 `FunAudioLLM/SenseVoiceSmall` 云端高速转写 + 浏览器端侧 `Xenova/whisper-tiny` int8 Web Worker 离线兜底；语音播报采用 MiniMax `speech-2.6-turbo` 主引擎 + 硅基流动 `FunAudioLLM/CosyVoice2-0.5B` 自动降级（断网回落浏览器 `SpeechSynthesis`）；意象明信片采用高速版 `minimax-h3-image-highspeed` 主路由 + `MiniMax-H3-Image` 自动降级（`1K`，独立限流 `6 次/分 · 80 次/日`）。
 4. **标准协议解耦与多厂商思考参数自适应**：网关层 `DeepSeekProvider`（`backend/src/providers/deepseek.provider.ts`）通过统一环境变量拆分主对话、对话热备、独立视觉、视觉备选、ASR、TTS 与生图端点，并内置跨厂商思考模式开关适配与异常自动故障转移，切换任意兼容 OpenAI 协议的模型均无需改动上层业务契约。
 
 ### 4.2 模型能力集成方式
@@ -622,7 +622,7 @@ flowchart LR
         PG -.-> Cron
     end
 
-    Node -->|"HTTPS 45s timeout"| DS["多模型专才路由（含热备）\nDeepSeek-V4.1-Flash · MiniCPM-V-4.7 · SenseVoice · MiniMax"]
+    Node -->|"HTTPS 45s timeout"| DS["多模型专才路由（含热备）\nDeepSeek-V4.1-Flash · Qwen3.8-Max · MiniCPM-V-4.7 · SenseVoice · MiniMax"]
 ```
 
 针对 1.6 GiB 小内存实例，部署层面做了三项精细化资源治理：
@@ -688,9 +688,9 @@ flowchart LR
 2. **轻资产 Freemium 商业模式（对标 Obsidian Sync）**：
    - **个人本地永久免费版（¥0 / 永久）**：全套离线图文/Whisper 语音记录、端侧混合+ONNX 语义检索、JSON 本地备份导出与自带 Key 直连模型，零服务端存储成本，支撑大学生与个人创作者口碑裂变。
    - **加密云同步与安全托管订阅 Pro（¥12–18 / 月 或 ¥98 / 年）与全模态精细化成本账**：提供跨设备零知识 E2EE 增量同步与托管式全模态推理额度，各模态均实施**端侧零成本兜底 + 分层配额管控**：
-     - **文本核验与「拾光」对话（`DeepSeek-V4.1-Flash` 主 + `MiniCPM-V-4.7` 热备）**：基于实验 B 实测单次全链路平均 **5,266 Tokens**，开启上下文前缀缓存后边际成本 **< ¥0.005 / 次**；Pro 户每月 100 次核验 + 日常对话算力仅约 **¥0.60–0.90**；
-     - **多模态视觉观察（ModelBest `MiniCPM-V-4.7-35B-A3B` 主 + `Qwen3-VL-8B` 备）与云/端语音转写（SenseVoiceSmall + Whisper）**：仅对用户主动触发的 1280px 单张观察图计费（约 **¥0.0015 / 次**），语音默认 `FunAudioLLM/SenseVoiceSmall` 免费/低费并发池且支持端侧 `Whisper-Tiny` 零成本转写；
-     - **明信片生图（MiniMax-H3-Image）与 Resend OTP 邮件**：采用强配额限流防刷，免费体验含轻量限额，Pro 会员定额月含 **20 张**意象明信片生成（按单张 ~¥0.06–0.08 计约 **¥1.20–1.60 / 月上限**），Resend OTP 在基础免费额度内边际近零；
+     - **文本核验与「拾光」对话（`DeepSeek-V4.1-Flash` 主 + `deepseek-v4.1-flash-1214` 跨平台热备）**：基于实验 B 实测单次全链路平均 **5,266 Tokens**，开启上下文前缀缓存后边际成本 **< ¥0.005 / 次**；Pro 户每月 100 次核验 + 日常对话算力仅约 **¥0.60–0.90**；
+     - **多模态视觉观察（`Qwen3.8-Max` 主 + ModelBest `MiniCPM-V-4.7-35B-A3B` 备）与云/端语音转写（SenseVoiceSmall + Whisper）**：仅对用户主动触发的 1280px 单张观察图计费（约 **¥0.0015 / 次**），语音默认 `FunAudioLLM/SenseVoiceSmall` 免费/低费并发池且支持端侧 `Whisper-Tiny` 零成本转写；
+     - **明信片生图（`MiniMax-H3-Image-Highspeed` 主 + `MiniMax-H3-Image` 备）与 Resend OTP 邮件**：采用强配额限流防刷，免费体验含轻量限额，Pro 会员定额月含 **20 张**意象明信片生成（按单张 ~¥0.06–0.08 计约 **¥1.20–1.60 / 月上限**），Resend OTP 在基础免费额度内边际近零；
      - **伴写纯音乐音频流（15.1 MB / 6 首）**：Nginx 为 `/assets/audio/` 开启 `expires 1y; Cache-Control: public, immutable` 浏览器强缓存，用户仅首次播放某首曲目按需 `Range` 拉取一次（单首 `0.8–3.6 MB`，后续复听 `0` 回源流量），配合无库内原图/无 Redis 的极简 PostgreSQL 存储（单户月增量存储 < ¥0.05），综合全模态上限核算下 **¥12–18 / 月** Pro 订阅仍可稳定实现 **75%–82%** 健康毛利率。
    - **开放生态扩展（MCP + 机构私有定制）**：通过 `@modelcontextprotocol/sdk` 开放标准 MCP 工具供桌面 AI 助手（Claude Desktop / Cursor）在授权下检索核验本地记忆，远期面向高校心理健康中心、青年成长档案与数字人文口述史社群提供定制部署主题包。
 
