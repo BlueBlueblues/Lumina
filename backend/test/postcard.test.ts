@@ -141,6 +141,47 @@ describe("generatePostcardImage", () => {
     expect(out.imageDataUrl).toBe(
       `data:image/jpeg;base64,${Buffer.from(fakeBytes).toString("base64")}`,
     );
+
+    const fbFetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "bad gateway" } }), { status: 502 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ data: [{ url: "https://cdn.minimaxi.com/mock/fb.jpg" }] }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(fakeBytes, { status: 200, headers: { "content-type": "image/jpeg" } }),
+      );
+    vi.stubGlobal("fetch", fbFetch);
+
+    const fbOut = await generatePostcardImage(
+      {
+        type: "minimal",
+        focal_motifs_en: "Quiet warm teacup by a misty window sill",
+        palette_en: "Background: Warm Off-White (#FAF8F0); Primary: Slate Teal (#5B8A8A)",
+      },
+      {
+        IMAGE_PROVIDER: "minimax",
+        IMAGE_BASE_URL: "https://maas-api.antdigital.com/v1",
+        IMAGE_API_KEY: "primary-key",
+        IMAGE_MODEL: "minimax-h3-image-highspeed",
+        IMAGE_AREA: "1K",
+        IMAGE_FALLBACK_BASE_URL: "https://api.minimaxi.com/v1",
+        IMAGE_FALLBACK_API_KEY: "fallback-key",
+        IMAGE_FALLBACK_MODEL: "MiniMax-H3-Image",
+      },
+    );
+    expect(fbFetch).toHaveBeenCalledTimes(3);
+    expect(fbFetch.mock.calls[0]?.[0]).toBe("https://maas-api.antdigital.com/v1/images/generations");
+    expect(JSON.parse(String(fbFetch.mock.calls[0]?.[1]?.body ?? "{}")).model).toBe("minimax-h3-image-highspeed");
+    expect(fbFetch.mock.calls[1]?.[0]).toBe("https://api.minimaxi.com/v1/images/generations");
+    expect(JSON.parse(String(fbFetch.mock.calls[1]?.[1]?.body ?? "{}")).model).toBe("MiniMax-H3-Image");
+    expect(fbOut.model).toBe("MiniMax-H3-Image");
+    expect(fbOut.imageDataUrl).toBe(
+      `data:image/jpeg;base64,${Buffer.from(fakeBytes).toString("base64")}`,
+    );
   });
 
   it("dispatches image-01 to /image_generation and validates base_resp.status_code", async () => {

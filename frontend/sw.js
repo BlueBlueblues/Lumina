@@ -28,7 +28,7 @@ const CORE_SHELL = [
   "/assets/980350bce2bf987e5f82.css",
   "/assets/a7effa131fc518543e70.woff2",
   "/assets/af339bbf39460379bb93.css",
-  "/assets/af751d4c956b679eafd2.js?v=20261219-v200",
+  "/assets/af751d4c956b679eafd2.js?v=20261220-v200",
   "/assets/audio/rain.mp3",
   "/assets/audio/stream.mp3",
   "/assets/b52695080b41c10c8881.webp",

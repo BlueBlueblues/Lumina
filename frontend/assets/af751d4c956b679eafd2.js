@@ -3772,13 +3772,15 @@
     if (!raw) return fallback || '';
     const short = raw.includes('/') ? raw.split('/').pop() : raw;
     return short
-      .replace('DeepSeek-V4.1-Flash', 'DeepSeek V4.1 Flash')
+      .replace(/^deepseek-v4\.1-flash(?:-1214)?$/i, 'DeepSeek V4.1 Flash')
       .replace('MiniCPM-V-4.7-35B-A3B', 'MiniCPM-V 4.7')
+      .replace(/^qwen3\.8-max$/i, 'Qwen3.8 Max')
+      .replace(/^qwen4-max$/i, 'Qwen4 Max')
       .replace('Qwen3-VL-8B-Instruct', 'Qwen3-VL 8B')
       .replace('SenseVoiceSmall', 'SenseVoice 语音')
       .replace('speech-2.6-turbo', 'MiniMax 语音合成')
       .replace('CosyVoice2-0.5B', 'CosyVoice2')
-      .replace('MiniMax-H3-Image', 'MiniMax 水彩意象');
+      .replace(/^minimax-h3-image(?:-highspeed)?$/i, 'MiniMax 水彩意象');
   }
   async function refreshLiveStatusMeta() {
     const box = document.getElementById('statusLiveMeta');

@@ -13,6 +13,9 @@ describe("DeepSeekProvider thinking override & hot-standby failover", () => {
     expect(thinkingOverride("https://api.deepseek.com", true)).toEqual({
       thinking: { type: "disabled" },
     });
+    expect(thinkingOverride("https://maas-api.antdigital.com/v1", true)).toEqual({
+      thinking: { type: "disabled" },
+    });
     expect(thinkingOverride("https://api.modelbest.cn/v1", true)).toEqual({});
     expect(thinkingOverride("https://api.siliconflow.cn/v1", false)).toEqual({});
   });

@@ -42,8 +42,14 @@ const envSchema = z.object({
   IMAGE_PROVIDER: z.enum(["minimax", "disabled"]).default("minimax"),
   IMAGE_BASE_URL: z.string().url().default("https://api.minimaxi.com/v1"),
   IMAGE_API_KEY: optionalString,
-  IMAGE_MODEL: z.enum(["image-01", "MiniMax-H3-Image"]).default("image-01"),
+  IMAGE_MODEL: z.enum(["image-01", "MiniMax-H3-Image", "minimax-h3-image-highspeed"]).default("image-01"),
   IMAGE_AREA: z.enum(["1K", "2K", "4K"]).default("1K"),
+  IMAGE_FALLBACK_BASE_URL: optionalString,
+  IMAGE_FALLBACK_API_KEY: optionalString,
+  IMAGE_FALLBACK_MODEL: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.enum(["image-01", "MiniMax-H3-Image", "minimax-h3-image-highspeed"]).optional(),
+  ),
   IMAGE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(6),
   IMAGE_DAILY_LIMIT: z.coerce.number().int().min(1).default(80),
 

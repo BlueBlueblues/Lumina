@@ -16,12 +16,17 @@ import {
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+export type ImageModelName = "image-01" | "MiniMax-H3-Image" | "minimax-h3-image-highspeed";
+
 export interface ImageRuntimeConfig {
   IMAGE_PROVIDER: "minimax" | "disabled";
   IMAGE_BASE_URL: string;
   IMAGE_API_KEY?: string;
-  IMAGE_MODEL: "image-01" | "MiniMax-H3-Image";
+  IMAGE_MODEL: ImageModelName;
   IMAGE_AREA: "1K" | "2K" | "4K";
+  IMAGE_FALLBACK_BASE_URL?: string;
+  IMAGE_FALLBACK_API_KEY?: string;
+  IMAGE_FALLBACK_MODEL?: ImageModelName;
 }
 
 export function isImageConfigured(runtimeConfig: ImageRuntimeConfig = config): boolean {
@@ -84,55 +89,29 @@ function extractImageUrl(payload: unknown): string | null {
   return null;
 }
 
-export async function generatePostcardImage(
-  input: PostcardGenerateRequest,
-  runtimeConfig: ImageRuntimeConfig = config,
-): Promise<{
-  imageDataUrl: string;
-  model: "image-01" | "MiniMax-H3-Image";
-  elapsedMs: number;
-  promptChars: number;
-}> {
-  if (!isImageConfigured(runtimeConfig)) {
-    throw new AppError(
-      503,
-      "image_unavailable",
-      "生图服务未配置，本地日记与检索功能不受影响。",
-    );
-  }
-
-  const focalMotifs = sanitizeBannedVisualTriggers(input.focal_motifs_en);
-  const paletteEn = sanitizeBannedVisualTriggers(input.palette_en);
-  if (focalMotifs.length < 8 || paletteEn.length < 5) {
-    throw new AppError(
-      400,
-      "invalid_postcard_prompt",
-      "意象或配色参数过短，请补充后再试。",
-    );
-  }
-
-  const prompt = buildBaoyuMinimaxPrompt({
-    type: input.type,
-    focal_motifs_en: focalMotifs,
-    palette_en: paletteEn,
-  });
-
-  const startedAt = Date.now();
-  const baseUrl = runtimeConfig.IMAGE_BASE_URL.replace(/\/+$/, "");
+async function requestAndDownloadImage(
+  baseUrlRaw: string,
+  apiKey: string,
+  model: ImageModelName,
+  area: "1K" | "2K" | "4K",
+  prompt: string,
+  timeoutMs: number,
+): Promise<{ imageDataUrl: string; model: ImageModelName }> {
+  const baseUrl = baseUrlRaw.replace(/\/+$/, "");
   const headers = {
-    Authorization: `Bearer ${runtimeConfig.IMAGE_API_KEY}`,
+    Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
   };
 
   let upstreamUrl: string;
   let requestBody: Record<string, unknown>;
-  if (runtimeConfig.IMAGE_MODEL === "MiniMax-H3-Image") {
+  if (model === "MiniMax-H3-Image" || model === "minimax-h3-image-highspeed") {
     upstreamUrl = `${baseUrl}/images/generations`;
     requestBody = {
-      model: "MiniMax-H3-Image",
+      model,
       prompt,
       aspect_ratio: "4:3",
-      area: runtimeConfig.IMAGE_AREA,
+      area,
       response_format: "url",
     };
   } else {
@@ -147,14 +126,14 @@ export async function generatePostcardImage(
     };
   }
 
-  // Note: MiniMax-H3-Image is non-idempotent; never auto-retry on slow responses.
+  // Note: image generation is non-idempotent; never auto-retry on the same provider.
   let genRes: Response;
   try {
     genRes = await fetch(upstreamUrl, {
       method: "POST",
       headers,
       body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(95_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown error";
@@ -214,8 +193,83 @@ export async function generatePostcardImage(
   const base64 = Buffer.from(arrayBuffer).toString("base64");
   return {
     imageDataUrl: `data:${mime};base64,${base64}`,
-    model: runtimeConfig.IMAGE_MODEL,
-    elapsedMs: Date.now() - startedAt,
-    promptChars: prompt.length,
+    model,
   };
+}
+
+export async function generatePostcardImage(
+  input: PostcardGenerateRequest,
+  runtimeConfig: ImageRuntimeConfig = config,
+): Promise<{
+  imageDataUrl: string;
+  model: ImageModelName;
+  elapsedMs: number;
+  promptChars: number;
+}> {
+  if (!isImageConfigured(runtimeConfig)) {
+    throw new AppError(
+      503,
+      "image_unavailable",
+      "生图服务未配置，本地日记与检索功能不受影响。",
+    );
+  }
+
+  const focalMotifs = sanitizeBannedVisualTriggers(input.focal_motifs_en);
+  const paletteEn = sanitizeBannedVisualTriggers(input.palette_en);
+  if (focalMotifs.length < 8 || paletteEn.length < 5) {
+    throw new AppError(
+      400,
+      "invalid_postcard_prompt",
+      "意象或配色参数过短，请补充后再试。",
+    );
+  }
+
+  const prompt = buildBaoyuMinimaxPrompt({
+    type: input.type,
+    focal_motifs_en: focalMotifs,
+    palette_en: paletteEn,
+  });
+
+  const startedAt = Date.now();
+  const hasFallback = Boolean(
+    runtimeConfig.IMAGE_FALLBACK_BASE_URL && runtimeConfig.IMAGE_FALLBACK_API_KEY,
+  );
+  const primaryTimeoutMs = hasFallback ? 45_000 : 95_000;
+
+  try {
+    const out = await requestAndDownloadImage(
+      runtimeConfig.IMAGE_BASE_URL,
+      runtimeConfig.IMAGE_API_KEY!,
+      runtimeConfig.IMAGE_MODEL,
+      runtimeConfig.IMAGE_AREA,
+      prompt,
+      primaryTimeoutMs,
+    );
+    return {
+      ...out,
+      elapsedMs: Date.now() - startedAt,
+      promptChars: prompt.length,
+    };
+  } catch (err) {
+    if (!(err instanceof AppError) || err.statusCode !== 502 || !hasFallback) {
+      throw err;
+    }
+    const fallbackModel: ImageModelName = runtimeConfig.IMAGE_FALLBACK_MODEL ?? "MiniMax-H3-Image";
+    console.warn(
+      `[postcard] primary model ${runtimeConfig.IMAGE_MODEL} failed (${err.message}), failing over to ${fallbackModel}`,
+    );
+    const out = await requestAndDownloadImage(
+      runtimeConfig.IMAGE_FALLBACK_BASE_URL!,
+      runtimeConfig.IMAGE_FALLBACK_API_KEY!,
+      fallbackModel,
+      runtimeConfig.IMAGE_AREA,
+      prompt,
+      95_000,
+    );
+    return {
+      ...out,
+      elapsedMs: Date.now() - startedAt,
+      promptChars: prompt.length,
+    };
+  }
 }

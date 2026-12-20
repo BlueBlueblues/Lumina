@@ -24,7 +24,7 @@ export function thinkingOverride(
   if (lower.includes("siliconflow.cn")) {
     return { enable_thinking: false };
   }
-  if (lower.includes("bigmodel.cn") || lower.includes("api.deepseek.com")) {
+  if (lower.includes("bigmodel.cn") || lower.includes("api.deepseek.com") || lower.includes("antdigital.com")) {
     return { thinking: { type: "disabled" } };
   }
   return {};
@@ -312,6 +312,32 @@ export class DeepSeekProvider {
     throw new AppError(502, "tool_provider_error", "模型工具调用失败，请稍后重试。");
   }
 
+  private async completeFallback(
+    messages: ChatCompletionMessageParam[],
+    options: CompletionOptions & { json?: boolean; useVision?: boolean },
+  ): Promise<string | null> {
+    const useDedicatedVision = Boolean(options.useVision && this.visionClient);
+    const fbClient = useDedicatedVision ? this.visionFallbackClient : this.fallbackClient;
+    if (!fbClient) return null;
+    const fbBaseUrl = useDedicatedVision
+      ? (config.VISION_FALLBACK_BASE_URL ?? config.DEEPSEEK_BASE_URL)
+      : (config.AI_FALLBACK_BASE_URL ?? config.DEEPSEEK_BASE_URL);
+    const fbModel = useDedicatedVision
+      ? (config.VISION_FALLBACK_MODEL ?? "MiniCPM-V-4.7-35B-A3B")
+      : (config.AI_FALLBACK_MODEL ?? config.DEEPSEEK_CHAT_MODEL);
+    console.warn(`[deepseek] schema mismatch on primary, failing over to fallback model ${fbModel}`);
+    const response = await fbClient.chat.completions.create({
+      model: fbModel,
+      messages,
+      temperature: options.temperature ?? config.AI_TEMPERATURE,
+      ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
+      ...(options.json ? { response_format: { type: "json_object" as const } } : {}),
+      ...thinkingOverride(fbBaseUrl),
+    });
+    const content = response.choices[0]?.message?.content;
+    return content?.trim() ? content : null;
+  }
+
   async json<S extends ZodTypeAny>(
     messages: TextMessage[],
     schema: S,
@@ -322,7 +348,14 @@ export class DeepSeekProvider {
       content: message.content,
     })) as ChatCompletionMessageParam[];
     const raw = await this.complete(sdkMessages, { ...options, json: true });
-    return parseJson(raw, schema);
+    try {
+      return parseJson(raw, schema);
+    } catch (err) {
+      if (!(err instanceof AppError) || !this.fallbackClient) throw err;
+      const fbRaw = await this.completeFallback(sdkMessages, { ...options, json: true });
+      if (!fbRaw) throw err;
+      return parseJson(fbRaw, schema);
+    }
   }
 
   async visionJson<S extends ZodTypeAny>(
@@ -350,7 +383,14 @@ export class DeepSeekProvider {
       json: true,
       useVision: true,
     });
-    return parseJson(raw, schema);
+    try {
+      return parseJson(raw, schema);
+    } catch (err) {
+      if (!(err instanceof AppError) || !this.visionFallbackClient) throw err;
+      const fbRaw = await this.completeFallback(messages, { ...options, json: true, useVision: true });
+      if (!fbRaw) throw err;
+      return parseJson(fbRaw, schema);
+    }
   }
 }
 
