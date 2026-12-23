@@ -66,7 +66,7 @@ const CORE_SHELL = [
   "/src/click-effect.js?v=20261206-bafx1",
   "/src/config.js",
   "/src/koi_interactive.css?v=20261207-v3",
-  "/src/koi_interactive.js?v=20261215-ux1",
+  "/src/koi_interactive.js?v=20261223-v200",
   "/src/liquid-glass-refract.js?v=20261216-v195",
   "/src/lumina-bridge.js?v=20261209-v18",
   "/src/lumina-icons.js",

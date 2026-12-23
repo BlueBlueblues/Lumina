@@ -741,11 +741,8 @@
     }
   }
 
-  function modalCovered() {
-    return document.body.classList.contains('has-open-modal') && !document.body.classList.contains('ag-gate-open');
-  }
   function reduced() {
-    return motion.matches || document.body.classList.contains('no-motion') || modalCovered();
+    return motion.matches || document.body.classList.contains('no-motion');
   }
 
   function frame(now) {
@@ -758,9 +755,8 @@
   function sync() {
     const scr = document.body.dataset.screen;
     const active = Boolean(scr && scr !== 'cover');
-    const bgStill = scr !== 'home' && !document.body.classList.contains('ag-gate-open');
     canvas.hidden = !active;
-    if (!active || document.hidden || reduced() || bgStill) {
+    if (!active || document.hidden || reduced()) {
       running = false;
       cancelAnimationFrame(frameId);
       drops.length = rainRipples.length = 0;
@@ -773,7 +769,7 @@
     }
     resize();
     if (!fishes.length) for (let i = 0; i < colors.length; i++) fishes.push(makeFish(i));
-    if (reduced() || bgStill) draw(0);
+    if (reduced()) draw(0);
     else if (!running) {
       running = true;
       lastTime = performance.now();
