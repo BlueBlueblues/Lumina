@@ -898,11 +898,11 @@ body.shiguang-open .pc-wrap {
   margin-block: 0 1em;
 }
 
-/* Automatic avoidance in elder large-text mode */
+/* Automatic avoidance in elder large-text mode: stay bottom-right compact so top-right menu button is never covered */
 body[data-screen="review"]:has(.er-workspace--large) .shiguang,
 .shiguang.sg-debug-large {
-  inset-block: max(10px, env(safe-area-inset-top)) auto;
-  inset-inline-end: max(10px, env(safe-area-inset-right));
+  inset-block: auto max(12px, env(safe-area-inset-bottom));
+  inset-inline-end: calc(12px + var(--lumina-pc-pill-w, 114px) + 10px);
 }
 
 body[data-screen="review"]:has(.er-workspace--large) .sg-badge,
@@ -948,6 +948,16 @@ body.no-motion .shiguang .sg-stage-zzz span {
   .shiguang {
     inset-inline-end: calc(12px + var(--lumina-pc-pill-w, 114px) + 10px);
     inset-block-end: max(12px, env(safe-area-inset-bottom));
+  }
+  .sg-badge {
+    padding: 3px;
+  }
+  .sg-badge-avatar {
+    width: 34px;
+    height: 34px;
+  }
+  .sg-badge-label {
+    display: none;
   }
   .sg-panel {
     top: auto;

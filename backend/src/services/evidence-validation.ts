@@ -38,19 +38,66 @@ export function validateEvidence(result: EvidenceResult, memories: EvidenceMemor
 }
 
 export function reconcileOralComparisons(comparisons: EvidenceResult["comparisons"]) {
+  // Pass 1 (record-level -> per-speaker): ensure any approved oral citation shown at record level
+  // is reflected in that speaker's comparison so the same screen never contradicts itself.
+  const additions: EvidenceResult["comparisons"] = [];
+  for (const item of comparisons) {
+    if (item.sourceField || item.status === "unknown" || !item.sources.length) continue;
+    const byOralField = new Map<string, EvidenceResult["comparisons"][number]["sources"]>();
+    for (const src of item.sources) {
+      if (!src.field.startsWith("oral:")) continue;
+      const list = byOralField.get(src.field) ?? [];
+      list.push(src);
+      byOralField.set(src.field, list);
+    }
+    for (const [oralField, fieldSources] of byOralField) {
+      const existing = comparisons.find(
+        (c) => c.memoryId === item.memoryId && c.clueId === item.clueId && c.sourceField === oralField,
+      );
+      if (existing) {
+        if (existing.status === "unknown" || !existing.sources.length) {
+          existing.status = item.status;
+          existing.sources = fieldSources;
+        }
+      } else {
+        additions.push({
+          memoryId: item.memoryId,
+          clueId: item.clueId,
+          sourceField: oralField,
+          status: item.status,
+          sources: fieldSources,
+        });
+      }
+    }
+  }
+  if (additions.length) comparisons.push(...additions);
+
+  // Pass 2 (per-speaker -> record-level): keep conflicting accounts separate as unknown at record level;
+  // promote agreed accounts into record level while aggregating matching-status oral quotes.
   const accounts = comparisons.filter((item) => item.sourceField && item.status !== "unknown");
   for (const item of comparisons) {
     if (item.sourceField) continue;
     const related = accounts.filter((account) => account.memoryId === item.memoryId && account.clueId === item.clueId);
-    const supporting = related.find((account) => account.status === "supported");
-    const conflicting = related.find((account) => account.status === "conflict");
-    if (supporting && conflicting) {
+    const supporting = related.filter((account) => account.status === "supported");
+    const conflicting = related.filter((account) => account.status === "conflict");
+    if (supporting.length && conflicting.length) {
       item.status = "unknown";
       item.sources = [];
-    } else if (item.status === "unknown" && (supporting || conflicting)) {
-      const account = (supporting ?? conflicting)!;
-      item.status = account.status;
-      item.sources = account.sources;
+    } else if (item.status === "unknown" && (supporting.length || conflicting.length)) {
+      const agreed = supporting.length ? supporting : conflicting;
+      const seen = new Set<string>();
+      const merged: EvidenceResult["comparisons"][number]["sources"] = [];
+      for (const acc of agreed) {
+        for (const s of acc.sources) {
+          const key = JSON.stringify([s.field, s.quote]);
+          if (!seen.has(key)) {
+            seen.add(key);
+            merged.push(s);
+          }
+        }
+      }
+      item.status = agreed[0]!.status;
+      item.sources = merged;
     }
   }
 }

@@ -13,6 +13,11 @@ const CLOUD_ASR_TIMEOUT_MS = 12_000;
 
 function readAuthTokenQuick() {
   try {
+    const h = window.LuminaPassport?.getDeviceAuthHeader?.();
+    const tok = h?.["X-Lumina-Device-Token"];
+    if (tok && tok.length >= 20) return tok;
+  } catch {}
+  try {
     const demoTok = sessionStorage.getItem("lumina_demo_token");
     if (demoTok && demoTok.length >= 20) return demoTok;
   } catch {}
@@ -716,11 +721,13 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
         try {
           let cloudDone = false;
           if (canTryCloud) {
-            setStatus("云端高速识别中（SenseVoice）…", true);
+            setStatus("云端高速识别中（SenseVoice，不落盘）…", true);
             try {
+              const tel = (globalThis.__luminaSessionTelemetry = globalThis.__luminaSessionTelemetry || { cloudAsrCount: 0, localWhisperCount: 0 });
+              tel.cloudAsrCount += 1;
               const cloudOut = await transcribeWithCloudAsr(blob, { signal: activeAbort.signal });
               text = cloudOut.text || "";
-              engineLabel = "云端极速识别完成";
+              engineLabel = "云端无状态识别完成（不落盘）";
               cloudDone = true;
             } catch (cloudErr) {
               if (cloudErr?.name === "AbortError" && activeAbort.signal.aborted) {
@@ -737,6 +744,8 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
                 : "首次离线转写，正在准备端侧 Whisper 语音包…",
               true,
             );
+            const tel = (globalThis.__luminaSessionTelemetry = globalThis.__luminaSessionTelemetry || { cloudAsrCount: 0, localWhisperCount: 0 });
+            tel.localWhisperCount += 1;
             const pcm16k = await decodeBlobTo16kPcm(blob);
             text = await transcribePcmWithWhisper(pcm16k, (_pct, msg) => setStatus(msg, true), {
               signal: activeAbort.signal,
@@ -821,9 +830,9 @@ function createController({ button, target, statusEl, defaultLabel, onResult }) 
 export function initVoiceInput() {
   if (typeof document === "undefined") return;
   const ctrls = [
-    createController({ button: document.getElementById("tVoiceBtn"), target: document.getElementById("tNote"), statusEl: document.getElementById("tVoiceStatus"), defaultLabel: "离线语音口述" }),
-    createController({ button: document.getElementById("tTalkVoiceBtn"), target: document.getElementById("tAnswer"), statusEl: document.getElementById("tTalkVoiceStatus"), defaultLabel: "离线语音接着说" }),
-    createController({ button: document.getElementById("pNoteVoiceBtn"), target: document.getElementById("note"), statusEl: document.getElementById("pNoteVoiceStatus"), defaultLabel: "离线语音说一句" }),
+    createController({ button: document.getElementById("tVoiceBtn"), target: document.getElementById("tNote"), statusEl: document.getElementById("tVoiceStatus"), defaultLabel: "语音口述" }),
+    createController({ button: document.getElementById("tTalkVoiceBtn"), target: document.getElementById("tAnswer"), statusEl: document.getElementById("tTalkVoiceStatus"), defaultLabel: "语音接着说" }),
+    createController({ button: document.getElementById("pNoteVoiceBtn"), target: document.getElementById("note"), statusEl: document.getElementById("pNoteVoiceStatus"), defaultLabel: "语音说一句" }),
     createController({ button: document.getElementById("pAnswerVoiceBtn"), target: document.getElementById("photoAnswer"), statusEl: document.getElementById("pAnswerVoiceStatus"), defaultLabel: "语音答一句" }),
     createController({ button: document.getElementById("pExtraVoiceBtn"), target: document.getElementById("extra"), statusEl: document.getElementById("pExtraVoiceStatus"), defaultLabel: "语音补充" }),
   ];

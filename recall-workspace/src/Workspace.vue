@@ -343,6 +343,19 @@ async function toggleOnnx() {
   }
 }
 
+function recallAuthHeaders(): Record<string, string> {
+  try {
+    const helper = (window as unknown as { LuminaPassport?: { getDeviceAuthHeader?: () => Record<string, string> } }).LuminaPassport;
+    const h = helper?.getDeviceAuthHeader?.();
+    if (h && h["X-Lumina-Device-Token"]) return { "X-Lumina-Device-Token": h["X-Lumina-Device-Token"] };
+  } catch {}
+  try {
+    const demoTok = sessionStorage.getItem("lumina_demo_token");
+    if (demoTok && demoTok.length >= 20) return { "X-Lumina-Device-Token": demoTok };
+  } catch {}
+  return {};
+}
+
 async function post(path: string, body: unknown, signal: AbortSignal): Promise<Step> {
   const payload = JSON.stringify(body);
   const bytes = new TextEncoder().encode(payload).length;
@@ -357,7 +370,7 @@ async function post(path: string, body: unknown, signal: AbortSignal): Promise<S
     if (timeout.signal.aborted) throw new DOMException("Aborted", "AbortError");
     telemetry.value.cloudPayloadBytes += bytes;
     companionCloud("think");
-    const response = await fetch(`/api/recall/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, signal: timeout.signal });
+    const response = await fetch(`/api/recall/${path}`, { method: "POST", headers: { "Content-Type": "application/json", ...recallAuthHeaders() }, body: payload, signal: timeout.signal });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error?.message || `请求失败（${response.status}）`);
     return data;

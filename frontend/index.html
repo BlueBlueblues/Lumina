@@ -31,7 +31,7 @@
 <meta property="og:title" content="光影志 · 本地优先的多模态可核验个人记忆系统">
 
 
-<meta property="og:description" content="拍照、标心情、离线语音或家庭口述留存原话；循着模糊线索找回并逐字核验旧时光。">
+<meta property="og:description" content="拍照、标心情、语音口述或家庭口述留存原话；循着模糊线索找回并逐字核验旧时光。">
 
 
 <meta property="og:image" content="https://shiyulab.xyz/assets/633ec9112ae35c051bd7.jpg">
@@ -75,16 +75,16 @@
 <link rel="stylesheet" id="koi-interactive-style" href="./src/koi_interactive.css?v=20261207-v3">
 
 <!-- button-ui start -->
-<link rel="stylesheet" href="./src/button-ui.css?v=20261218-v199">
+<link rel="stylesheet" href="./src/button-ui.css?v=20261225-v203">
 <link rel="stylesheet" href="/assets/8edcdaed3278abeff9f3.css">
 <link rel="stylesheet" href="/assets/af339bbf39460379bb93.css">
-<link rel="stylesheet" href="./recall-assets/style.css?v=20261218-v199">
+<link rel="stylesheet" href="./recall-assets/style.css?v=20261225-v201">
 <link rel="stylesheet" href="./src/click-effect.css?v=20261206-bafx1">
 <link rel="stylesheet" href="./src/archive-polish.css?v=20261207-v4">
-<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261216-v193">
+<link rel="stylesheet" href="./src/shiguang-companion.css?v=20261225-v201">
 <link rel="stylesheet" href="./src/postcard-ui.css?v=20261209-v18">
 <link rel="stylesheet" href="./src/poolside-capsule.css?v=20261218-v199">
-<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261220-v200">
+<link rel="preload" as="script" href="/assets/af751d4c956b679eafd2.js?v=20261225-v203">
 <link rel="modulepreload" href="./src/sync/passport-ui.js?v=20261218-v199">
 <style id="lumina-critical-dock">:where(.shiguang){position:fixed;z-index:80;inset-inline-end:calc(max(16px,env(safe-area-inset-right)) + var(--lumina-pc-pill-w,138px) + 10px);inset-block-end:max(15px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}:where(.shiguang .sg-panel:not([hidden])){width:min(388px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 86px));overflow:auto;background:rgba(250,248,242,0.96);border-radius:22px;padding:12px}body[data-screen="cover"] .shiguang,.shiguang [hidden]{display:none!important}</style>
 </head>
@@ -2732,10 +2732,10 @@
         <h2>说几句或写几句</h2>
 
 
-        <p>支持本机离线语音口述，或打字聊几句</p>
+        <p>支持语音口述（联网高速转写、断网自动切本机 Whisper）或打字聊几句</p>
 
 
-        <span class="voiceEntryTag"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 语音转字 · 离线 Whisper 音频不上传</span>
+        <span class="voiceEntryTag"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 语音转字 · 联网不落盘 · 断网本机 Whisper</span>
 
 
         <span class="letterPad" aria-hidden="true"><span class="hintLine">今天怎么样？想到哪儿说到哪儿</span></span>
@@ -2749,7 +2749,7 @@
       <button class="entry entry--oral" type="button" data-start="oral">
         <h2>家庭口述卡</h2>
         <p>选一张老照片听长辈口述，保留每位家人的原话与日期</p>
-        <span class="voiceEntryTag"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 离线语音口述 · 支持多人并排对照</span>
+        <span class="voiceEntryTag"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 语音口述留原话 · 支持多人并排对照</span>
         <span class="go">开启一次口述 →</span>
       </button>
 
@@ -3520,7 +3520,7 @@
 
 
           <textarea id="note" rows="2" placeholder="比如：今天有点累，但还好"></textarea>
-          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pNoteVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>离线语音说一句</span></button><span class="voiceStatus" id="pNoteVoiceStatus" hidden></span></div>
+          <div class="pVoiceRow"><button class="btn ghost voiceBtn voiceBtn--sm" id="pNoteVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>语音说一句</span></button><span class="voiceStatus" id="pNoteVoiceStatus" hidden></span></div>
 
 
         </details>
@@ -3696,7 +3696,7 @@
       </div>
       <textarea id="tNote" rows="5" placeholder="今天怎么样？想到哪儿说到哪儿"></textarea>
       <div class="tActions">
-        <button class="btn ghost voiceBtn" id="tVoiceBtn" type="button" aria-pressed="false">离线语音口述</button>
+        <button class="btn ghost voiceBtn" id="tVoiceBtn" type="button" aria-pressed="false">语音口述</button>
         <button class="btn" id="tSend" type="button">AI 伴写整理</button>
         <button class="btn primary" id="tDirectSave" type="button">直接留下来</button>
       </div>
@@ -3723,7 +3723,7 @@
 
 
         <div class="tActions">
-          <button class="btn ghost voiceBtn" id="tTalkVoiceBtn" type="button" aria-pressed="false">离线语音接着说</button>
+          <button class="btn ghost voiceBtn" id="tTalkVoiceBtn" type="button" aria-pressed="false">语音接着说</button>
           <button class="btn" id="tTalkDirectSave" type="button">直接存原话</button>
           <button class="btn ghost" id="tIntegrate" type="button">整理成一段</button>
           <button class="btn primary" id="tSendAnswer" type="button">接着说</button>
@@ -3842,7 +3842,7 @@
         <div class="oralVerbatimBox">
           <div class="oralVerbatimHead">
             <label for="oralNote">讲述者原话（保存前请讲述者核对一遍）</label>
-            <button class="btn ghost sm voiceBtn" id="oralVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>离线语音口述</span></button>
+            <button class="btn ghost sm voiceBtn" id="oralVoiceBtn" type="button" aria-pressed="false"><svg class="lm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span>语音口述</span></button>
           </div>
           <textarea id="oralNote" rows="4" maxlength="2000" placeholder="可直接语音口述后在这里轻点改错别字，尽量保留讲述者的原汁原味…"></textarea>
           <div class="voiceStatus" id="oralVoiceStatus" hidden></div>
@@ -3907,7 +3907,7 @@
     <div class="guideGrid">
       <section class="guideCard">
         <h3><span class="guideNum">01</span> 记下今天（3 种方式）</h3>
-        <p>点「先拍一张」留住画面与心情；点「说几句或写几句」可打字或离线语音口述（音频不上传）；点「家庭口述卡」围绕老照片记录多位家人的原话与日期，并在详情页并排对照。</p>
+        <p>点「先拍一张」留住画面与心情；点「说几句或写几句」可打字或语音口述（联网走无状态高速转写不落盘，断网或本机模式自动切端侧 Whisper 0 上传）；点「家庭口述卡」围绕老照片记录多位家人的原话与日期，并在详情页并排对照。</p>
       </section>
       <section class="guideCard">
         <h3><span class="guideNum">02</span> 找回旧事（2 种找法）</h3>
@@ -3919,7 +3919,7 @@
       </section>
       <section class="guideCard">
         <h3><span class="guideNum">04</span> 隐私边界与数据备份</h3>
-        <p>照片原图、离线语音和记录默认仅存本机 IndexedDB；可随时在菜单里导出/恢复 JSON 备份；可选开启端到端加密（E2EE）云同步，或在「MCP 授权与离线自检」里核验断网状态与只读权限。</p>
+        <p>照片原图与记录默认仅存本机 IndexedDB，断网或本机模式下语音亦在浏览器端侧离线转写；可随时在菜单里导出/恢复 JSON 备份；可选开启端到端加密（E2EE）云同步，或在「MCP 授权与离线自检」里核验断网状态与只读权限。</p>
       </section>
     </div>
 
@@ -3966,7 +3966,7 @@
       <li><span>多端云同步</span><b class="ok">按需开启</b><em>仅同步加密文字与口述记录，原始照片始终留在本机</em></li>
 
 
-      <li class="off"><span>照片与录音</span><b class="na">仅留本机</b><em>高清原图与离线语音仅保存在本机浏览器，不上传服务器</em></li>
+      <li class="off"><span>照片与语音</span><b class="na">原图留本机</b><em>高清原图仅留本机；语音联网走无状态高速转写（不落盘），断网或本机模式自动切端侧 Whisper（0 上传）</em></li>
 
 
     </ul>
@@ -4239,7 +4239,7 @@
 
 
 <script src="./src/mood-wheel.js?v=20261207-v4"></script>
-<script src="/assets/af751d4c956b679eafd2.js?v=20261220-v200"></script>
+<script src="/assets/af751d4c956b679eafd2.js?v=20261225-v203"></script>
 
 
 <script id="scene-data" type="application/json">{"record":{"img":"/assets/2bfacad019b0f4b46ea4.webp","depth":"/assets/01a1e93f93044eb83edf.webp","w":1920,"h":1200},"review":{"img":"/assets/61c3b278b906b3758b09.webp","depth":"/assets/4c08446ae4f1b7a88cd6.webp","w":1920,"h":1200},"archive":{"img":"/assets/2f1ba213bd48c9aac4e7.webp","depth":"/assets/b52695080b41c10c8881.webp","w":1920,"h":1200}}</script>
@@ -4266,7 +4266,7 @@
 
 
 
-<script type="module" src="./recall-assets/workspace.js?v=20261218-v199"></script>
+<script type="module" src="./recall-assets/workspace.js?v=20261225-v201"></script>
 
 
 <script src="./src/koi_interactive.js?v=20261223-v200"></script>
@@ -4295,7 +4295,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
 <script type="module" src="./src/lumina-icons.js?v=20261209-v17"></script>
 
 <script type="module" src="./src/sync/passport-ui.js?v=20261218-v199"></script>
-<script type="module" src="./src/shiguang-companion.js?v=20261218-v199"></script>
+<script type="module" src="./src/shiguang-companion.js?v=20261225-v202"></script>
 <script defer src="./src/button-ui.js?v=20261215-ux1"></script>
 <script defer src="./src/liquid-glass-refract.js?v=20261216-v195"></script>
 
@@ -4317,8 +4317,8 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localh
       return p;
     };
   };
-  const loadMcp = lazyImport("./src/mcp-privacy-panel.js?v=20261219-v200");
-  const loadVoice = lazyImport("./src/voice-input.js?v=20261209-v18");
+  const loadMcp = lazyImport("./src/mcp-privacy-panel.js?v=20261225-v202");
+  const loadVoice = lazyImport("./src/voice-input.js?v=20261225-v203");
   const loadPost = lazyImport("./src/postcard-ui.js?v=20261218-v199");
   const loadTts = lazyImport("./src/tts-player.js?v=20261214-tts1");
   const loadAllIdle = () => { void loadMcp(); void loadVoice(); void loadPost(); void loadTts(); };

@@ -2,14 +2,16 @@ import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 
 import type { PoolClient } from "pg";
 import { config } from "../config.js";
 import { maskEmail, normalizeEmail, sendOtpEmail } from "./email.service.js";
-import { getPool } from "../database/connection.js";
+import { getPool, isDatabaseConfigured } from "../database/connection.js";
 import { AppError } from "../lib/errors.js";
 import {
+  createSignedDemoToken,
   hashSecret,
   normalizeCode,
   randomPairingCode,
   randomRecoveryCode,
   randomToken,
+  verifySignedDemoToken,
 } from "../lib/tokens.js";
 import type { MemorySync } from "../schemas/memory.schema.js";
 import type {
@@ -1148,10 +1150,44 @@ export function createDemoSession(): {
 } {
   return {
     mode: "demo",
-    demoToken: `lumina_demo_${randomBytes(20).toString("hex")}`,
+    demoToken: createSignedDemoToken(),
     username: "lumina_demo",
     displayName: "评审演示账号",
   };
+}
+
+const TOKEN_TIER_CACHE_MAX = 2000;
+const tokenTierCache = new Map<string, { valid: boolean; expiresAt: number }>();
+
+export async function verifyPassportTierToken(token: string): Promise<boolean> {
+  const clean = String(token || "").trim();
+  if (clean.length < 20 || clean.length > 200) return false;
+  if (clean.startsWith("lumina_demo_")) {
+    return verifySignedDemoToken(clean);
+  }
+  if (!isDatabaseConfigured()) return false;
+  const key = hashSecret(clean);
+  const now = Date.now();
+  const cached = tokenTierCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.valid;
+  }
+  let valid = false;
+  try {
+    const res = await getPool().query(
+      "SELECT 1 FROM sync_devices WHERE token_hash = $1 AND revoked_at IS NULL LIMIT 1",
+      [key],
+    );
+    valid = Boolean(res.rows[0]);
+  } catch {
+    return false;
+  }
+  if (tokenTierCache.size >= TOKEN_TIER_CACHE_MAX) {
+    const oldest = tokenTierCache.keys().next().value;
+    if (oldest !== undefined) tokenTierCache.delete(oldest);
+  }
+  tokenTierCache.set(key, { valid, expiresAt: now + (valid ? 60_000 : 15_000) });
+  return valid;
 }
 
 export async function getShiguangState(auth: DeviceAuth): Promise<{

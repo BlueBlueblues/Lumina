@@ -30,7 +30,18 @@
   const actualCalls = [];
   let activeRequestController = new AbortController();
   const nativeFetch = global.fetch.bind(global);
-  async function trackedFetch(url, options) { const entry={endpoint:String(url),startedAt:Date.now(),status:null}; actualCalls.push(entry); try { const response=await nativeFetch(url,{...options,signal:options?.signal || activeRequestController.signal}); entry.status=response.status; return response; } catch(e) { entry.status='network_error'; throw e; } }
+  function readActiveDeviceHeaders() {
+    try {
+      const h = window.LuminaPassport?.getDeviceAuthHeader?.();
+      if (h && h['X-Lumina-Device-Token']) return { 'X-Lumina-Device-Token': h['X-Lumina-Device-Token'] };
+    } catch (e) {}
+    try {
+      const demoTok = sessionStorage.getItem('lumina_demo_token');
+      if (demoTok && demoTok.length >= 20) return { 'X-Lumina-Device-Token': demoTok };
+    } catch (e) {}
+    return {};
+  }
+  async function trackedFetch(url, options) { const entry={endpoint:String(url),startedAt:Date.now(),status:null}; actualCalls.push(entry); const authHeaders=readActiveDeviceHeaders(); const mergedHeaders={...authHeaders,...(options?.headers||{})}; try { const response=await nativeFetch(url,{...options,headers:mergedHeaders,signal:options?.signal || activeRequestController.signal}); entry.status=response.status; return response; } catch(e) { entry.status='network_error'; throw e; } }
   const cfg = {
     mode: 'http',                    // 接入真实后端
     endpoint: apiBase + '/api/lumina',
@@ -1188,7 +1199,7 @@
     const vInput = $('#oralNote');
     const vStat = $('#oralVoiceStatus');
     if (vBtn && vInput && window.LuminaVoice?.bind) {
-      window.LuminaVoice.bind({ button: vBtn, target: vInput, statusEl: vStat, defaultLabel: '🎙 离线语音口述' });
+      window.LuminaVoice.bind({ button: vBtn, target: vInput, statusEl: vStat, defaultLabel: '🎙 语音口述' });
     }
     setTimeout(() => { $('#oralNote')?.focus(); }, 80);
   }
@@ -1452,7 +1463,11 @@
     T.integrated = typeof out === 'string' ? out : (out && out.text) || tUserText();
     const rawUserText = tUserText().trim();
     const sameAsOrig = Boolean(rawUserText && T.integrated.trim() === rawUserText);
-    if ($('#tCardIntegrated')) $('#tCardIntegrated').hidden = sameAsOrig;
+    if ($('#tCardIntegrated')) {
+      $('#tCardIntegrated').hidden = false;
+      const cardCh = $('#tCardIntegrated .ch');
+      if (cardCh) cardCh.textContent = sameAsOrig ? '它整理的一段（原话已足够连贯，未做多余删改）' : '它整理的一段';
+    }
     $('#tIntegrated').textContent = T.integrated;
     $('#tSave').disabled = false;
     setTextPick('original');
@@ -1724,9 +1739,9 @@
       const ul = $('#factsList');
       ul.innerHTML = '';
       const items = []
-        .concat(['场景：' + facts.scene])
-        .concat(['光线：' + facts.light])
-        .concat(['时间：' + facts.time])
+        .concat(String(facts.scene || '').trim() ? ['场景：' + String(facts.scene).trim()] : [])
+        .concat(String(facts.light || '').trim() ? ['光线：' + String(facts.light).trim()] : [])
+        .concat(String(facts.time || '').trim() ? ['时间：' + String(facts.time).trim()] : [])
         .concat((facts.subjects || []).map((s) => '主体：' + s))
         .concat((facts.absence || []).map((s) => '没有：' + s));
       for (const it of items) {
@@ -2937,7 +2952,7 @@
       '</div>' +
       '<div class="oralChipRow" id="detailOralSpeakers" role="group" aria-label="补充讲述人"></div>' +
       '<div class="oralVerbatimHead"><label for="detailOralText">家人各自原话（直接口述或打字，绝不覆盖前一位讲述）</label>' +
-      '<button class="btn ghost sm voiceBtn" id="detailOralVoiceBtn" type="button" aria-pressed="false">🎙 离线语音补充</button></div>' +
+      '<button class="btn ghost sm voiceBtn" id="detailOralVoiceBtn" type="button" aria-pressed="false">🎙 语音补充</button></div>' +
       '<textarea class="detailEditTextarea" id="detailOralText" maxlength="2000" placeholder="例如：我记得那天是爸爸拿相机拍的，没下雨，你在石凳边上笑得很开心…"></textarea>' +
       '<div class="voiceStatus" id="detailOralVoiceStatus" hidden></div>' +
       '<div class="detailEditRow"><button class="btn ghost sm" type="button" id="detailOralCancel">取消</button><button class="btn primary sm" type="button" id="detailOralSave">保存这位家人的原话</button></div>' +
@@ -2989,7 +3004,7 @@
           const ovBtn = $('#detailOralVoiceBtn');
           const ovStat = $('#detailOralVoiceStatus');
           if (ovBtn && addOralInput && window.LuminaVoice?.bind) {
-            window.LuminaVoice.bind({ button: ovBtn, target: addOralInput, statusEl: ovStat, defaultLabel: '🎙 离线语音补充' });
+            window.LuminaVoice.bind({ button: ovBtn, target: addOralInput, statusEl: ovStat, defaultLabel: '🎙 语音补充' });
           }
           addOralInput?.focus();
         }
@@ -3806,13 +3821,18 @@
     try {
       const headers = {};
       try {
-        const demoTok = sessionStorage.getItem('lumina_demo_token');
-        if (demoTok && demoTok.length >= 20) headers['X-Lumina-Device-Token'] = demoTok;
+        const helperH = window.LuminaPassport?.getDeviceAuthHeader?.();
+        if (helperH && helperH['X-Lumina-Device-Token']) {
+          headers['X-Lumina-Device-Token'] = helperH['X-Lumina-Device-Token'];
+        } else {
+          const demoTok = sessionStorage.getItem('lumina_demo_token');
+          if (demoTok && demoTok.length >= 20) headers['X-Lumina-Device-Token'] = demoTok;
+        }
       } catch (e) {}
       const res = await fetch('/api/health', { headers, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
       if (!res.ok) throw new Error('status_' + res.status);
       const h = await res.json();
-      const isPassport = Boolean(h.currentTier === 'passport' || detectLocalTier());
+      const isPassport = h.currentTier === 'passport';
       const tierLabel = isPassport ? '通行证 / 演示模式（30 次/分钟）' : '游客体验模式（15 次/分钟 · 80 次/日）';
       const m = h.models || {};
       const badge = (ok) => ok ? '<i class="stChip ok">正常连接</i>' : '<i class="stChip off">本机兜底</i>';

@@ -219,11 +219,17 @@ export function classifyIntent(query, { activeMemoryId = null, records = [] } = 
   ) {
     return "chat";
   }
+  if (
+    /(?:给我|写|送我|来|想)(?:一句|一段|几句)?(?:简短的?)?(?:寄语|短句|祝福|鼓励|暖心话|书签|文案)/.test(q) &&
+    !/找|查|核对|原文|哪天|何时|什么时候|谁拍|谁写|口述|外婆|爷爷|奶奶|妈妈|爸爸/.test(q)
+  ) {
+    return "chat";
+  }
   if (/找|查|核对|原文|记得|哪天|何时|什么时候|谁拍|谁写|和谁|跟谁|在哪|去了|吃了|吃啥|晚饭|午饭|早饭|喝了|买了|做了|干了|写了|记了|记下|说过|写过|记过|刚才|刚刚|昨晚|昨天|前天|上次|雨|竹篮|照片|口述|老房子|桂花|外婆|爷爷|妈妈|小林/.test(q)) {
     return "memory_verify";
   }
   if (Array.isArray(records) && records.length && /[?？吗呢啥什么哪谁几]/.test(q)) {
-    const probe = localSearchMemories(records.map(toEvidenceMemory), q, { limit: 1 });
+    const probe = searchLocalMemories(records.map(toEvidenceMemory), { query: q, limit: 1 });
     if (probe.matches.length && probe.matches[0].score >= 2) {
       return "memory_verify";
     }

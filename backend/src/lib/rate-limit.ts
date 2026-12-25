@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { verifyPassportTierToken } from "../services/sync.service.js";
 
 interface SlidingBucket {
   timestamps: number[];
@@ -9,6 +10,7 @@ export interface TieredRateLimitOptions {
   guestPerMinute?: number;
   guestDailyPerIp?: number;
   passportPerMinute?: number;
+  verifyToken?: (token: string) => Promise<boolean> | boolean;
 }
 
 export type RequestWithTier = FastifyRequest & { luminaTier?: "passport" | "guest" };
@@ -58,7 +60,9 @@ export function createRateLimiter(
       guestDailyCounts.clear();
     }
 
-    const token = extractDeviceToken(request);
+    const rawToken = extractDeviceToken(request);
+    const verifier = tierOptions?.verifyToken ?? verifyPassportTierToken;
+    const token = rawToken && (await verifier(rawToken)) ? rawToken : null;
     const tier: "passport" | "guest" = token ? "passport" : "guest";
     (request as RequestWithTier).luminaTier = tier;
     reply.header("X-Lumina-Tier", tier);

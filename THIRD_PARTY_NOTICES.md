@@ -76,9 +76,12 @@
   - `calcom/cal.diy` inline password visibility eye toggle SVG (`MIT License`, https://github.com/calcom/cal.diy)
   - `supabase/supabase` quiet editorial auth hierarchy (`Apache-2.0 License`, https://github.com/supabase/supabase)
   - Adapted directly into `frontend/src/sync/passport-ui.js`.
-- **Server-Proxied Cloud ASR & Vision Model Routing**:
-  - Speech Recognition (`POST /api/lumina/asr/transcribe`): `FunAudioLLM/SenseVoiceSmall` via SiliconFlow OpenAI-compatible transcription API, with automatic client fallback to local `Xenova/whisper-tiny` Web Worker (`0` audio upload when offline or in local-only mode).
-  - Multimodal Photo Observation (`POST /api/lumina/observe`): `Qwen/Qwen3-VL-8B-Instruct` via configurable server-side `VISION_*` client routing, paired with Zhipu GLM chat/recall inference.
+- **Server-Proxied Cloud Multi-Model Specialist Routing (V2.0.0)**:
+  - Chat & Triple-Verification Agent: SiliconFlow `deepseek-ai/DeepSeek-V4.1-Flash` primary + Ant Digital MaaS `deepseek-v4.1-flash-1214` hot-standby fallback (OpenAI-compatible server-side routing).
+  - Multimodal Photo Observation (`POST /api/lumina/observe`): Ant Digital MaaS `qwen3.8-max` primary + ModelBest `MiniCPM-V-4.7-35B-A3B` fallback via configurable server-side `VISION_*` routing.
+  - Speech Recognition (`POST /api/lumina/asr/transcribe`): `FunAudioLLM/SenseVoiceSmall` stateless cloud transcription (not stored on disk), with automatic client fallback to local `Xenova/whisper-tiny` Web Worker (`0` audio upload when offline or in local-only mode).
+  - Text-to-Speech (`POST /api/lumina/tts`): MiniMax `speech-2.6-turbo` primary + SiliconFlow `FunAudioLLM/CosyVoice2-0.5B` fallback.
+  - Privacy-Redacted Watercolor Postcard (`POST /api/lumina/postcard`): Ant Digital MaaS `minimax-h3-image-highspeed` primary + official MiniMax `MiniMax-H3-Image` fallback.
 
 ### 8. Liquid-Glass Dual-Track Music & Ambient Player Patterns (V1.8b)
 - **Floating Capsule, Dual-Track Mixer & Liquid-Glass Morphology**:

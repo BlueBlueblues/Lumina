@@ -38,6 +38,7 @@ for (const [, json] of html.matchAll(/<script\b[^>]*type="application\/json"[^>]
 for (const [, style] of html.matchAll(/<style\b[^>]*>(.*?)<\/style>/gs)) {
   for (const [, value] of style.matchAll(/url\(\s*["']?([^\s"'()]+)["']?\s*\)/g)) add(value, start);
 }
+for (const [, raw] of html.matchAll(/lazyImport\(\s*["']([^"']+)["']\s*\)/g)) add(raw, start);
 add("/src/recall/recall-engine.js", start);
 add("/src/whisper.worker.js?v=20261208-vad", start);
 add("/assets/audio/rain.mp3", start);
@@ -50,7 +51,7 @@ const sw = new URL("sw.js", frontend);
 const current = readFileSync(sw, "utf8");
 const next = current.replace(/const CORE_SHELL = \[[\s\S]*?\];/, `const CORE_SHELL = ${JSON.stringify([...assets].sort(), null, 2)};`);
 if (process.argv.includes("--check")) {
-  if (current !== next) throw new Error("CORE_SHELL is out of date. Run node frontend/tools/update-shell-cache.mjs.");
+  if (current.replace(/\r\n/g, "\n") !== next.replace(/\r\n/g, "\n")) throw new Error("CORE_SHELL is out of date. Run node frontend/tools/update-shell-cache.mjs.");
 } else if (current !== next) {
   writeFileSync(sw, next);
 }

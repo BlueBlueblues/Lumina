@@ -419,3 +419,7 @@ export async function logoutPassportAccount() {
     }),
   );
 }
+
+if (typeof window !== "undefined") {
+  window.LuminaPassport = { getDeviceAuthHeader };
+}

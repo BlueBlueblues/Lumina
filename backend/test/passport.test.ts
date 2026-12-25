@@ -112,7 +112,16 @@ describe("tiered rate limiter (guest vs passport)", () => {
     await limiter(blockedGuestReq, blockedGuestRep as never);
     expect(blockedGuestRep.getStatus()).toBe(429);
 
-    const passportToken = "p".repeat(32);
+    const forgedReq = {
+      ip: "203.0.113.9",
+      headers: { "x-lumina-device-token": "p".repeat(32) },
+    } as never;
+    const forgedRep = makeFakeReply();
+    await limiter(forgedReq, forgedRep as never);
+    expect(forgedRep.getStatus()).toBe(429);
+    expect(forgedRep.getHeaders()["x-lumina-tier"]).toBe("guest");
+
+    const passportToken = createDemoSession().demoToken;
     for (let i = 0; i < 20; i += 1) {
       const req = {
         ip: "203.0.113.9",

@@ -57,9 +57,9 @@ describe("dual-provider TTS service (MiniMax primary + SiliconFlow CosyVoice2 fa
         { fetchFn: fetchMock as unknown as typeof fetch },
       );
       expect(calls).toHaveLength(2);
-      expect(calls[0].body).toMatchObject({ voice_setting: { voice_id: "female-yujie" } });
-      expect(calls[1].url).toContain("/audio/speech");
-      expect(calls[1].body).toMatchObject({
+      expect(calls[0]?.body).toMatchObject({ voice_setting: { voice_id: "female-yujie" } });
+      expect(calls[1]?.url).toContain("/audio/speech");
+      expect(calls[1]?.body).toMatchObject({
         model: "FunAudioLLM/CosyVoice2-0.5B",
         voice: "FunAudioLLM/CosyVoice2-0.5B:anna",
       });

@@ -131,8 +131,8 @@ async function detectLocalModelCaches() {
       const reqs = await cache.keys();
       for (const req of reqs) {
         const u = req.url || "";
-        if (u.includes("whisper")) whisperReady = true;
-        if (u.includes("bge-small") || u.includes(".onnx")) onnxReady = true;
+        if (/whisper-tiny\/.+\.onnx/i.test(u)) whisperReady = true;
+        if (/bge-small-zh-v1\.5\/.+\.onnx/i.test(u)) onnxReady = true;
       }
     }
     return { shellReady, whisperReady, onnxReady, names };
@@ -153,6 +153,10 @@ async function runPrivacyAudit() {
   const e2eeText = document.getElementById("cloudE2eeState")?.textContent?.trim() || "";
   const webCryptoOk = Boolean(window.crypto?.subtle);
   const cacheInfo = await detectLocalModelCaches();
+  const tel = globalThis.__luminaSessionTelemetry || { cloudAsrCount: 0, localWhisperCount: 0 };
+  const asrBadge = tel.localWhisperCount > 0
+    ? `本次云端转写 ${tel.cloudAsrCount} 次 · 本机 ${tel.localWhisperCount} 次 · 原图 0 张`
+    : `本次云端转写 ${tel.cloudAsrCount} 次 · 原图 0 张`;
 
   const items = [
     {
@@ -173,7 +177,7 @@ async function runPrivacyAudit() {
       label: "端侧语音 & 向量模型",
       badge: `${cacheInfo.whisperReady ? "Whisper 已缓存" : "Whisper 按需加载"} · ${cacheInfo.onnxReady ? "ONNX 已缓存" : "BM25F+96维就绪"}`,
       cls: "ok",
-      detail: "Whisper-Tiny 与 bge-small-zh 均在浏览器内执行，不经第三方接口。",
+      detail: "Whisper-Tiny（断网/本机语音模式）与 bge-small-zh ONNX 均在浏览器内执行，不经第三方接口。",
     },
     {
       label: "Web Crypto E2EE 密钥隔离",
@@ -181,13 +185,13 @@ async function runPrivacyAudit() {
         ? (e2eeText || "查看云同步面板")
         : (webCryptoOk ? "本地专属 · extractable: false 就绪" : "本地专属模式"),
       cls: "ok",
-      detail: "开启端到端加密后，浏览器用 AES-GCM-256 不可导出密钥加密待同步记录；服务端默认禁止云端 /api/mcp 读取密文（零知识隔离），加密空间可通过本地 Stdio MCP 读取本机导出快照。",
+      detail: "开启端到端加密后，浏览器用 AES-GCM-256 不可导出密钥加密待同步记录；服务端默认禁止云端 /api/mcp 读取密文（坚守云端零知识原则），本机加密快照离线 Stdio MCP 直读列为后续安全演进方向。",
     },
     {
       label: "语音转写与回忆核对的数据边界",
-      badge: "音频 0 次 · 原图 0 张",
+      badge: asrBadge,
       cls: "ok",
-      detail: "语音在本机转写。使用 AI 核对时会发送查询线索和命中候选的文字字段，可能含原文。",
+      detail: "高清原图永不上传同步库；语音联网时默认走无状态云端 SenseVoice 高速转写（不落盘），断网或开启「拾光」本机模式时自动切端侧 Whisper（0 音频上传）；AI 核对仅发送查询线索和命中候选的文字字段。",
     },
   ];
 

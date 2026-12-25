@@ -330,4 +330,34 @@ describe("shiguang Personal Agent orchestrator", () => {
     expect(turn.quotes.some((q: { quote: string }) => q.quote.includes("小林"))).toBe(true);
     expect(turn.reply).toContain("小林");
   });
+
+  it("handles creative blessing requests without crashing or pulling unrelated park notes", () => {
+    const records = [
+      { id: "park-1", ts: "2026-12-10T10:00:00.000Z", note: "今天去公园散步捡到一片黄色银杏叶，夹在书里。" },
+    ];
+    expect(
+      classifyIntent("我今天在公园捡到一片黄色的银杏叶，想留作书签。你能给我一句简短的寄语吗？", { records }),
+    ).toBe("chat");
+  });
+
+  it("routes non-empty record fallback questions through searchLocalMemories without ReferenceError", () => {
+    const records = [
+      {
+        id: "dumpling-1",
+        ts: "2026-12-01T18:00:00.000Z",
+        kind: "oral",
+        oralStories: [
+          { speaker: "奶奶", recordedAt: "2026-12-01", note: "腊月包冻饺子是韭菜猪肉馅的。" },
+          { speaker: "爸爸", recordedAt: "2026-12-02", note: "腊月包冻饺子是白菜馅的。" },
+        ],
+      },
+    ];
+    expect(
+      classifyIntent("腊月包冻饺子的回忆里，奶奶和爸爸各自的记忆有什么不同？", { records }),
+    ).toBe("memory_verify");
+  });
+
+  it("handles question marks safely when records are empty", () => {
+    expect(classifyIntent("我养过小猫吗？", { records: [] })).toBe("chat");
+  });
 });

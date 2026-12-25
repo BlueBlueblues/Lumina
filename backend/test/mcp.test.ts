@@ -37,7 +37,14 @@ describe("Lumina MCP Server tools", () => {
 
     const missingAuth = await callMcpTool("lumina_search_memories", { query: "晚霞" }).catch((e) => e);
     expect(missingAuth).toBeInstanceOf(Error);
+    expect(missingAuth).toMatchObject({ statusCode: 401 });
     expect(missingAuth.message).toContain("Bearer");
+
+    const forbiddenWrite = await callMcpTool("lumina_delete_memory", { id: "demo_1" }).catch((e) => e);
+    expect(forbiddenWrite).toMatchObject({ statusCode: 403, code: "mcp_readonly_violation" });
+
+    const unknownTool = await callMcpTool("lumina_foo_bar", {}).catch((e) => e);
+    expect(unknownTool).toMatchObject({ statusCode: 404, code: "unknown_mcp_tool" });
   });
 
   it("refuses to leak E2EE ciphertext from search or get tools", async () => {

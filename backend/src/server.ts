@@ -12,6 +12,7 @@ import { luminaRoutes } from "./routes/lumina.routes.js";
 import { syncRoutes } from "./routes/sync.routes.js";
 import { evidenceRoutes } from "./routes/evidence.routes.js";
 import { mcpRoutes } from "./routes/mcp.routes.js";
+import { verifyPassportTierToken } from "./services/sync.service.js";
 
 const app = Fastify({
   logger: {
@@ -78,7 +79,8 @@ const BUILD_RELEASE = process.env.LUMINA_BUILD_RELEASE || "v2.0.0-20261219";
 app.get("/api/health", async (request, reply) => {
   const devTok = typeof request.headers["x-lumina-device-token"] === "string" ? request.headers["x-lumina-device-token"].trim() : "";
   const authHdr = typeof request.headers.authorization === "string" && request.headers.authorization.startsWith("Bearer ") ? request.headers.authorization.slice(7).trim() : "";
-  const currentTier = (devTok.length >= 20 || authHdr.length >= 20) ? "passport" : "guest";
+  const candidate = devTok.length >= 20 ? devTok : authHdr.length >= 20 ? authHdr : "";
+  const currentTier = candidate && (await verifyPassportTierToken(candidate)) ? "passport" : "guest";
   reply.header("X-Lumina-Tier", currentTier);
   return ({
   currentTier,

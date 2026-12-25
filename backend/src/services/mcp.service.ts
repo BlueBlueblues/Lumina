@@ -370,14 +370,25 @@ export function runVerifyClaimTool(rawArgs: unknown) {
   };
 }
 
+const WRITE_TOOL_NAME_RE = /delete|remove|drop|write|update|create|mutate|edit|purge|clear|set/i;
+
 export async function callMcpTool(name: string, args: unknown, token?: string, options: McpCallOptions = {}) {
   if (name === "lumina_verify_claim") {
     return runVerifyClaimTool(args);
+  }
+  if (name !== "lumina_search_memories" && name !== "lumina_get_memory") {
+    if (WRITE_TOOL_NAME_RE.test(name)) {
+      throw new AppError(
+        403,
+        "mcp_readonly_violation",
+        `Tool '${name}' is forbidden: Lumina MCP exposes read-only tools only.`,
+      );
+    }
+    throw new AppError(404, "unknown_mcp_tool", `Unknown MCP tool: ${name}`);
   }
   if (!token) {
     throw new AppError(401, "missing_device_token", `Tool '${name}' requires Authorization Bearer device token (or LUMINA_MCP_TOKEN).`);
   }
   if (name === "lumina_search_memories") return runSearchMemoriesTool(token, args, options);
-  if (name === "lumina_get_memory") return runGetMemoryTool(token, args, options);
-  throw new AppError(404, "unknown_mcp_tool", `Unknown MCP tool: ${name}`);
+  return runGetMemoryTool(token, args, options);
 }

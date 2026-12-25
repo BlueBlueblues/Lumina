@@ -52,7 +52,7 @@ describe("DeepSeekProvider thinking override & hot-standby failover", () => {
       });
       const text = await provider.text([{ role: "user", content: "今天有些累" }]);
       expect(text).toBe("备用模型已接管并温柔回复。");
-      expect((fallbackMock.chat.completions.create as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      expect((fallbackMock.chat.completions.create as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toMatchObject({
         model: "MiniCPM-V-4.7-35B-A3B",
       });
     } finally {

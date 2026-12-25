@@ -54,4 +54,31 @@ describe("evidence quote guard", () => {
   it("cannot cite generated writing as an original field", () => expect(validateEvidence(result("和小林看晚霞","generated"),[memory]).comparisons[0]?.status).toBe("unknown"));
   it("does not suggest an unrecorded alternative such as being alone", () => {const r=result("x");r.comparisons.push({memoryId:"m2",clueId:"c1",status:"unknown",sources:[]});const c=buildClarification(r,"uncertain");expect(c?.question).not.toContain("独自");expect(c?.options[0]?.text).toContain("和小林在一起");});
   it("does not fabricate clarification options when there is no evidence", () => expect(buildClarification(result("x"),"no_evidence")?.options).toEqual([]));
+  it("synchronizes record-level approved oral quotes back into missing/unknown per-speaker entries", () => {
+    const grandma = { field: "oral:外婆:2026-12-23", text: "桂花树下这张是舅舅拿海鸥胶片机拍的。", origin: "user" as const };
+    const mom = { field: "oral:妈妈:2026-12-24", text: "爸爸拿数码相机拍的。", origin: "user" as const };
+    const row = { ...memory, id: "seed_oral_osmanthus", sources: [grandma, mom] };
+    const response: EvidenceResult = {
+      clues: [{ id: "c1", text: "外婆和妈妈各自对拍摄者的说法" }],
+      comparisons: [
+        {
+          memoryId: row.id,
+          clueId: "c1",
+          status: "supported",
+          sources: [
+            { field: grandma.field, quote: grandma.text },
+            { field: mom.field, quote: mom.text },
+          ],
+        },
+        { memoryId: row.id, clueId: "c1", sourceField: grandma.field, status: "supported", sources: [{ field: grandma.field, quote: grandma.text }] },
+        { memoryId: row.id, clueId: "c1", sourceField: mom.field, status: "unknown", sources: [] },
+      ],
+      clarification: null,
+    };
+    const checked = validateEvidence(response, [row]);
+    reconcileOralComparisons(checked.comparisons);
+    const momItem = checked.comparisons.find((c) => c.sourceField === mom.field);
+    expect(momItem?.status).toBe("supported");
+    expect(momItem?.sources).toEqual([{ field: mom.field, quote: mom.text }]);
+  });
 });

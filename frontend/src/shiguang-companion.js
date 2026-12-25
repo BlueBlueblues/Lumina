@@ -994,7 +994,7 @@ async function renderWorkshop() {
   if (recallCards.length) {
     const list = document.createElement("div");
     list.className = "sg-wk-list";
-    for (const rc of recallCards.slice(0, 4)) {
+    for (const rc of recallCards) {
       const fresh = window.LuminaRecallCards?.checkFreshness
         ? window.LuminaRecallCards.checkFreshness(rc, records)
         : { state: "valid", reason: "原文指纹一致" };
@@ -1046,12 +1046,24 @@ async function renderWorkshop() {
   // Card 4: Muse-style Activity & Edge Privacy Audit Trail
   const c4 = document.createElement("section");
   c4.className = "sg-wk-card";
+  const sgTel = globalThis.__luminaSessionTelemetry || { cloudAsrCount: 0, localWhisperCount: 0 };
+  const sgLocalMode = effectiveMode() === "local";
+  const sgOnnxActive = Boolean(document.querySelector(".er-onnx-btn.active"));
+  const sgPrivacyPill = sgLocalMode
+    ? "本机离线 · 0 上传"
+    : `原图 0 上传 · 云转写 ${sgTel.cloudAsrCount} 次`;
+  const sgVecText = sgOnnxActive
+    ? "向量检索 BGE-ONNX 已开启"
+    : "BM25F+96维默认就绪（ONNX 可按需开启）";
+  const sgVoiceText = sgLocalMode
+    ? "端侧 Whisper 离线模式（0 音频上传）"
+    : "语音联网无状态转写（不落盘）+ 端侧 Whisper 兜底";
   c4.innerHTML = `
     <div class="sg-wk-head">
       <h3 class="sg-wk-title">${iconSvg("shieldCheck")}<span>透明隐私与端侧审计</span></h3>
-      <span class="sg-wk-pill">0 照片 · 0 音频</span>
+      <span class="sg-wk-pill">${sgPrivacyPill.replace(/[<>&"]/g, "")}</span>
     </div>
-    <p class="sg-wk-desc">本地记录 ${records.length} 条 · 向量检索 BGE-ONNX 就绪 · 离线语音 Whisper-Tiny 仅留本机。</p>`;
+    <p class="sg-wk-desc">本地记录 ${records.length} 条 · ${sgVecText} · ${sgVoiceText}。</p>`;
   const ul = document.createElement("ul");
   ul.className = "sg-wk-audit";
   const rows = auditLog.length

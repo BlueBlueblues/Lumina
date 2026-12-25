@@ -2938,3 +2938,285 @@ body:not([data-screen="cover"])[data-mood="sad"] .stChip.ok {
   background: rgba(54, 158, 114, 0.28) !important;
   color: #a8efd0 !important;
 }
+
+/* ==================== V2.0.1 暗色高对比与移动端防遮挡修复 ==================== */
+
+/* 1. MCP 弹层遮罩加厚，避免底页大字透穿 */
+#mcpPrivacySheet.overlay {
+  background: rgba(14, 24, 34, 0.62) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #mcpPrivacySheet.overlay,
+body:not([data-screen="cover"])[data-mood="sad"] #mcpPrivacySheet.overlay {
+  background: rgba(6, 14, 24, 0.76) !important;
+}
+
+/* 2. 「很低落 (sad)」暗色模式：⋯ → 运行状态 (.statusList) 高对比修复 */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .statusList,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .statusList {
+  border-top-color: rgba(176, 212, 236, 0.22) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .statusList li,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .statusList li {
+  border-bottom-color: rgba(176, 212, 236, 0.16) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .statusList li span,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .statusList li span {
+  color: #eef5fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 :is(.statusList li em, .statusList li.off span, .statusNote),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 :is(.statusList li em, .statusList li.off span, .statusNote) {
+  color: #b7cde0 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .statusList li b.ok,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .statusList li b.ok {
+  background: rgba(54, 158, 114, 0.28) !important;
+  color: #a8efd0 !important;
+  border-color: rgba(154, 230, 197, 0.40) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .statusList li b.na,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .statusList li b.na {
+  background: rgba(30, 52, 74, 0.84) !important;
+  color: #cfe0ee !important;
+  border-color: rgba(176, 212, 236, 0.34) !important;
+}
+
+/* 3. 「很低落 (sad)」暗色模式：⋯ → MCP 授权与离线隐私自检 高对比修复 */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .mcpCol,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .mcpCol {
+  background: rgba(18, 36, 54, 0.88) !important;
+  border-color: rgba(176, 212, 236, 0.26) !important;
+  color: #eef5fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .mcpCol h3,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .mcpCol h3 {
+  color: #f3f8fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 :is(.auditItem, .mcpPolicyBox),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 :is(.auditItem, .mcpPolicyBox) {
+  background: rgba(12, 26, 40, 0.88) !important;
+  border-color: rgba(176, 212, 236, 0.22) !important;
+  color: #e6f0f8 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 :is(.auditItem span, .mcpCheck, .mcpPolicyRow),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 :is(.auditItem span, .mcpCheck, .mcpPolicyRow) {
+  color: #eef5fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 :is(.auditItem em, #mcpPolicySyncNote),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 :is(.auditItem em, #mcpPolicySyncNote) {
+  color: #b7cde0 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 #mcpPolicySyncNote code,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 #mcpPolicySyncNote code {
+  color: #a8efd0 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 :is(.auditItem b.ok, .mcpBadge.ok, .mcpLockPill),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 :is(.auditItem b.ok, .mcpBadge.ok, .mcpLockPill) {
+  background: rgba(54, 158, 114, 0.28) !important;
+  color: #a8efd0 !important;
+  border-color: rgba(154, 230, 197, 0.36) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 :is(.auditItem b.warn, .mcpBadge.warn),
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 :is(.auditItem b.warn, .mcpBadge.warn) {
+  background: rgba(196, 128, 48, 0.28) !important;
+  color: #fde0a8 !important;
+  border-color: rgba(246, 200, 118, 0.40) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .mcpBadge,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .mcpBadge {
+  background: rgba(32, 54, 76, 0.82) !important;
+  color: #d6e6f4 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) .sheet3 .mcpSandboxTerminal,
+body:not([data-screen="cover"])[data-mood="sad"] .sheet3 .mcpSandboxTerminal {
+  background: rgba(8, 18, 30, 0.94) !important;
+  color: #d8e9f8 !important;
+  border: 1px solid rgba(176, 212, 236, 0.26) !important;
+}
+
+/* 4. 「很低落 (sad)」暗色模式：回看引文出处对比度 (>8:1) 与核验步骤 6 卡片深色化 */
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace {
+  --er-ink: #eef5fc !important;
+  --er-dim: #bfd4e6 !important;
+  --er-line: rgba(176, 212, 236, 0.26) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-proof cite,
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-compare-side cite {
+  color: #c6daec !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-thinking {
+  background: rgba(14, 32, 46, 0.88) !important;
+  border-color: rgba(176, 212, 236, 0.28) !important;
+  color: #eef5fc !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-thinking-head {
+  color: #f2f7fc !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-thinking-time {
+  color: #bfd4e6 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-step {
+  background: rgba(20, 42, 60, 0.84) !important;
+  border-color: rgba(176, 212, 236, 0.22) !important;
+  color: #e4f0fa !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-step.active {
+  background: rgba(74, 48, 22, 0.84) !important;
+  border-color: rgba(236, 186, 112, 0.52) !important;
+  color: #fde6bd !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-step.done {
+  background: rgba(22, 58, 48, 0.84) !important;
+  border-color: rgba(122, 208, 185, 0.42) !important;
+  color: #c9f5e4 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-step-body strong {
+  color: inherit !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-step-body span {
+  color: #c2d7e8 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-bcard {
+  background: rgba(16, 36, 52, 0.90) !important;
+  border-color: rgba(176, 212, 236, 0.26) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-bcard small {
+  color: #b9cfe2 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-bcard strong {
+  color: #eef6fc !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-bcard--ok {
+  background: rgba(20, 56, 46, 0.88) !important;
+  border-color: rgba(122, 208, 185, 0.42) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-bcard--ok strong {
+  color: #b4f2dc !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace :is(.er-original summary, .er-original p, .er-original h4) {
+  color: #e6f0f8 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-original small {
+  color: #f2c29b !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-compare-side {
+  background: rgba(16, 36, 52, 0.88) !important;
+  border-color: rgba(176, 212, 236, 0.28) !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-reverify-note {
+  background: rgba(26, 78, 62, 0.72) !important;
+  border-color: rgba(122, 208, 185, 0.45) !important;
+  color: #c9f5e4 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-saved-card .er-fresh-tag[data-state="valid"] {
+  background: rgba(54, 158, 114, 0.28) !important;
+  color: #a8efd0 !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-quote-jump {
+  background: rgba(24, 52, 74, 0.88) !important;
+  border-color: rgba(176, 212, 236, 0.34) !important;
+  color: #d8ecfa !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-proof blockquote {
+  background: rgba(11, 27, 40, 0.90) !important;
+  color: #eef5fc !important;
+}
+body:not([data-screen="cover"]) #koiScene[data-weather="sad"] ~ #screen-review #evidenceWorkspace .er-workspace .er-proof {
+  border-top-color: rgba(176, 212, 236, 0.20) !important;
+}
+
+/* 5. 移动端 390×844 悬浮双胶囊避让与编辑聚焦自动隐藏 */
+@media (max-width: 640px) {
+  .overviewMain,
+  .recordMain,
+  .reviewMain,
+  .archiveMain,
+  #evidenceWorkspace .er-workspace {
+    padding-bottom: calc(164px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #screen-record .entry--oral {
+    margin-bottom: 12px !important;
+  }
+  #evidenceWorkspace .er-search-btns {
+    padding-bottom: 4px !important;
+  }
+  .mcpCheck {
+    align-items: flex-start !important;
+    word-break: keep-all;
+  }
+  body:has(#er-query:focus, #er-correction:focus, input:focus, textarea:focus) :is(.shiguang, .pc-wrap) {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+}
+
+/* ==================== V2.0.2 F4: 家庭口述卡 (#sheetOral) 暗色模式高对比度与不透明遮罩 ==================== */
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #record.overlay:has(#sheetOral:not([hidden])),
+body:not([data-screen="cover"])[data-mood="sad"] #record.overlay:has(#sheetOral:not([hidden])) {
+  background: rgba(6, 14, 24, 0.90) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #sheetOral,
+body:not([data-screen="cover"])[data-mood="sad"] #sheetOral {
+  background: linear-gradient(165deg, rgba(14, 30, 46, 0.97) 0%, rgba(9, 20, 32, 0.96) 100%) !important;
+  border-color: rgba(176, 212, 236, 0.34) !important;
+  color: #edf5fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #sheetOral :is(h2, h3, .oralPhotoEmpty b, #oralTitle),
+body:not([data-screen="cover"])[data-mood="sad"] #sheetOral :is(h2, h3, .oralPhotoEmpty b, #oralTitle) {
+  color: #f4f9fe !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #sheetOral :is(.tKicker, .oralSub, .oralPhotoNote, .oralChipHint, .oralPhotoEmpty span, .tMoodHead em, .voiceStatus),
+body:not([data-screen="cover"])[data-mood="sad"] #sheetOral :is(.tKicker, .oralSub, .oralPhotoNote, .oralChipHint, .oralPhotoEmpty span, .tMoodHead em, .voiceStatus) {
+  color: #c8dced !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #sheetOral :is(label, label[for="oralNote"], .tMoodHead span),
+body:not([data-screen="cover"])[data-mood="sad"] #sheetOral :is(label, label[for="oralNote"], .tMoodHead span) {
+  color: #eef5fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #sheetOral :is(.oralSpeakerCard, .oralPromptItem, .oralVerbatimBox, .oralMoodSection, .oralPhotoBox),
+body:not([data-screen="cover"])[data-mood="sad"] #sheetOral :is(.oralSpeakerCard, .oralPromptItem, .oralVerbatimBox, .oralMoodSection, .oralPhotoBox) {
+  background: rgba(11, 24, 38, 0.94) !important;
+  border-color: rgba(176, 212, 236, 0.26) !important;
+  color: #edf5fc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #sheetOral :is(input, textarea, #oralNote),
+body:not([data-screen="cover"])[data-mood="sad"] #sheetOral :is(input, textarea, #oralNote) {
+  background: rgba(7, 17, 28, 0.96) !important;
+  border-color: rgba(176, 212, 236, 0.36) !important;
+  color: #f3f9fe !important;
+  caret-color: #9be8cc !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #sheetOral :is(input, textarea, #oralNote)::placeholder,
+body:not([data-screen="cover"])[data-mood="sad"] #sheetOral :is(input, textarea, #oralNote)::placeholder {
+  color: #9fb8cf !important;
+  opacity: 1 !important;
+}
+body:not([data-screen="cover"]):has(#koiScene[data-weather="sad"]) #sheetOral .oralVerbatimBox #oralVoiceBtn,
+body:not([data-screen="cover"])[data-mood="sad"] #sheetOral .oralVerbatimBox #oralVoiceBtn {
+  background: rgba(24, 48, 70, 0.90) !important;
+  border-color: rgba(176, 212, 236, 0.34) !important;
+  color: #eef5fc !important;
+}
+
+#sheetOral .tHead {
+  gap: 12px;
+  align-items: flex-start;
+  padding-right: 0 !important;
+}
+#sheetOral .tHead > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#sheetOral #closeOral {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}

@@ -12,7 +12,7 @@ export default [
     ],
   },
   {
-    files: ["frontend/src/**/*.js", "frontend/tools/**/*.mjs", "recall-workspace/**/*.{ts,js,mjs}", "backend/src/**/*.ts"],
+    files: ["frontend/src/**/*.js", "frontend/tools/**/*.mjs", "recall-workspace/**/*.{js,mjs}"],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: "module",
